@@ -1,0 +1,82 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { cache } from 'react'
+import { RowCard } from '@/components/Cards'
+import { JsonLd } from '@/components/JsonLd'
+import { Sidebar } from '@/components/Sidebar'
+import { getPayload } from '@/lib/payload'
+import { listArticles } from '@/lib/queries'
+import { absUrl, mediaOf } from '@/lib/utils'
+
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ page?: string }> }
+
+const getAuthor = cache(async (slug: string) => {
+  const payload = await getPayload()
+  const res = await payload.find({
+    collection: 'users',
+    where: { slug: { equals: slug } },
+    limit: 1,
+    depth: 1,
+    select: { name: true, slug: true, photo: true, bio: true, designation: true, social: true },
+  })
+  return (res.docs[0] as any) || null
+})
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const a = await getAuthor((await params).slug)
+  if (!a) return {}
+  return {
+    title: `${a.name} — ${a.designation || 'लेखक'}`,
+    description: a.bio || `${a.name} की लिखी सभी ख़बरें।`,
+    alternates: { canonical: `/author/${a.slug}` },
+  }
+}
+
+export default async function AuthorPage({ params, searchParams }: Props) {
+  const author = await getAuthor((await params).slug)
+  if (!author) notFound()
+  const page = Math.max(1, Number((await searchParams).page) || 1)
+  const list = await listArticles({ where: { author: { equals: author.id } }, page, limit: 15 })
+  const photo = mediaOf(author.photo)
+  const sameAs = Object.values(author.social || {}).filter((v) => typeof v === 'string' && v)
+
+  return (
+    <div className="wrap grid-main">
+      <div>
+        <div className="author-head">
+          {photo && <img src={photo.url} alt={author.name} />}
+          <div>
+            <h1 style={{ fontSize: 28 }}>{author.name}</h1>
+            {author.designation && <p style={{ margin: 0, fontWeight: 600 }}>{author.designation}</p>}
+            {author.bio && <p style={{ margin: '6px 0 0', color: 'var(--ink-soft)' }}>{author.bio}</p>}
+          </div>
+        </div>
+        {list.docs.map((a) => (
+          <RowCard key={a.id} a={a} />
+        ))}
+        {!list.docs.length && <p className="empty">अभी कोई ख़बर नहीं।</p>}
+        <nav className="pager">
+          {list.hasPrevPage ? <Link href={`?page=${page - 1}`}>पिछला पेज</Link> : <span />}
+          {list.hasNextPage && <Link href={`?page=${page + 1}`}>अगला पेज</Link>}
+        </nav>
+      </div>
+      <Sidebar />
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'ProfilePage',
+          mainEntity: {
+            '@type': 'Person',
+            name: author.name,
+            jobTitle: author.designation,
+            description: author.bio,
+            image: photo ? absUrl(photo.url) : undefined,
+            url: absUrl(`/author/${author.slug}`),
+            sameAs,
+          },
+        }}
+      />
+    </div>
+  )
+}

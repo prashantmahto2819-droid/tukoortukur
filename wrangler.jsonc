@@ -1,0 +1,34 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": ".open-next/worker.js",
+  "name": "tukur-tukoor",
+  "compatibility_date": "2025-08-15",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  "observability": { "enabled": true },
+  "vars": {
+    // Apna domain milte hi yahan likhein (bina "/" ke end mein)
+    "SITE_URL": "https://tukurtukoor.com",
+  },
+  "d1_databases": [
+    {
+      "binding": "D1",
+      // `wrangler d1 create tukur-tukoor-db` chalane par jo ID mile, yahan paste karein
+      "database_id": "DATABASE_ID",
+      "database_name": "tukur-tukoor-db",
+      "remote": true,
+    },
+  ],
+  "r2_buckets": [
+    {
+      "binding": "R2",
+      "bucket_name": "tukur-tukoor-media",
+    },
+  ],
+  // Secrets (dashboard ya `wrangler secret put` se, yahan kabhi na likhein):
+  //   PAYLOAD_SECRET  — `openssl rand -hex 32`
+  //   CRON_SECRET     — scheduled publish ke liye random string
+}

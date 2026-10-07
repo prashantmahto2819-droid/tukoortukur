@@ -1,0 +1,118 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { cache } from 'react'
+import { AdSlot } from '@/components/AdSlot'
+import { JsonLd } from '@/components/JsonLd'
+import { RichText } from '@/components/RichText'
+import { Sidebar } from '@/components/Sidebar'
+import { AutoRefresh } from '@/components/client/AutoRefresh'
+import { ShareBar } from '@/components/client/ShareBar'
+import { getPayload } from '@/lib/payload'
+import { absUrl, catOf, formatDate, formatTime, mediaOf } from '@/lib/utils'
+
+type Props = { params: Promise<{ slug: string }> }
+
+const getLive = cache(async (slug: string) => {
+  const payload = await getPayload()
+  const res = await payload.find({
+    collection: 'live-blogs',
+    where: { and: [{ slug: { equals: slug } }, { _status: { equals: 'published' } }] },
+    limit: 1,
+    depth: 1,
+  })
+  return (res.docs[0] as any) || null
+})
+
+const sortedUpdates = (l: any) =>
+  [...(l.updates || [])].sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const l = await getLive((await params).slug)
+  if (!l) return {}
+  const img = mediaOf(l.heroImage)
+  return {
+    title: `${l.isLive ? 'LIVE: ' : ''}${l.title}`,
+    description: l.summary,
+    alternates: { canonical: `/live/${l.slug}` },
+    openGraph: { title: l.title, description: l.summary, images: img ? [absUrl(img.url)] : undefined },
+  }
+}
+
+export default async function LivePage({ params }: Props) {
+  const l = await getLive((await params).slug)
+  if (!l) notFound()
+  const updates = sortedUpdates(l)
+  const cat = catOf(l.category)
+  const url = absUrl(`/live/${l.slug}`)
+  const hero = mediaOf(l.heroImage)
+
+  return (
+    <div className="wrap grid-main">
+      <article className="article">
+        <nav className="crumbs" aria-label="breadcrumb">
+          <Link href="/">होम</Link>
+          {cat && (
+            <>
+              <span aria-hidden="true">›</span>
+              <Link href={`/${cat.slug}`}>{cat.name}</Link>
+            </>
+          )}
+        </nav>
+        <h1>
+          {l.isLive && <span className="badge-live">● LIVE </span>}
+          {l.title}
+        </h1>
+        <p className="dek">{l.summary}</p>
+        <div className="meta" style={{ marginBottom: 14 }}>
+          <span>आख़िरी अपडेट: {formatDate(l.updatedAt)}</span>
+          {l.isLive && <span>पेज अपने आप रिफ्रेश होता है</span>}
+        </div>
+        {hero && (
+          <div className="thumb" style={{ marginBottom: 20 }}>
+            <img src={hero.url} alt={hero.alt} fetchPriority="high" />
+          </div>
+        )}
+        <ShareBar url={url} title={l.title} />
+
+        <ol className="live-list">
+          {updates.map((u: any, i: number) => {
+            const img = mediaOf(u.image)
+            return (
+              <li key={u.id || i} className={`live-item${u.isKey ? ' key' : ''}`} id={`u-${u.id}`}>
+                <time dateTime={u.time}>{formatTime(u.time)}</time>
+                {u.headline && <h2>{u.headline}</h2>}
+                <RichText data={u.body} />
+                {img && <img src={img.url} alt={img.alt} loading="lazy" style={{ borderRadius: 8, marginTop: 8 }} />}
+                {i === 2 && <AdSlot pos="inArticle" />}
+              </li>
+            )
+          })}
+        </ol>
+        {updates.length === 0 && <p className="empty">पहला अपडेट जल्द आ रहा है…</p>}
+        {l.isLive && <AutoRefresh seconds={30} />}
+
+        <JsonLd
+          data={{
+            '@context': 'https://schema.org',
+            '@type': 'LiveBlogPosting',
+            headline: l.title,
+            description: l.summary,
+            url,
+            coverageStartTime: l.publishedAt,
+            ...(l.isLive ? {} : { coverageEndTime: l.updatedAt }),
+            dateModified: l.updatedAt,
+            image: hero ? [absUrl(hero.url)] : undefined,
+            liveBlogUpdate: updates.slice(0, 20).map((u: any) => ({
+              '@type': 'BlogPosting',
+              headline: u.headline || l.title,
+              datePublished: u.time,
+              url: `${url}#u-${u.id}`,
+            })),
+          }}
+        />
+      </article>
+      <Sidebar />
+    </div>
+  )
+}

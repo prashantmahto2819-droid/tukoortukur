@@ -1,0 +1,111 @@
+import type { GlobalConfig } from 'payload'
+import { isAdmin } from '../access'
+
+/** One place to control branding, social links, breaking ticker, analytics and ads. */
+export const SiteSettings: GlobalConfig = {
+  slug: 'site-settings',
+  label: 'Site Settings',
+  admin: { group: 'Settings' },
+  access: { read: () => true, update: isAdmin },
+  fields: [
+    {
+      type: 'tabs',
+      tabs: [
+        {
+          label: 'Brand',
+          fields: [
+            { name: 'siteName', type: 'text', defaultValue: 'Tukur Tukoor' },
+            { name: 'siteNameHi', type: 'text', defaultValue: 'टुकुर टुकुर' },
+            { name: 'tagline', type: 'text', defaultValue: 'हर ख़बर पर नज़र' },
+            { name: 'logo', type: 'upload', relationTo: 'media' },
+            { name: 'defaultShareImage', type: 'upload', relationTo: 'media', label: 'Default share image (1200×630)' },
+            {
+              name: 'homeSeoDescription',
+              type: 'textarea',
+              defaultValue:
+                'Tukur Tukoor पर पढ़ें देश-विदेश, खेल, हेल्थ, साइंस, क्राइम और वायरल ख़बरें — सबसे तेज़ अपडेट, रील्स और वेब स्टोरीज़।',
+            },
+          ],
+        },
+        {
+          label: 'Breaking Ticker',
+          fields: [
+            {
+              name: 'tickerItems',
+              type: 'array',
+              label: 'Manual ticker lines',
+              admin: {
+                description:
+                  'Yahan likhi lines + pichhle 24 ghante ki "Breaking" news, dono ticker mein chalengi.',
+              },
+              fields: [
+                { name: 'text', type: 'text', required: true },
+                { name: 'link', type: 'text' },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'Social',
+          fields: [
+            { name: 'instagram', type: 'text' },
+            { name: 'facebook', type: 'text' },
+            { name: 'youtube', type: 'text' },
+            { name: 'x', type: 'text', label: 'X / Twitter' },
+            { name: 'whatsappChannel', type: 'text', label: 'WhatsApp Channel link' },
+            { name: 'telegram', type: 'text' },
+            { name: 'contactEmail', type: 'email' },
+          ],
+        },
+        {
+          label: 'Analytics & Ads',
+          fields: [
+            {
+              name: 'gaMeasurementId',
+              type: 'text',
+              label: 'Google Analytics 4 ID',
+              admin: { description: 'G-XXXXXXX' },
+            },
+            {
+              name: 'googleSiteVerification',
+              type: 'text',
+              label: 'Google Search Console verification code',
+            },
+            {
+              name: 'adsEnabled',
+              type: 'checkbox',
+              defaultValue: false,
+              label: 'Ads chalu karein (AdSense approve hone ke baad)',
+            },
+            {
+              name: 'adsenseClient',
+              type: 'text',
+              label: 'AdSense publisher ID',
+              admin: { description: 'ca-pub-XXXXXXXXXXXXXXXX' },
+            },
+            {
+              name: 'adSlots',
+              type: 'group',
+              label: 'Ad unit slot IDs',
+              fields: [
+                { name: 'header', type: 'text', label: 'Header banner' },
+                { name: 'inArticle', type: 'text', label: 'Article ke beech' },
+                { name: 'sidebar', type: 'text', label: 'Sidebar' },
+                { name: 'feed', type: 'text', label: 'List/feed ke beech' },
+                { name: 'footer', type: 'text', label: 'Footer' },
+              ],
+            },
+            {
+              name: 'adsTxt',
+              type: 'textarea',
+              label: 'ads.txt content',
+              admin: {
+                description: 'AdSense ka diya hua line paste karein. Ye /ads.txt par dikhega.',
+              },
+            },
+          ],
+        },
+      ],
+    },
+  ],
+}
