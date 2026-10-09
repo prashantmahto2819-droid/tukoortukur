@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     payload.find({
       collection: 'articles',
       where: { and: [published, { 'seo.noIndex': { not_equals: true } }] },
-      limit: 1000, // D1 caps bound values per query; older news stays discoverable via category pages
+      limit: 1000, // older news stays discoverable via category pages
       sort: '-publishedAt',
       depth: 1,
       select: { slug: true, category: true, updatedAt: true },

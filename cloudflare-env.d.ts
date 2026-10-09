@@ -4,7 +4,7 @@
 declare namespace Cloudflare {
   interface Env {
     R2: R2Bucket
-    D1: D1Database
+    HYPERDRIVE: Hyperdrive
     ASSETS: Fetcher
     SITE_URL: string
     PAYLOAD_SECRET: string

@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import { sqliteD1Adapter } from '@payloadcms/db-d1-sqlite'
+import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
@@ -79,7 +79,23 @@ export default buildConfig({
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
-  db: sqliteD1Adapter({ binding: cloudflare.env.D1 }),
+  // Supabase Postgres. Live site connects through Cloudflare Hyperdrive (fast, pooled);
+  // local dev and CLI commands (migrate, seed) use DATABASE_URI from .env.
+  db: postgresAdapter({
+    pool: {
+      connectionString:
+        isProduction && !isCLI
+          ? cloudflare.env.HYPERDRIVE.connectionString
+          : process.env.DATABASE_URI || '',
+      // Workers cannot reuse a socket across requests: every connection is used once,
+      // Hyperdrive keeps the real pool to Supabase so this stays fast.
+      max: 5,
+      maxUses: 1,
+      idleTimeoutMillis: 1000,
+    },
+    // Schema changes only through migrations (never auto-push into the live Supabase DB)
+    push: false,
+  }),
   logger: isProduction ? cloudflareLogger : undefined,
   storage: [
     r2Storage({
@@ -95,7 +111,8 @@ function getCloudflareContextFromWrangler(): Promise<CloudflareContext> {
     ({ getPlatformProxy }) =>
       getPlatformProxy({
         environment: process.env.CLOUDFLARE_ENV,
-        remoteBindings: isProduction,
+        // DB is reached directly via DATABASE_URI here, so no remote bindings are needed
+        remoteBindings: false,
       } satisfies GetPlatformProxyOptions),
   )
 }
