@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "main": ".open-next/worker.js",
-  "name": "tukur-tukoor",
+  "name": "tukoor-tukur",
   "compatibility_date": "2025-08-15",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
@@ -11,10 +11,10 @@
   "observability": { "enabled": true },
   "vars": {
     // Apna domain milte hi yahan likhein (bina "/" ke end mein)
-    "SITE_URL": "https://tukurtukoor.com",
+    "SITE_URL": "https://tukoortukur.com",
   },
   // Supabase database ka tez connection (Cloudflare Hyperdrive).
-  // `npx wrangler hyperdrive create tukur-tukoor-db --connection-string="<Supabase Session pooler URI>"`
+  // `npx wrangler hyperdrive create tukoor-tukur-db --connection-string="<Supabase Session pooler URI>"`
   // jo id mile, yahan paste karein
   "hyperdrive": [
     {
@@ -25,7 +25,7 @@
   "r2_buckets": [
     {
       "binding": "R2",
-      "bucket_name": "tukur-tukoor-media",
+      "bucket_name": "tukoor-tukur-media",
     },
   ],
   // Secrets (dashboard ya `wrangler secret put` se, yahan kabhi na likhein):

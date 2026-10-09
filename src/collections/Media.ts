@@ -23,7 +23,7 @@ export const Media: CollectionConfig = {
     {
       name: 'credit',
       type: 'text',
-      admin: { description: 'Photo kahan se li: "Tukur Tukoor", "PTI", "Instagram/@xyz" — bina permission doosron ki photo na lagayein.' },
+      admin: { description: 'Photo kahan se li: "Tukoor Tukur", "PTI", "Instagram/@xyz" — bina permission doosron ki photo na lagayein.' },
     },
   ],
   upload: {

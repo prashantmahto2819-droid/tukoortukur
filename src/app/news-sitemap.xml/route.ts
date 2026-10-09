@@ -26,7 +26,7 @@ export async function GET() {
       pagination: false,
     }),
   ])
-  const name = escapeXml(settings?.siteName || 'Tukur Tukoor')
+  const name = escapeXml(settings?.siteName || 'Tukoor Tukur')
 
   const items = res.docs
     .map(

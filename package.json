@@ -1,7 +1,7 @@
 {
-  "name": "tukur-tukoor",
+  "name": "tukoor-tukur",
   "version": "1.0.0",
-  "description": "Tukur Tukoor - dynamic viral news website (Next.js + Payload CMS on Cloudflare Workers, Supabase Postgres via Hyperdrive)",
+  "description": "Tukoor Tukur - dynamic viral news website (Next.js + Payload CMS on Cloudflare Workers, Supabase Postgres via Hyperdrive)",
   "license": "MIT",
   "type": "module",
   "scripts": {

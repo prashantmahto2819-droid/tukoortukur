@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic'
 /** RSS feed — used by Google News, aggregators (Dailyhunt etc.) and auto-posting tools. */
 export async function GET() {
   const [s, list] = await Promise.all([getSettings(), listArticles({ limit: 50 })])
-  const name = s?.siteName || 'Tukur Tukoor'
+  const name = s?.siteName || 'Tukoor Tukur'
   const items = list.docs
     .map((a: any) => {
       const img = mediaOf(a.heroImage)

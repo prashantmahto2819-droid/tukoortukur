@@ -23,7 +23,7 @@ export async function Sidebar() {
       {(s?.whatsappChannel || s?.instagram || s?.youtube) && (
         <div className="follow">
           <h3>हर ख़बर सबसे पहले</h3>
-          <p>टुकुर टुकुर को फॉलो करें और ब्रेकिंग न्यूज़ सीधे फ़ोन पर पाएँ।</p>
+          <p>टुकूर टुकुर को फॉलो करें और ब्रेकिंग न्यूज़ सीधे फ़ोन पर पाएँ।</p>
           <div className="links">
             {s.whatsappChannel && (
               <a href={s.whatsappChannel} target="_blank" rel="noopener noreferrer">

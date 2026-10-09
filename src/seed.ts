@@ -27,14 +27,14 @@ const CATEGORIES: Cat[] = [
   { name: 'धर्म', nameEn: 'Religion', slug: 'religion', icon: '🪔', color: '#D97706' },
 ]
 
-const SITE = process.env.SITE_URL || 'https://tukurtukoor.com'
+const SITE = process.env.SITE_URL || 'https://tukoortukur.com'
 
 const PAGES = [
   {
     title: 'हमारे बारे में (About Us)',
     slug: 'about',
     content: [
-      'Tukur Tukoor एक डिजिटल न्यूज़ प्लेटफ़ॉर्म है जो देश-विदेश, खेल, हेल्थ, साइंस, क्राइम, मनोरंजन और वायरल ख़बरें आसान भाषा में आप तक पहुँचाता है।',
+      'Tukoor Tukur एक डिजिटल न्यूज़ प्लेटफ़ॉर्म है जो देश-विदेश, खेल, हेल्थ, साइंस, क्राइम, मनोरंजन और वायरल ख़बरें आसान भाषा में आप तक पहुँचाता है।',
       { h2: 'हमारा मिशन' },
       'सही, तेज़ और भरोसेमंद ख़बर — बिना सनसनी के। हर ख़बर को प्रकाशित करने से पहले विश्वसनीय स्रोतों से जाँचा जाता है।',
       { h2: 'हमारी टीम' },
@@ -54,7 +54,7 @@ const PAGES = [
     title: 'Privacy Policy',
     slug: 'privacy-policy',
     content: [
-      `This Privacy Policy explains how ${SITE} ("Tukur Tukoor") collects and uses information.`,
+      `This Privacy Policy explains how ${SITE} ("Tukoor Tukur") collects and uses information.`,
       { h2: 'Information we collect' },
       'We do not require registration to read news. We collect anonymous usage data (pages visited, device and browser type) through analytics tools such as Google Analytics and Cloudflare Web Analytics.',
       { h2: 'Cookies and advertising' },
@@ -68,7 +68,7 @@ const PAGES = [
     title: 'Disclaimer',
     slug: 'disclaimer',
     content: [
-      'The information on Tukur Tukoor is published in good faith for general information only. Health-related articles are not a substitute for professional medical advice — always consult a qualified doctor.',
+      'The information on Tukoor Tukur is published in good faith for general information only. Health-related articles are not a substitute for professional medical advice — always consult a qualified doctor.',
       'We are not responsible for the content of external websites linked from our articles.',
     ],
   },
@@ -76,7 +76,7 @@ const PAGES = [
     title: 'Terms & Conditions',
     slug: 'terms',
     content: [
-      'By using this website you agree to these terms. All original content (text, photos, videos) is the property of Tukur Tukoor unless credited otherwise and may not be copied without permission.',
+      'By using this website you agree to these terms. All original content (text, photos, videos) is the property of Tukoor Tukur unless credited otherwise and may not be copied without permission.',
     ],
   },
   {
