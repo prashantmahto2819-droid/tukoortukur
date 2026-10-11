@@ -1,0 +1,44 @@
+# One-click setup: GitHub → Actions → "Prepare project" → Run workflow.
+# Installs packages, creates the database migration + lockfile, and commits them back.
+# Cloudflare Workers Builds then deploys the new commit automatically.
+name: Prepare project
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    env:
+      PAYLOAD_SECRET: ci-only-not-used-in-production
+      NODE_OPTIONS: --max-old-space-size=6000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install packages
+        run: pnpm install --no-frozen-lockfile
+      - name: Create initial database migration (only if none exists)
+        run: |
+          if ! ls src/migrations/*.ts >/dev/null 2>&1; then
+            pnpm payload migrate:create initial
+          else
+            echo "Migrations already exist, skipping"
+          fi
+      - name: Regenerate admin import map
+        run: pnpm generate:importmap
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "Nothing to commit" && exit 0
+          git commit -m "Add database migration, lockfile and import map"
+          git push
