@@ -74,7 +74,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               name,
               alternateName: s?.siteNameHi,
               url: absUrl('/'),
-              logo: logo ? absUrl(logo.url) : undefined,
+              logo: absUrl(logo?.url || '/logo-full.png'),
               sameAs,
             },
             {
