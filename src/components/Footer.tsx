@@ -55,6 +55,27 @@ export async function Footer() {
             <div>
               <Logo src={mediaOf(s?.logo)?.url} en={s?.siteName || undefined} href={lp(lang, '/')} />
               <p style={{ marginTop: 12 }}>{s?.tagline}</p>
+              {s?.editorName && (
+                <p className="legal-line">
+                  {t(lang, 'editor')}: {s.editorName}
+                </p>
+              )}
+              {s?.publisherName && (
+                <p className="legal-line">
+                  {t(lang, 'publisher')}: {s.publisherName}
+                </p>
+              )}
+              {s?.grievance?.name && (
+                <p className="legal-line">
+                  {t(lang, 'grievanceOfficer')}: {s.grievance.name}
+                  {s.grievance.email && (
+                    <>
+                      {' '}
+                      — <a href={`mailto:${s.grievance.email}`}>{s.grievance.email}</a>
+                    </>
+                  )}
+                </p>
+              )}
             </div>
             <div>
               <h4>{t(lang, 'categories')}</h4>
@@ -74,6 +95,9 @@ export async function Footer() {
                     <Link href={lp(lang, `/${p.slug}`)}>{p.title}</Link>
                   </li>
                 ))}
+                <li>
+                  <Link href={lp(lang, '/grievance')}>{t(lang, 'grievance')}</Link>
+                </li>
                 <li>
                   <a href="/feed.xml">RSS Feed</a>
                 </li>

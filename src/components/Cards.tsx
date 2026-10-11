@@ -41,6 +41,7 @@ const Meta = ({ a, showCat = true, lang }: { a: any; showCat?: boolean; lang: La
           {c.name}
         </span>
       )}
+      {a.isSponsored && <span className="sponsored">{t(lang, 'sponsored')}</span>}
       <time dateTime={a.publishedAt}>{timeAgo(a.publishedAt, lang)}</time>
     </div>
   )
@@ -56,6 +57,7 @@ export async function LeadCard({ a }: { a: any }) {
       <div className="lead-body">
         <div className="tags">
           {a.location && <span className="loc">📍 {a.location}</span>}
+          {a.isSponsored && <span className="sponsored">{t(lang, 'sponsored')}</span>}
           {c && (
             <span className="pill" style={catStyle(c)}>
               {c.name}

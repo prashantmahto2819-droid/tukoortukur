@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import { APIError, type CollectionConfig } from 'payload'
 import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
 import { sql } from '@payloadcms/db-d1-sqlite'
@@ -34,6 +34,21 @@ export const Articles: CollectionConfig = {
     beforeChange: [
       setAuthor,
       populatePublishedAt,
+      ({ data, originalDoc }) => {
+        const d = { ...originalDoc, ...data }
+        if (d._status === 'published' && d.sensitiveCase && !d.identityHidden) {
+          throw new APIError(
+            'Ye khabar yaun apradh/naabalig se judi hai. Publish se pehle "Niyam (Compliance)" tab mein pehchaan chhupane ki pushti karein.',
+            400,
+            undefined,
+            true,
+          )
+        }
+        if (data?.correction && !data.correctedAt && data.correction !== originalDoc?.correction) {
+          data.correctedAt = new Date().toISOString()
+        }
+        return data
+      },
       ({ data }) => {
         // Reading time (~200 words/min) for the article page
         try {
@@ -54,6 +69,7 @@ export const Articles: CollectionConfig = {
           job.add(doc.title, (v) => (d.title = v))
           job.add(doc.excerpt, (v) => (d.excerpt = v))
           job.add(doc.location, (v) => (d.location = v))
+          job.add(doc.correction, (v) => (d.correction = v))
           job.add(doc.seo?.metaTitle, (v) => (d.seo.metaTitle = v))
           job.add(doc.seo?.metaDescription, (v) => (d.seo.metaDescription = v))
           if (doc.seo?.ogImage) d.seo.ogImage = doc.seo.ogImage?.id ?? doc.seo.ogImage
@@ -158,6 +174,46 @@ export const Articles: CollectionConfig = {
               label: 'Dateline',
               admin: { description: 'Jaise "नई दिल्ली"' },
             },
+          ],
+        },
+        {
+          label: 'Niyam (Compliance)',
+          fields: [
+            {
+              name: 'isSponsored',
+              type: 'checkbox',
+              label: 'Sponsored / Paid content hai',
+              admin: { description: 'Paise lekar likhi khabar par "Sponsored" label dikhana zaroori hai (ASCI / CCPA).' },
+            },
+            {
+              name: 'sponsorName',
+              type: 'text',
+              label: 'Sponsor ka naam',
+              admin: { condition: (_, s) => Boolean(s?.isSponsored) },
+            },
+            {
+              name: 'sensitiveCase',
+              type: 'checkbox',
+              label: 'Yaun apradh / naabalig (bachche) se juda mamla',
+              admin: {
+                description:
+                  'BNS Sec 72, POCSO Sec 23, JJ Act Sec 74: peedit/naabalig ka naam, photo, gaon, school, rishtedar — kuch bhi publish karna apradh hai.',
+              },
+            },
+            {
+              name: 'identityHidden',
+              type: 'checkbox',
+              label: '✅ Maine jaanch li: peedit/naabalig ki pehchaan kahin nahi hai (text, photo, video, caption)',
+              admin: { condition: (_, s) => Boolean(s?.sensitiveCase) },
+            },
+            {
+              name: 'correction',
+              type: 'textarea',
+              localized: true,
+              label: 'Sudhaar (Correction) note',
+              admin: { description: 'Galti theek ki ho to yahan likhein — khabar ke upar "सुधार" box mein dikhega.' },
+            },
+            { name: 'correctedAt', type: 'date', admin: { condition: (_, s) => Boolean(s?.correction) } },
           ],
         },
         { label: 'SEO', fields: [seoField] },

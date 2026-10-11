@@ -60,6 +60,34 @@ export const SiteSettings: GlobalConfig = {
           ],
         },
         {
+          label: 'Legal (IT Rules 2021)',
+          description:
+            'IT Rules 2021 ke tahat digital news publisher ko Grievance Officer ki jaankari site par dikhani zaroori hai.',
+          fields: [
+            { name: 'publisherName', type: 'text', label: 'Publisher / Company ka naam' },
+            { name: 'editorName', type: 'text', label: 'Editor (Sampadak) ka naam' },
+            { name: 'registeredAddress', type: 'textarea', label: 'Registered address (India)' },
+            {
+              name: 'grievance',
+              type: 'group',
+              label: 'Grievance Officer (shikayat adhikari)',
+              admin: { description: 'India mein rehne wala vyakti. Shikayat ka 24 ghante mein acknowledge aur 15 din mein hal zaroori.' },
+              fields: [
+                { name: 'name', type: 'text' },
+                { name: 'designation', type: 'text', defaultValue: 'Grievance Officer' },
+                { name: 'email', type: 'email' },
+                { name: 'phone', type: 'text' },
+                { name: 'address', type: 'textarea' },
+              ],
+            },
+            {
+              name: 'notifyEmail',
+              type: 'email',
+              label: 'Nayi shikayat ki soochna kis email par (optional)',
+            },
+          ],
+        },
+        {
           label: 'Analytics & Ads',
           fields: [
             {

@@ -51,9 +51,15 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
           {cat && <Link href={lp(lang, `/${cat.slug}`)}>{cat.name}</Link>}
         </nav>
 
-        {a.location && (
-          <p style={{ margin: '0 0 10px' }}>
-            <span className="loc">📍 {a.location}</span>
+        {(a.location || a.isSponsored) && (
+          <p style={{ margin: '0 0 10px', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {a.location && <span className="loc">📍 {a.location}</span>}
+            {a.isSponsored && (
+              <span className="sponsored">
+                {t(lang, 'sponsored')}
+                {a.sponsorName && ` · ${t(lang, 'sponsoredBy')}: ${a.sponsorName}`}
+              </span>
+            )}
           </p>
         )}
         <h1>{a.title}</h1>
@@ -113,6 +119,15 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
           )}
         </figure>
 
+        {a.correction && (
+          <p className="correction">
+            <strong>
+              {t(lang, 'correction')}
+              {a.correctedAt && ` (${formatDate(a.correctedAt, lang)})`}:
+            </strong>{' '}
+            {a.correction}
+          </p>
+        )}
         {a.autoTranslated && <p className="note">🌐 {t(lang, 'autoTranslated')}</p>}
 
         {Array.isArray(a.highlights) && a.highlights.length > 0 && (

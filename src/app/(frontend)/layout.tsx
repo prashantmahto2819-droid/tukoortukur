@@ -5,6 +5,7 @@ import Script from 'next/script'
 import { Header, Ticker } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { JsonLd } from '@/components/JsonLd'
+import { CookieConsent } from '@/components/client/CookieConsent'
 import { getSettings } from '@/lib/queries'
 import { getLang, getPath, lp, t } from '@/lib/i18n'
 import { absUrl, mediaOf, siteUrl } from '@/lib/utils'
@@ -55,6 +56,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={lang} className={mukta.variable}>
       <body>
+        {/* Google Consent Mode v2: everything denied until the reader accepts (DPDP) */}
+        <Script id="consent-default" strategy="beforeInteractive">
+          {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500});`}
+        </Script>
         <a href="#main" className="sr-only skip">
           {t(lang, 'skip')}
         </a>
@@ -62,6 +67,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Ticker />
         <main id="main">{children}</main>
         <Footer />
+        <CookieConsent
+          privacyHref={lp(lang, '/privacy-policy')}
+          labels={{ text: t(lang, 'cookieText'), privacy: t(lang, 'privacyPolicy'), accept: t(lang, 'accept'), reject: t(lang, 'reject') }}
+        />
 
         <JsonLd
           data={[

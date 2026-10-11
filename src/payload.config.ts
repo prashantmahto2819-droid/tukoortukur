@@ -17,6 +17,7 @@ import { Reels } from './collections/Reels'
 import { WebStories } from './collections/WebStories'
 import { LiveBlogs } from './collections/LiveBlogs'
 import { Pages } from './collections/Pages'
+import { Grievances } from './collections/Grievances'
 import { SiteSettings } from './globals/SiteSettings'
 
 const filename = fileURLToPath(import.meta.url)
@@ -60,7 +61,7 @@ export default buildConfig({
     },
     meta: { titleSuffix: ' — Tukoor Tukur Admin' },
   },
-  collections: [Articles, Reels, WebStories, LiveBlogs, Categories, Tags, Media, Pages, Users],
+  collections: [Articles, Reels, WebStories, LiveBlogs, Categories, Tags, Media, Pages, Grievances, Users],
   globals: [SiteSettings],
   // Every news item exists in Hindi (default) and English. Missing English text falls back to Hindi.
   localization: {

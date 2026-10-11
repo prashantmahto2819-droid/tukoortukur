@@ -17,6 +17,8 @@ export const CARD_SELECT = {
   isBreaking: true,
   readingTime: true,
   videoUrl: true,
+  isSponsored: true,
+  location: true,
 } as const
 
 export const getSettings = cache(async () => {
