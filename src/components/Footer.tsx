@@ -1,65 +1,89 @@
 import Link from 'next/link'
 import { getFooterPages, getMenuCategories, getSettings } from '@/lib/queries'
-import { Logo } from './Logo'
+import { getLang, lp, t } from '@/lib/i18n'
 import { mediaOf } from '@/lib/utils'
+import { SOCIAL } from './Icons'
+import { Logo } from './Logo'
+
+/** "@handle" from a profile URL, for the social strip. */
+const handleOf = (url: string) => {
+  try {
+    const seg = new URL(url).pathname.split('/').filter(Boolean)
+    const last = seg[seg.length - 1] || ''
+    return last ? `@${last.replace(/^@/, '')}` : new URL(url).hostname
+  } catch {
+    return url
+  }
+}
 
 export async function Footer() {
-  const [s, cats, pages] = await Promise.all([getSettings(), getMenuCategories(), getFooterPages()])
-  const social = [
-    ['WhatsApp चैनल', s?.whatsappChannel],
-    ['Instagram', s?.instagram],
-    ['YouTube', s?.youtube],
-    ['Facebook', s?.facebook],
-    ['X', s?.x],
-    ['Telegram', s?.telegram],
-  ].filter(([, url]) => url) as [string, string][]
+  const [s, cats, pages, lang] = await Promise.all([getSettings(), getMenuCategories(), getFooterPages(), getLang()])
+  const social = (
+    [
+      ['instagram', s?.instagram],
+      ['youtube', s?.youtube],
+      ['facebook', s?.facebook],
+      ['whatsapp', s?.whatsappChannel],
+      ['x', s?.x],
+      ['telegram', s?.telegram],
+    ] as [string, string | undefined][]
+  ).filter(([, url]) => url) as [string, string][]
 
   return (
     <footer className="site-footer">
-      <div className="wrap">
-        <div className="foot-grid">
-          <div>
-            <Logo src={mediaOf(s?.logo)?.url} en={s?.siteName || undefined} />
-            <p style={{ marginTop: 12 }}>{s?.tagline}</p>
-            {social.length > 0 && (
-              <ul style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 10 }}>
-                {social.map(([label, url]) => (
-                  <li key={label}>
-                    <a href={url} target="_blank" rel="noopener noreferrer">
-                      {label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <div>
-            <h4>श्रेणियाँ</h4>
-            <ul style={{ gridTemplateColumns: '1fr 1fr' }}>
-              {cats.map((c) => (
-                <li key={c.id}>
-                  <Link href={`/${c.slug}`}>{c.name}</Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h4>जानकारी</h4>
+      {social.length > 0 && (
+        <div className="foot-social">
+          <div className="wrap">
             <ul>
-              {pages.map((p) => (
-                <li key={p.id}>
-                  <Link href={`/${p.slug}`}>{p.title}</Link>
+              {social.map(([key, url]) => (
+                <li key={key}>
+                  <a href={url} target="_blank" rel="noopener noreferrer" aria-label={key}>
+                    <span className="ic" style={{ background: SOCIAL[key].bg }} aria-hidden="true">
+                      {SOCIAL[key].glyph}
+                    </span>
+                    {key === 'whatsapp' ? t(lang, 'whatsapp') : handleOf(url)}
+                  </a>
                 </li>
               ))}
-              <li>
-                <a href="/feed.xml">RSS Feed</a>
-              </li>
             </ul>
           </div>
         </div>
-        <p className="copy">
-          © {new Date().getFullYear()} {s?.siteName || 'Tukoor Tukur'}. सर्वाधिकार सुरक्षित।
-        </p>
+      )}
+      <div className="foot-main">
+        <div className="wrap">
+          <div className="foot-grid">
+            <div>
+              <Logo src={mediaOf(s?.logo)?.url} en={s?.siteName || undefined} href={lp(lang, '/')} />
+              <p style={{ marginTop: 12 }}>{s?.tagline}</p>
+            </div>
+            <div>
+              <h4>{t(lang, 'categories')}</h4>
+              <ul className="links" style={{ gridTemplateColumns: '1fr 1fr' }}>
+                {cats.map((c) => (
+                  <li key={c.id}>
+                    <Link href={lp(lang, `/${c.slug}`)}>{c.name}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h4>{t(lang, 'info')}</h4>
+              <ul className="links">
+                {pages.map((p) => (
+                  <li key={p.id}>
+                    <Link href={lp(lang, `/${p.slug}`)}>{p.title}</Link>
+                  </li>
+                ))}
+                <li>
+                  <a href="/feed.xml">RSS Feed</a>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <p className="copy">
+            © {new Date().getFullYear()} {s?.siteName || 'Tukoor Tukur'}. {t(lang, 'rights')}
+          </p>
+        </div>
       </div>
     </footer>
   )

@@ -9,7 +9,8 @@ import { Sidebar } from '@/components/Sidebar'
 import { AutoRefresh } from '@/components/client/AutoRefresh'
 import { ShareBar } from '@/components/client/ShareBar'
 import { getPayload } from '@/lib/payload'
-import { absUrl, catOf, formatDate, formatTime, mediaOf } from '@/lib/utils'
+import { absUrl, catOf, mediaOf } from '@/lib/utils'
+import { alternatesFor, formatDate, formatTime, getLang, lp, t } from '@/lib/i18n'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -20,6 +21,7 @@ const getLive = cache(async (slug: string) => {
     where: { and: [{ slug: { equals: slug } }, { _status: { equals: 'published' } }] },
     limit: 1,
     depth: 1,
+    locale: await getLang(),
   })
   return (res.docs[0] as any) || null
 })
@@ -28,34 +30,34 @@ const sortedUpdates = (l: any) =>
   [...(l.updates || [])].sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const l = await getLive((await params).slug)
+  const [l, lang] = await Promise.all([getLive((await params).slug), getLang()])
   if (!l) return {}
   const img = mediaOf(l.heroImage)
   return {
     title: `${l.isLive ? 'LIVE: ' : ''}${l.title}`,
     description: l.summary,
-    alternates: { canonical: `/live/${l.slug}` },
+    alternates: alternatesFor(lang, `/live/${l.slug}`),
     openGraph: { title: l.title, description: l.summary, images: img ? [absUrl(img.url)] : undefined },
   }
 }
 
 export default async function LivePage({ params }: Props) {
-  const l = await getLive((await params).slug)
+  const [l, lang] = await Promise.all([getLive((await params).slug), getLang()])
   if (!l) notFound()
   const updates = sortedUpdates(l)
   const cat = catOf(l.category)
-  const url = absUrl(`/live/${l.slug}`)
+  const url = absUrl(lp(lang, `/live/${l.slug}`))
   const hero = mediaOf(l.heroImage)
 
   return (
     <div className="wrap grid-main">
       <article className="article">
         <nav className="crumbs" aria-label="breadcrumb">
-          <Link href="/">होम</Link>
+          <Link href={lp(lang, '/')}>{t(lang, 'home')}</Link>
           {cat && (
             <>
               <span aria-hidden="true">›</span>
-              <Link href={`/${cat.slug}`}>{cat.name}</Link>
+              <Link href={lp(lang, `/${cat.slug}`)}>{cat.name}</Link>
             </>
           )}
         </nav>
@@ -65,22 +67,28 @@ export default async function LivePage({ params }: Props) {
         </h1>
         <p className="dek">{l.summary}</p>
         <div className="meta" style={{ marginBottom: 14 }}>
-          <span>आख़िरी अपडेट: {formatDate(l.updatedAt)}</span>
-          {l.isLive && <span>पेज अपने आप रिफ्रेश होता है</span>}
+          <span>
+            {t(lang, 'lastUpdate')}: {formatDate(l.updatedAt, lang)}
+          </span>
+          {l.isLive && <span>{t(lang, 'autoRefresh')}</span>}
         </div>
         {hero && (
           <div className="thumb" style={{ marginBottom: 20 }}>
             <img src={hero.url} alt={hero.alt} fetchPriority="high" />
           </div>
         )}
-        <ShareBar url={url} title={l.title} />
+        <ShareBar
+          url={url}
+          title={l.title}
+          labels={{ share: t(lang, 'share'), copyLink: t(lang, 'copyLink'), copied: t(lang, 'copied') }}
+        />
 
         <ol className="live-list">
           {updates.map((u: any, i: number) => {
             const img = mediaOf(u.image)
             return (
               <li key={u.id || i} className={`live-item${u.isKey ? ' key' : ''}`} id={`u-${u.id}`}>
-                <time dateTime={u.time}>{formatTime(u.time)}</time>
+                <time dateTime={u.time}>{formatTime(u.time, lang)}</time>
                 {u.headline && <h2>{u.headline}</h2>}
                 <RichText data={u.body} />
                 {img && <img src={img.url} alt={img.alt} loading="lazy" style={{ borderRadius: 8, marginTop: 8 }} />}
@@ -89,7 +97,7 @@ export default async function LivePage({ params }: Props) {
             )
           })}
         </ol>
-        {updates.length === 0 && <p className="empty">पहला अपडेट जल्द आ रहा है…</p>}
+        {updates.length === 0 && <p className="empty">{t(lang, 'firstUpdate')}</p>}
         {l.isLive && <AutoRefresh seconds={30} />}
 
         <JsonLd

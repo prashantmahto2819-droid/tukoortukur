@@ -16,12 +16,13 @@ export const SiteSettings: GlobalConfig = {
           fields: [
             { name: 'siteName', type: 'text', defaultValue: 'Tukoor Tukur' },
             { name: 'siteNameHi', type: 'text', defaultValue: 'टुकूर टुकुर' },
-            { name: 'tagline', type: 'text', defaultValue: 'हर ख़बर पर नज़र' },
+            { name: 'tagline', type: 'text', localized: true, defaultValue: 'हर ख़बर पर नज़र' },
             { name: 'logo', type: 'upload', relationTo: 'media' },
             { name: 'defaultShareImage', type: 'upload', relationTo: 'media', label: 'Default share image (1200×630)' },
             {
               name: 'homeSeoDescription',
               type: 'textarea',
+              localized: true,
               defaultValue:
                 'Tukoor Tukur पर पढ़ें देश-विदेश, खेल, हेल्थ, साइंस, क्राइम और वायरल ख़बरें — सबसे तेज़ अपडेट, रील्स और वेब स्टोरीज़।',
             },
@@ -33,6 +34,7 @@ export const SiteSettings: GlobalConfig = {
             {
               name: 'tickerItems',
               type: 'array',
+              localized: true,
               label: 'Manual ticker lines',
               admin: {
                 description:

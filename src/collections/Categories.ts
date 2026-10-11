@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 import { anyone, isEditorOrAdmin } from '../access'
 import { seoField } from '../fields/seo'
 import { slugField } from '../fields/slug'
+import { autoTranslate, autoTranslatedField } from '../lib/translate'
 
 /** Fully dynamic categories with optional parent (e.g. Sports → Cricket). */
 export const Categories: CollectionConfig = {
@@ -14,9 +15,21 @@ export const Categories: CollectionConfig = {
   },
   access: { read: anyone, create: isEditorOrAdmin, update: isEditorOrAdmin, delete: isEditorOrAdmin },
   defaultSort: 'order',
+  hooks: {
+    afterChange: [
+      autoTranslate((doc, job) => {
+        const d: any = {}
+        if (doc.nameEn && !/[\u0900-\u097F]/.test(doc.nameEn) && doc.name !== doc.nameEn) {
+          d.name = doc.nameEn // English name is already known
+        } else job.add(doc.name, (v) => (d.name = v))
+        job.add(doc.description, (v) => (d.description = v))
+        return d
+      }),
+    ],
+  },
   fields: [
-    { name: 'name', type: 'text', required: true, label: 'Naam (Hindi)', admin: { description: 'Jaise "खेल"' } },
-    { name: 'nameEn', type: 'text', label: 'Name (English)', admin: { description: 'Jaise "Sports"' } },
+    { name: 'name', type: 'text', required: true, localized: true, label: 'Naam', admin: { description: 'Jaise "खेल" (English tab mein "Sports")' } },
+    { name: 'nameEn', type: 'text', label: 'URL ke liye English naam', admin: { description: 'Jaise "Sports" — isi se URL banta hai' } },
     slugField('nameEn', { reserved: true }),
     {
       name: 'parent',
@@ -27,7 +40,7 @@ export const Categories: CollectionConfig = {
       // on create there is no id yet; `not_equals: undefined` would reach D1 as an unbindable value
       filterOptions: ({ id }) => (id ? { id: { not_equals: id } } : true),
     },
-    { name: 'description', type: 'textarea' },
+    { name: 'description', type: 'textarea', localized: true },
     {
       type: 'row',
       fields: [
@@ -45,5 +58,6 @@ export const Categories: CollectionConfig = {
       admin: { position: 'sidebar' },
     },
     seoField,
+    autoTranslatedField,
   ],
 }

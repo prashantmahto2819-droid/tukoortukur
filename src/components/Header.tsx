@@ -1,44 +1,49 @@
 import Link from 'next/link'
 import { getBreaking, getMenuCategories, getSettings } from '@/lib/queries'
+import { getLang, getPath, lp, t } from '@/lib/i18n'
 import { articlePath, mediaOf } from '@/lib/utils'
+import { PlayIcon, SearchIcon } from './Icons'
 import { Logo } from './Logo'
 
 export async function Header() {
-  const [settings, cats] = await Promise.all([getSettings(), getMenuCategories()])
+  const [settings, cats, lang, path] = await Promise.all([getSettings(), getMenuCategories(), getLang(), getPath()])
   return (
     <header className="site-header">
       <div className="wrap head-row">
-        <Logo src={mediaOf(settings?.logo)?.url} en={settings?.siteName || undefined} />
+        <Logo src={mediaOf(settings?.logo)?.url} en={settings?.siteName || undefined} href={lp(lang, '/')} />
         <div className="head-actions">
-          <Link href="/reels" className="icon-btn" aria-label="Reels">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="5" />
-              <path d="M10 9l5 3-5 3z" fill="currentColor" />
-            </svg>
+          <nav className="lang-switch" aria-label="Language / भाषा">
+            <a href={lp('hi', path)} hrefLang="hi" lang="hi" aria-current={lang === 'hi'}>
+              हिंदी
+            </a>
+            <a href={lp('en', path)} hrefLang="en" lang="en" aria-current={lang === 'en'}>
+              EN
+            </a>
+          </nav>
+          <Link href={lp(lang, '/reels')} className="btn btn-red btn-sm hide-sm">
+            <PlayIcon />
+            {t(lang, 'reels')}
           </Link>
-          <Link href="/search" className="icon-btn" aria-label="खोजें">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="M20 20l-3.5-3.5" />
-            </svg>
+          <Link href={lp(lang, '/search')} className="icon-btn" aria-label={t(lang, 'search')}>
+            <SearchIcon />
           </Link>
         </div>
       </div>
-      <nav className="cat-nav" aria-label="श्रेणियाँ">
+      <nav className="cat-nav" aria-label={t(lang, 'categories')}>
         <ul>
           <li>
-            <Link href="/">होम</Link>
+            <Link href={lp(lang, '/')}>{t(lang, 'home')}</Link>
           </li>
           {cats.map((c) => (
             <li key={c.id}>
-              <Link href={`/${c.slug}`}>{c.name}</Link>
+              <Link href={lp(lang, `/${c.slug}`)}>{c.name}</Link>
             </li>
           ))}
           <li>
-            <Link href="/web-stories">वेब स्टोरी</Link>
+            <Link href={lp(lang, '/web-stories')}>{t(lang, 'webStories')}</Link>
           </li>
           <li>
-            <Link href="/reels">रील्स</Link>
+            <Link href={lp(lang, '/reels')}>{t(lang, 'reels')}</Link>
           </li>
         </ul>
       </nav>
@@ -47,19 +52,19 @@ export async function Header() {
 }
 
 export async function Ticker() {
-  const [settings, breaking] = await Promise.all([getSettings(), getBreaking()])
+  const [settings, breaking, lang] = await Promise.all([getSettings(), getBreaking(), getLang()])
   const items: { text: string; href?: string }[] = [
-    ...breaking.map((a: any) => ({ text: a.title, href: articlePath(a) })),
-    ...((settings?.tickerItems as any[]) || []).map((t) => ({ text: t.text, href: t.link || undefined })),
+    ...breaking.map((a: any) => ({ text: a.title, href: articlePath(a, lang) })),
+    ...((settings?.tickerItems as any[]) || []).map((x) => ({ text: x.text, href: x.link || undefined })),
   ]
   if (!items.length) return null
   const dur = `${Math.max(25, items.length * 9)}s`
   return (
-    <div className="ticker" role="region" aria-label="ब्रेकिंग न्यूज़">
+    <div className="ticker" role="region" aria-label={t(lang, 'breaking')}>
       <div className="wrap ticker-in">
         <span className="ticker-badge">
           <span className="dot" aria-hidden="true" />
-          ब्रेकिंग
+          {t(lang, 'breaking')}
         </span>
         <div className="ticker-track">
           <div className="ticker-move" style={{ ['--dur' as any]: dur }}>
@@ -69,7 +74,7 @@ export async function Ticker() {
                   {it.text}
                 </Link>
               ) : (
-                <span key={i}>{it.text}</span>
+                <a key={i}>{it.text}</a>
               ),
             )}
           </div>

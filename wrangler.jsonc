@@ -28,6 +28,17 @@
       "bucket_name": "tukoor-tukur-media",
     },
   ],
+  // Workers AI: Hindi ⇄ English auto-translation
+  "ai": { "binding": "AI" },
+  // Used only by the GitHub "Prepare project" action (no Cloudflare login there, so no AI binding)
+  "env": {
+    "ci": {
+      "d1_databases": [
+        { "binding": "D1", "database_id": "c0951f72-5294-451b-a1e8-80f2cd46dead", "database_name": "tukoor-tukur-db" },
+      ],
+      "r2_buckets": [{ "binding": "R2", "bucket_name": "tukoor-tukur-media" }],
+    },
+  },
   // Secrets (dashboard ya `wrangler secret put` se, yahan kabhi na likhein):
   //   PAYLOAD_SECRET  — `openssl rand -hex 32`
   //   CRON_SECRET     — scheduled publish ke liye random string

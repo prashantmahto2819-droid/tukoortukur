@@ -65,6 +65,19 @@ aur `https://domain/admin` par jaa kar pehla Admin account banayein.
 
 ---
 
+## Hindi / English (do bhasha)
+
+- Website do bhasha mein hai: Hindi `tukoortukur.com/...` aur English `tukoortukur.com/en/...`. Header mein **हिंदी | EN** button se badlein.
+- Admin mein har khabar ke upar language chunne ka option hota hai (हिन्दी / English).
+- **Auto-translate:** khabar kisi bhi ek bhasha mein likh kar **Publish** karein — 1–2 minute mein doosri bhasha apne aap ban jaati hai (Cloudflare Workers AI se).
+- Translation galat lage to us bhasha mein jaa kar theek karein aur save karein — phir wo bhasha "hand-edited" maani jaayegi aur dobara overwrite nahi hogi.
+- Sirf **Published** khabar translate hoti hai (draft/autosave nahi), taaki AI ka kharcha na badhe. Workers AI ka roz ka free hissa chhoti news site ke liye kaafi hai.
+
+## Database badlav (naye fields) kaise deploy karein
+
+Code mein collections badalne ke baad use `schema/<naam>` branch par push karein. GitHub Action
+"Prepare project" migration banakar commit karega aur `main` par bhej dega — Cloudflare phir code + migration ek saath deploy karega.
+
 ## Zaroori Cloudflare settings (viral traffic ke liye)
 
 Pages har request par fresh bante hain. Bheed mein bhi site fast aur sasti rahe, iske liye Cloudflare dashboard → aapka domain → **Caching → Cache Rules → Create rule**:

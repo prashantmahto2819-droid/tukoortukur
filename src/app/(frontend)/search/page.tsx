@@ -1,10 +1,16 @@
 import type { Metadata } from 'next'
 import { RowCard } from '@/components/Cards'
+import { SearchIcon } from '@/components/Icons'
+import { getLang, lp, t } from '@/lib/i18n'
 import { listArticles } from '@/lib/queries'
 
-export const metadata: Metadata = { title: 'ख़बर खोजें', robots: { index: false, follow: true } }
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = await getLang()
+  return { title: t(lang, 'searchTitle'), robots: { index: false, follow: true } }
+}
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const lang = await getLang()
   const q = ((await searchParams).q || '').trim().slice(0, 80)
   const results = q
     ? await listArticles({
@@ -14,24 +20,29 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     : null
 
   return (
-    <div className="wrap" style={{ padding: '20px 16px 40px', maxWidth: 820 }}>
-      <h1 style={{ fontSize: 28 }}>ख़बर खोजें</h1>
-      <form className="search-form" action="/search" role="search">
+    <div className="wrap" style={{ padding: '24px 16px 44px', maxWidth: 840 }}>
+      <h1 style={{ fontSize: 30, color: 'var(--blue-deep)' }}>{t(lang, 'searchTitle')}</h1>
+      <form className="search-form" action={lp(lang, '/search')} role="search">
         <label htmlFor="q" className="sr-only">
-          खोजें
+          {t(lang, 'search')}
         </label>
-        <input id="q" name="q" type="search" defaultValue={q} placeholder="जैसे: IPL, मौसम, बजट…" autoFocus />
-        <button type="submit">खोजें</button>
+        <input id="q" name="q" type="search" defaultValue={q} placeholder={t(lang, 'searchPlaceholder')} autoFocus />
+        <button type="submit" className="btn">
+          <SearchIcon />
+          {t(lang, 'search')}
+        </button>
       </form>
       {results && (
         <>
           <p className="meta">
-            “{q}” के लिए {results.totalDocs} नतीजे
+            {lang === 'en'
+              ? `${results.totalDocs} ${t(lang, 'results')} ${t(lang, 'resultsFor')} “${q}”`
+              : `“${q}” ${t(lang, 'resultsFor')} ${results.totalDocs} ${t(lang, 'results')}`}
           </p>
           {results.docs.map((a) => (
             <RowCard key={a.id} a={a} />
           ))}
-          {!results.docs.length && <p className="empty">कुछ नहीं मिला। दूसरे शब्द से खोजें।</p>}
+          {!results.docs.length && <p className="empty">{t(lang, 'noResults')}</p>}
         </>
       )}
     </div>

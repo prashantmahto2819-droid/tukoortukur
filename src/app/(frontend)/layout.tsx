@@ -1,11 +1,12 @@
 import React from 'react'
 import type { Metadata, Viewport } from 'next'
-import { Baloo_2, Mukta } from 'next/font/google'
+import { Mukta } from 'next/font/google'
 import Script from 'next/script'
 import { Header, Ticker } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { JsonLd } from '@/components/JsonLd'
 import { getSettings } from '@/lib/queries'
+import { getLang, getPath, lp, t } from '@/lib/i18n'
 import { absUrl, mediaOf, siteUrl } from '@/lib/utils'
 import './styles.css'
 
@@ -19,30 +20,26 @@ const mukta = Mukta({
   variable: '--font-mukta',
   display: 'swap',
 })
-const baloo = Baloo_2({
-  subsets: ['devanagari', 'latin'],
-  weight: ['700', '800'],
-  variable: '--font-baloo',
-  display: 'swap',
-})
 
-export const viewport: Viewport = { themeColor: '#ffc93c', width: 'device-width', initialScale: 1 }
+export const viewport: Viewport = { themeColor: '#0a4ba0', width: 'device-width', initialScale: 1 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const s = await getSettings()
+  const [s, lang, path] = await Promise.all([getSettings(), getLang(), getPath()])
   const name = s?.siteName || 'Tukoor Tukur'
   const share = mediaOf(s?.defaultShareImage)
+  const fallbackTag = lang === 'en' ? 'Every story, watched closely' : 'हर ख़बर पर नज़र'
   return {
     metadataBase: new URL(siteUrl()),
-    title: { default: `${name} — ${s?.tagline || 'हर ख़बर पर नज़र'}`, template: `%s | ${name}` },
+    title: { default: `${name} — ${s?.tagline || fallbackTag}`, template: `%s | ${name}` },
     description: s?.homeSeoDescription,
     applicationName: name,
     icons: { icon: '/icon-192.png', apple: '/apple-icon.png' },
     alternates: {
-      canonical: '/',
+      canonical: lp(lang, path),
+      languages: { 'hi-IN': lp('hi', path), 'en-IN': lp('en', path), 'x-default': lp('hi', path) },
       types: { 'application/rss+xml': [{ url: '/feed.xml', title: `${name} RSS` }] },
     },
-    openGraph: { siteName: name, locale: 'hi_IN', type: 'website', images: share ? [share.url] : undefined },
+    openGraph: { siteName: name, locale: lang === 'en' ? 'en_IN' : 'hi_IN', type: 'website', images: share ? [share.url] : undefined },
     twitter: { card: 'summary_large_image' },
     robots: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 },
     verification: s?.googleSiteVerification ? { google: s.googleSiteVerification } : undefined,
@@ -50,16 +47,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const s = await getSettings()
+  const [s, lang] = await Promise.all([getSettings(), getLang()])
   const name = s?.siteName || 'Tukoor Tukur'
   const logo = mediaOf(s?.logo)
   const sameAs = [s?.instagram, s?.facebook, s?.youtube, s?.x, s?.telegram, s?.whatsappChannel].filter(Boolean)
 
   return (
-    <html lang="hi" className={`${mukta.variable} ${baloo.variable}`}>
+    <html lang={lang} className={mukta.variable}>
       <body>
-        <a href="#main" className="sr-only">
-          मुख्य सामग्री पर जाएँ
+        <a href="#main" className="sr-only skip">
+          {t(lang, 'skip')}
         </a>
         <Header />
         <Ticker />
@@ -84,7 +81,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               url: absUrl('/'),
               potentialAction: {
                 '@type': 'SearchAction',
-                target: `${absUrl('/search')}?q={search_term_string}`,
+                target: `${absUrl(lp(lang, '/search'))}?q={search_term_string}`,
                 'query-input': 'required name=search_term_string',
               },
             },

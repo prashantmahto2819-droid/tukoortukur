@@ -1,0 +1,133 @@
+import { headers } from 'next/headers'
+import { cache } from 'react'
+
+export type Lang = 'hi' | 'en'
+export const LANGS: Lang[] = ['hi', 'en']
+
+/** Set by src/middleware.ts: /en/... → "en", everything else → "hi". */
+export const getLang = cache(async (): Promise<Lang> => {
+  const h = await headers()
+  return h.get('x-lang') === 'en' ? 'en' : 'hi'
+})
+
+/** Current path without the /en prefix (for the language switch). */
+export const getPath = cache(async (): Promise<string> => {
+  const h = await headers()
+  return h.get('x-path') || '/'
+})
+
+/** Prefix an internal path for the language. */
+export const lp = (lang: Lang, path = '/') => {
+  if (lang === 'hi') return path
+  return path === '/' ? '/en' : `/en${path.startsWith('/') ? '' : '/'}${path}`
+}
+
+const dict = {
+  home: { hi: 'होम', en: 'Home' },
+  webStories: { hi: 'वेब स्टोरी', en: 'Web Stories' },
+  webStoriesTitle: { hi: 'वेब स्टोरीज़', en: 'Web Stories' },
+  reels: { hi: 'रील्स', en: 'Reels' },
+  breaking: { hi: 'ब्रेकिंग', en: 'Breaking' },
+  trending: { hi: 'ट्रेंडिंग', en: 'Trending' },
+  latest: { hi: 'ताज़ा ख़बरें', en: 'Latest News' },
+  topStories: { hi: 'मुख्य ख़बरें', en: 'Top Stories' },
+  seeMore: { hi: 'और देखें', en: 'See all' },
+  readFull: { hi: 'पूरी ख़बर पढ़ें', en: 'Read full story' },
+  alsoRead: { hi: 'ये भी पढ़ें', en: 'Also read' },
+  share: { hi: 'शेयर करें', en: 'Share' },
+  copyLink: { hi: 'लिंक कॉपी करें', en: 'Copy link' },
+  copied: { hi: 'लिंक कॉपी हो गया', en: 'Link copied' },
+  search: { hi: 'खोजें', en: 'Search' },
+  searchTitle: { hi: 'ख़बर खोजें', en: 'Search news' },
+  searchPlaceholder: { hi: 'जैसे: IPL, मौसम, बजट…', en: 'e.g. IPL, weather, budget…' },
+  results: { hi: 'नतीजे', en: 'results' },
+  resultsFor: { hi: 'के लिए', en: 'for' },
+  noResults: { hi: 'कुछ नहीं मिला। दूसरे शब्द से खोजें।', en: 'Nothing found. Try another word.' },
+  prev: { hi: 'पिछला पेज', en: 'Previous' },
+  next: { hi: 'अगला पेज', en: 'Next' },
+  page: { hi: 'पेज', en: 'Page' },
+  followTitle: { hi: 'हर ख़बर सबसे पहले', en: 'Get every story first' },
+  followText: {
+    hi: 'टुकूर टुकुर को फॉलो करें और ब्रेकिंग न्यूज़ सीधे फ़ोन पर पाएँ।',
+    en: 'Follow Tukoor Tukur for breaking news straight to your phone.',
+  },
+  whatsapp: { hi: 'WhatsApp चैनल', en: 'WhatsApp Channel' },
+  live: { hi: 'LIVE', en: 'LIVE' },
+  lastUpdate: { hi: 'आख़िरी अपडेट', en: 'Last updated' },
+  autoRefresh: { hi: 'पेज अपने आप रिफ्रेश होता है', en: 'This page refreshes automatically' },
+  firstUpdate: { hi: 'पहला अपडेट जल्द आ रहा है…', en: 'First update coming soon…' },
+  minRead: { hi: 'मिनट में पढ़ें', en: 'min read' },
+  source: { hi: 'स्रोत', en: 'Source' },
+  photo: { hi: 'फ़ोटो', en: 'Photo' },
+  updated: { hi: 'अपडेट', en: 'Updated' },
+  desk: { hi: 'डेस्क', en: 'Desk' },
+  categories: { hi: 'श्रेणियाँ', en: 'Categories' },
+  info: { hi: 'जानकारी', en: 'Information' },
+  rights: { hi: 'सर्वाधिकार सुरक्षित।', en: 'All rights reserved.' },
+  ad: { hi: 'विज्ञापन', en: 'Advertisement' },
+  emptyCat: { hi: 'इस श्रेणी में अभी कोई ख़बर नहीं है।', en: 'No stories in this category yet.' },
+  emptyTag: { hi: 'इस टैग में अभी कोई ख़बर नहीं।', en: 'No stories with this tag yet.' },
+  emptyAuthor: { hi: 'अभी कोई ख़बर नहीं।', en: 'No stories yet.' },
+  noStories: { hi: 'अभी कोई स्टोरी नहीं है।', en: 'No stories yet.' },
+  noReels: { hi: 'अभी कोई रील नहीं है।', en: 'No reels yet.' },
+  welcome: { hi: 'स्वागत है!', en: 'Welcome!' },
+  welcomeText: {
+    hi: 'अभी कोई ख़बर प्रकाशित नहीं हुई है। Admin panel में जाकर पहली ख़बर लिखें।',
+    en: 'No stories published yet. Open the admin panel to write the first one.',
+  },
+  openAdmin: { hi: 'Admin panel खोलें', en: 'Open admin panel' },
+  notFound: { hi: 'यह पेज नहीं मिला', en: 'Page not found' },
+  notFoundText: {
+    hi: 'हो सकता है लिंक बदल गया हो या ख़बर हटा दी गई हो।',
+    en: 'The link may have changed or the story was removed.',
+  },
+  goHome: { hi: 'होमपेज पर जाएँ', en: 'Go to homepage' },
+  or: { hi: 'या', en: 'or' },
+  play: { hi: 'चलाएँ', en: 'Play' },
+  video: { hi: 'वीडियो', en: 'Video' },
+  skip: { hi: 'मुख्य सामग्री पर जाएँ', en: 'Skip to content' },
+  author: { hi: 'लेखक', en: 'Author' },
+  latestNewsIn: { hi: 'से जुड़ी ताज़ा ख़बरें, अपडेट और वायरल न्यूज़ हिंदी में।', en: 'latest news, updates and viral stories.' },
+  newsSuffix: { hi: 'समाचार', en: 'News' },
+  swipeUp: { hi: 'पूरी ख़बर पढ़ने के लिए नीचे टैप करें', en: 'Tap below to read the full story' },
+  preview: { hi: 'Preview — ये draft है, अभी publish नहीं हुआ', en: 'Preview — this is a draft, not published yet' },
+  autoTranslated: { hi: 'यह ख़बर अंग्रेज़ी से अनुवादित है', en: 'This story was translated from Hindi' },
+} as const
+
+export type Key = keyof typeof dict
+export const t = (lang: Lang, key: Key): string => dict[key][lang]
+
+const LOCALE: Record<Lang, string> = { hi: 'hi-IN', en: 'en-IN' }
+const IST = 'Asia/Kolkata'
+
+export const formatDate = (iso: string | null | undefined, lang: Lang) =>
+  iso
+    ? new Intl.DateTimeFormat(LOCALE[lang], {
+        timeZone: IST,
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      }).format(new Date(iso))
+    : ''
+
+export const formatTime = (iso: string | null | undefined, lang: Lang) =>
+  iso ? new Intl.DateTimeFormat(LOCALE[lang], { timeZone: IST, hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : ''
+
+export const timeAgo = (iso: string | null | undefined, lang: Lang) => {
+  if (!iso) return ''
+  const s = (Date.now() - new Date(iso).getTime()) / 1000
+  const hi = lang === 'hi'
+  if (s < 60) return hi ? 'अभी' : 'just now'
+  if (s < 3600) return hi ? `${Math.floor(s / 60)} मिनट पहले` : `${Math.floor(s / 60)} min ago`
+  if (s < 86400) return hi ? `${Math.floor(s / 3600)} घंटे पहले` : `${Math.floor(s / 3600)} hr ago`
+  if (s < 86400 * 7) return hi ? `${Math.floor(s / 86400)} दिन पहले` : `${Math.floor(s / 86400)} days ago`
+  return formatDate(iso, lang).split(',')[0]
+}
+
+/** Metadata `alternates` for a page that exists in both languages (path without /en). */
+export const alternatesFor = (lang: Lang, path: string) => ({
+  canonical: lp(lang, path),
+  languages: { 'hi-IN': lp('hi', path), 'en-IN': lp('en', path), 'x-default': lp('hi', path) },
+})

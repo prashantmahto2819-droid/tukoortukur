@@ -2,16 +2,18 @@ import Link from 'next/link'
 import { AdSlot } from '@/components/AdSlot'
 import { Card, LeadCard, ReelStrip, RowCard, SectionHead, StoryCircles } from '@/components/Cards'
 import { Sidebar } from '@/components/Sidebar'
+import { getLang, lp, t } from '@/lib/i18n'
 import { getAllCategories, getFeatured, getLatest, listArticles, listLive, listReels, listStories } from '@/lib/queries'
 
 export default async function HomePage() {
-  const [featured, latest, stories, reels, live, cats] = await Promise.all([
+  const [featured, latest, stories, reels, live, cats, lang] = await Promise.all([
     getFeatured(5),
     getLatest(14),
     listStories(14),
     listReels(10),
     listLive(3),
     getAllCategories(),
+    getLang(),
   ])
 
   // Lead = newest featured story, else newest story
@@ -31,10 +33,13 @@ export default async function HomePage() {
 
   if (!lead) {
     return (
-      <div className="wrap empty">
-        <h1>स्वागत है!</h1>
-        <p>
-          अभी कोई ख़बर प्रकाशित नहीं हुई है। <Link href="/admin">Admin panel</Link> में जाकर पहली ख़बर लिखें।
+      <div className="wrap welcome">
+        <h1>{t(lang, 'welcome')}</h1>
+        <p>{t(lang, 'welcomeText')}</p>
+        <p style={{ marginTop: 18 }}>
+          <a href="/admin" className="btn">
+            {t(lang, 'openAdmin')}
+          </a>
         </p>
       </div>
     )
@@ -45,10 +50,14 @@ export default async function HomePage() {
       <div className="wrap">
         <StoryCircles stories={stories} />
         {live.length > 0 && (
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', margin: '8px 0 4px' }}>
+          <div className="live-strip">
             {live.map((l) => (
-              <Link key={l.id} href={`/live/${l.slug}`} style={{ fontWeight: 700 }}>
-                <span className="badge-live">● LIVE</span> {l.title}
+              <Link key={l.id} href={lp(lang, `/live/${l.slug}`)} className="live-pill">
+                <span className="tag">
+                  <span className="dot" aria-hidden="true" />
+                  {t(lang, 'live')}
+                </span>
+                {l.title}
               </Link>
             ))}
           </div>
@@ -58,7 +67,7 @@ export default async function HomePage() {
 
       <div className="wrap grid-main">
         <div>
-          <section className="top-grid" aria-label="मुख्य ख़बरें">
+          <section className="top-grid" aria-label={t(lang, 'topStories')}>
             <LeadCard a={lead} />
             <div className="side-list">
               {topSide.map((a) => (
@@ -67,17 +76,19 @@ export default async function HomePage() {
             </div>
           </section>
 
-          <section>
-            <SectionHead title="ताज़ा ख़बरें" icon="⚡" />
-            <div>
-              {latestRest.map((a, i) => (
-                <div key={a.id}>
-                  <RowCard a={a} />
-                  {i === 3 && <AdSlot pos="feed" />}
-                </div>
-              ))}
-            </div>
-          </section>
+          {latestRest.length > 0 && (
+            <section>
+              <SectionHead title={t(lang, 'latest')} icon="⚡" />
+              <div>
+                {latestRest.map((a, i) => (
+                  <div key={a.id}>
+                    <RowCard a={a} />
+                    {i === 3 && <AdSlot pos="feed" />}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
         <Sidebar />
       </div>
@@ -85,7 +96,7 @@ export default async function HomePage() {
       {reels.length > 0 && (
         <div className="dark-band">
           <div className="wrap">
-            <SectionHead title="रील्स" icon="🎬" href="/reels" />
+            <SectionHead title={t(lang, 'reels')} icon="🎬" href="/reels" />
             <ReelStrip reels={reels} />
           </div>
         </div>

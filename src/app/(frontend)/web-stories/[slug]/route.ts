@@ -1,6 +1,7 @@
 import { getPayload } from '@/lib/payload'
 import { getSettings } from '@/lib/queries'
 import { absUrl, articlePath, escapeXml as e, mediaOf } from '@/lib/utils'
+import { getLang, lp, t } from '@/lib/i18n'
 
 /**
  * Google Web Story (AMP). Served as raw HTML because AMP pages must not include Next.js scripts.
@@ -9,11 +10,13 @@ import { absUrl, articlePath, escapeXml as e, mediaOf } from '@/lib/utils'
 export async function GET(_req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const payload = await getPayload()
+  const lang = await getLang()
   const res = await payload.find({
     collection: 'web-stories',
     where: { and: [{ slug: { equals: slug } }, { _status: { equals: 'published' } }] },
     limit: 1,
     depth: 2,
+    locale: lang,
   })
   const s: any = res.docs[0]
   if (!s) return new Response('Not found', { status: 404 })
@@ -22,7 +25,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const siteName = settings?.siteName || 'Tukoor Tukur'
   const logo = mediaOf(settings?.logo)
   const cover = mediaOf(s.cover)
-  const url = absUrl(`/web-stories/${s.slug}`)
+  const url = absUrl(lp(lang, `/web-stories/${s.slug}`))
   const cta = s.ctaArticle && typeof s.ctaArticle === 'object' ? s.ctaArticle : null
   const ga = /^G-[A-Z0-9]+$/.test(settings?.gaMeasurementId || '') ? settings.gaMeasurementId : null
   const logoUrl = logo ? absUrl(logo.url) : absUrl('/logo-full.png')
@@ -59,10 +62,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
         ${cover ? `<amp-img src="${e(absUrl(cover.url))}" width="720" height="1280" layout="responsive" alt=""></amp-img>` : ''}
       </amp-story-grid-layer>
       <amp-story-grid-layer template="vertical" class="bottom">
-        <div class="box"><h2>${e(cta.title)}</h2><p>पूरी ख़बर पढ़ने के लिए ऊपर स्वाइप करें या नीचे टैप करें</p></div>
+        <div class="box"><h2>${e(cta.title)}</h2><p>${e(t(lang, 'swipeUp'))}</p></div>
       </amp-story-grid-layer>
-      <amp-story-page-outlink layout="nodisplay" theme="custom" cta-accent-element="background" cta-accent-color="#ffc93c">
-        <a href="${e(absUrl(articlePath(cta)))}">पूरी ख़बर पढ़ें</a>
+      <amp-story-page-outlink layout="nodisplay" theme="custom" cta-accent-element="background" cta-accent-color="#e1262d">
+        <a href="${e(absUrl(articlePath(cta, lang)))}">${e(t(lang, 'readFull'))}</a>
       </amp-story-page-outlink>
     </amp-story-page>`
     : ''
@@ -79,11 +82,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   }).replace(/</g, '\\u003c')
 
   const html = `<!doctype html>
-<html ⚡ lang="hi">
+<html ⚡ lang="${lang}">
 <head>
   <meta charset="utf-8">
   <title>${e(s.title)} | ${e(siteName)}</title>
   <link rel="canonical" href="${e(url)}">
+  <link rel="alternate" hreflang="hi-IN" href="${e(absUrl(`/web-stories/${s.slug}`))}">
+  <link rel="alternate" hreflang="en-IN" href="${e(absUrl(`/en/web-stories/${s.slug}`))}">
   <meta name="viewport" content="width=device-width,minimum-scale=1,initial-scale=1">
   <meta name="description" content="${e(s.title)}">
   <meta property="og:title" content="${e(s.title)}">
@@ -99,13 +104,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
     amp-story{font-family:'Mukta',sans-serif;color:#fff}
     .bottom{align-content:end;padding:0 0 64px}
     .top{align-content:start;padding:72px 0 0}
-    .box{background:linear-gradient(transparent,rgba(0,0,0,.82) 30%);padding:28px 20px 16px}
-    .top .box{background:linear-gradient(rgba(0,0,0,.82) 70%,transparent)}
+    .box{background:linear-gradient(transparent,rgba(6,48,107,.9) 30%);padding:28px 20px 16px}
+    .top .box{background:linear-gradient(rgba(6,48,107,.9) 70%,transparent)}
     h1{font-size:30px;line-height:1.2;font-weight:800;margin:0}
     h2{font-size:24px;line-height:1.25;font-weight:800;margin:0 0 6px}
     p{font-size:18px;line-height:1.45;margin:0}
     small{display:block;margin-top:8px;font-size:12px;opacity:.75}
-    .brand{display:inline-block;background:#ffc93c;color:#1a1a2e;font-weight:800;padding:2px 10px;border-radius:6px;margin-bottom:10px}
+    .brand{display:inline-block;background:#e1262d;color:#fff;font-weight:800;padding:2px 10px;border-radius:6px;margin-bottom:10px}
   </style>
 </head>
 <body>
