@@ -5,7 +5,7 @@ import { getPayload } from './payload'
 const PUBLISHED: Where = { _status: { equals: 'published' } }
 const and = (...w: (Where | undefined)[]): Where => ({ and: w.filter(Boolean) as Where[] })
 
-/** Fields needed for any article card (keeps database reads small). */
+/** Fields needed for any article card (keeps D1 reads small). */
 export const CARD_SELECT = {
   title: true,
   slug: true,
