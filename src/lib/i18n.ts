@@ -91,6 +91,20 @@ const dict = {
   newsSuffix: { hi: 'समाचार', en: 'News' },
   swipeUp: { hi: 'पूरी ख़बर पढ़ने के लिए नीचे टैप करें', en: 'Tap below to read the full story' },
   preview: { hi: 'Preview — ये draft है, अभी publish नहीं हुआ', en: 'Preview — this is a draft, not published yet' },
+  cookieText: {
+    hi: 'हम साइट को बेहतर बनाने और विज्ञापन दिखाने के लिए कुकीज़ का इस्तेमाल करते हैं। आपकी अनुमति के बिना विश्लेषण/निजी विज्ञापन कुकीज़ बंद रहेंगी।',
+    en: 'We use cookies to improve the site and show ads. Analytics and personalised-ad cookies stay off unless you allow them.',
+  },
+  privacyPolicy: { hi: 'प्राइवेसी पॉलिसी', en: 'Privacy Policy' },
+  accept: { hi: 'स्वीकार करें', en: 'Accept' },
+  reject: { hi: 'सिर्फ़ ज़रूरी', en: 'Essential only' },
+  grievance: { hi: 'शिकायत निवारण', en: 'Grievance Redressal' },
+  grievanceOfficer: { hi: 'शिकायत अधिकारी', en: 'Grievance Officer' },
+  editor: { hi: 'संपादक', en: 'Editor' },
+  publisher: { hi: 'प्रकाशक', en: 'Publisher' },
+  sponsored: { hi: 'प्रायोजित', en: 'Sponsored' },
+  sponsoredBy: { hi: 'प्रायोजक', en: 'Sponsored by' },
+  correction: { hi: 'सुधार', en: 'Correction' },
   autoTranslated: { hi: 'यह ख़बर अंग्रेज़ी से अनुवादित है', en: 'This story was translated from Hindi' },
 } as const
 
