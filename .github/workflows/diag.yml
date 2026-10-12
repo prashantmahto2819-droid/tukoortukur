@@ -22,7 +22,10 @@ jobs:
       - run: pnpm install --frozen-lockfile > ci.log 2>&1 || pnpm install --no-frozen-lockfile >> ci.log 2>&1
       - name: Migrate local D1
         run: timeout 300 pnpm payload migrate < /dev/null >> ci.log 2>&1 || echo "MIGRATE FAILED $?" >> ci.log
+      - name: Scan client config for functions
+        run: timeout 300 pnpm payload run scripts/find-fns.ts < /dev/null > fns.log 2>&1 || echo "SCAN FAILED $?" >> fns.log
       - name: Dev server + requests
+        if: false
         run: |
           (npx next dev -p 3000 > dev.log 2>&1 &)
           for i in $(seq 1 90); do curl -s -o /dev/null http://localhost:3000/admin/login && break; sleep 2; done
@@ -40,6 +43,7 @@ jobs:
           get /admin/globals/site-settings "-H Cookie:payload-token=$TOKEN"
           sleep 5
       - name: Production build check
+        if: false
         run: |
           pkill -f "next dev" || true
           timeout 900 pnpm build > build.log 2>&1 && echo BUILD_OK >> out.log || echo "BUILD_FAILED $?" >> out.log
@@ -54,7 +58,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p /tmp/l; cp ci.log out.log dev.log build.log /tmp/l/ 2>/dev/null || true
+          mkdir -p /tmp/l; cp ci.log out.log dev.log build.log fns.log /tmp/l/ 2>/dev/null || true
           git checkout --orphan ci-logs; git rm -rf . >/dev/null 2>&1 || true
           cp /tmp/l/* . ; echo "${GITHUB_SHA}" > meta.txt
           git add -f *.log meta.txt; git commit -qm "diag ${GITHUB_SHA}"; git push -f origin ci-logs
