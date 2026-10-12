@@ -8,6 +8,8 @@
  *
  * Run: pnpm payload run scripts/make-migration.ts
  */
+import fs from 'fs'
+import path from 'path'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 
@@ -49,12 +51,24 @@ const run = async () => {
     }
   }
 
+  const dir = db.migrationDir as string
+  const count = () => fs.readdirSync(dir).filter((f) => f.endsWith('.ts') && f !== 'index.ts').length
+  const before = count()
+
+  // Written only after the migration is on disk. If the process ends early (or there was
+  // nothing to change), the file is missing and CI stops before releasing to main.
+  const marker = path.resolve(process.cwd(), '.migration-status')
   await db.createMigration({ migrationName: 'update', payload, skipEmpty: true })
-  payload.logger.info('✅ migration step finished')
-  process.exit(0)
+  const created = count() > before
+  fs.writeFileSync(marker, created ? 'created' : 'none')
+  payload.logger.info(`✅ migration step finished: ${created ? 'new migration created' : 'no schema changes'}`)
 }
 
-run().catch((err) => {
+// Top-level await: `payload run` must not exit before the migration is written.
+try {
+  await run()
+  process.exit(0)
+} catch (err) {
   console.error(err)
   process.exit(1)
-})
+}
