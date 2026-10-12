@@ -1,0 +1,40 @@
+name: Diagnose admin (browser)
+on:
+  push:
+    branches: ['diag/**']
+permissions:
+  contents: write
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PAYLOAD_SECRET: diag-secret-123
+      NODE_OPTIONS: --max-old-space-size=6000
+      CLOUDFLARE_ENV: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: pnpm install --frozen-lockfile > ci.log 2>&1
+      - run: npm i -g playwright@1.56.1 >> ci.log 2>&1 && npx -y playwright@1.56.1 install --with-deps chromium >> ci.log 2>&1
+      - name: Live site (logged out)
+        run: NODE_PATH=$(npm root -g) node scripts/browse.mjs https://tukoortukur.com > live.log 2>&1 || true
+      - name: Local dev (logged in)
+        run: |
+          timeout 300 pnpm payload migrate < /dev/null >> ci.log 2>&1 || true
+          (npx next dev --webpack -p 3000 > dev.log 2>&1 &)
+          for i in $(seq 1 90); do curl -s -o /dev/null http://localhost:3000/admin/login && break; sleep 2; done
+          curl -s -X POST http://localhost:3000/api/users/first-register -H 'Content-Type: application/json' -d '{"email":"a@b.co","password":"Passw0rd!x","name":"Admin"}' > /dev/null
+          NODE_PATH=$(npm root -g) node scripts/browse.mjs http://localhost:3000 a@b.co 'Passw0rd!x' > local.log 2>&1 || true
+      - name: Save logs
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/l; cp *.log /tmp/l/ 2>/dev/null || true
+          git checkout --orphan ci-logs; git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/l/* . ; echo "${GITHUB_SHA}" > meta.txt
+          git add -f *.log meta.txt; git commit -qm "diag ${GITHUB_SHA}"; git push -f origin ci-logs
