@@ -38,8 +38,12 @@ jobs:
         # migration tool never needs to ask whether a column was renamed (which hangs CI).
         run: |
           set -o pipefail
+          rm -f .migration-status
           pnpm payload run scripts/make-migration.ts < /dev/null 2>&1 | tee -a ci.log
           ls -la src/migrations | tee -a ci.log
+          # Safety: the script must have finished (it writes this file), otherwise stop here.
+          test -f .migration-status || { echo "Migration script did not finish" | tee -a ci.log; exit 1; }
+          echo "status: $(cat .migration-status)" | tee -a ci.log
       - name: Regenerate admin import map
         run: |
           set -o pipefail
@@ -48,7 +52,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          rm -f ci.log
+          rm -f ci.log .migration-status
           git add -A
           git diff --cached --quiet || git commit -m "Add database migration, lockfile and import map"
           git push origin HEAD
