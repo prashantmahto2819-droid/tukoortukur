@@ -15,7 +15,7 @@ permissions:
 jobs:
   prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       PAYLOAD_SECRET: ci-only-not-used-in-production
       NODE_OPTIONS: --max-old-space-size=6000
@@ -33,9 +33,14 @@ jobs:
       - name: Install packages
         run: pnpm install --no-frozen-lockfile 2>&1 | tee -a ci.log
       - name: Create database migration for schema changes
+        timeout-minutes: 10
+        # The migration tool may ask "is this column new or renamed?" in an interactive menu.
+        # `script` gives it a terminal and the stream of Enter keys picks the default answer
+        # ("create new column"), which is right for our changes.
         run: |
           set -o pipefail
-          pnpm payload migrate:create update --skip-empty < /dev/null 2>&1 | tee -a ci.log
+          (yes '' | script -qefc "pnpm payload migrate:create update --skip-empty" /dev/null) 2>&1 | tee -a ci.log
+          ls -la src/migrations | tee -a ci.log
       - name: Regenerate admin import map
         run: |
           set -o pipefail
@@ -52,7 +57,7 @@ jobs:
         if: startsWith(github.ref, 'refs/heads/schema/')
         run: git push origin HEAD:main
       - name: Save error log to branch ci-logs (so it can be read without GitHub login)
-        if: failure()
+        if: failure() || cancelled()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
