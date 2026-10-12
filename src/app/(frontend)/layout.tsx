@@ -4,6 +4,7 @@ import { Mukta } from 'next/font/google'
 import Script from 'next/script'
 import { Header, Ticker } from '@/components/Header'
 import { Footer } from '@/components/Footer'
+import { AdSlot, MobileStickyAd } from '@/components/AdSlot'
 import { JsonLd } from '@/components/JsonLd'
 import { CookieConsent } from '@/components/client/CookieConsent'
 import { getSettings } from '@/lib/queries'
@@ -65,8 +66,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </a>
         <Header />
         <Ticker />
+        <div className="wrap">
+          <AdSlot pos="header" />
+        </div>
         <main id="main">{children}</main>
+        <div className="wrap">
+          <AdSlot pos="footer" />
+        </div>
         <Footer />
+        <MobileStickyAd />
         <CookieConsent
           privacyHref={lp(lang, '/privacy-policy')}
           labels={{ text: t(lang, 'cookieText'), privacy: t(lang, 'privacyPolicy'), accept: t(lang, 'accept'), reject: t(lang, 'reject') }}

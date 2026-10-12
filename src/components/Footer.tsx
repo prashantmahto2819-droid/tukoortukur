@@ -99,6 +99,9 @@ export async function Footer() {
                   <Link href={lp(lang, '/grievance')}>{t(lang, 'grievance')}</Link>
                 </li>
                 <li>
+                  <Link href={lp(lang, '/advertise')}>{t(lang, 'advertise')}</Link>
+                </li>
+                <li>
                   <a href="/feed.xml">RSS Feed</a>
                 </li>
               </ul>

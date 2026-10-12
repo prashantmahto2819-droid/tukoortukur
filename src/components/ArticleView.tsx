@@ -8,7 +8,7 @@ import { ShareBar } from './client/ShareBar'
 import { ViewTracker } from './client/ViewTracker'
 import { getAllCategories, getRelated, getSettings } from '@/lib/queries'
 import { formatDate, getLang, lp, t } from '@/lib/i18n'
-import { absUrl, articlePath, catOf, mediaOf, youtubeId } from '@/lib/utils'
+import { absUrl, articlePath, catOf, imgSrc, imgSrcSet, mediaOf, youtubeId } from '@/lib/utils'
 
 /** Splits the article body after the 3rd paragraph so an in-article ad sits inside the text. */
 const splitContent = (content: any) => {
@@ -107,7 +107,15 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
           ) : (
             hero && (
               <div className="thumb">
-                <img src={hero.url} alt={hero.alt} width={hero.width} height={hero.height} fetchPriority="high" />
+                <img
+                  src={imgSrc(a.heroImage, 1200) || hero.url}
+                  srcSet={imgSrcSet(a.heroImage, [480, 800, 1200])}
+                  sizes="(min-width: 1000px) 820px, 100vw"
+                  alt={hero.alt}
+                  width={hero.width}
+                  height={hero.height}
+                  fetchPriority="high"
+                />
               </div>
             )
           )}
@@ -143,7 +151,7 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
         <RichText data={part1} />
         {part2 && (
           <>
-            <AdSlot pos="inArticle" />
+            <AdSlot pos="inArticle" categoryId={(cat as any)?.id} />
             <RichText data={part2} />
           </>
         )}
@@ -178,7 +186,7 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
           title={a.title}
           labels={{ share: t(lang, 'share'), copyLink: t(lang, 'copyLink'), copied: t(lang, 'copied') }}
         />
-        <AdSlot pos="footer" />
+        <AdSlot pos="inArticle2" categoryId={(cat as any)?.id} />
 
         {related.length > 0 && (
           <section>
@@ -240,7 +248,7 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
           ]}
         />
       </article>
-      <Sidebar />
+      <Sidebar categoryId={(cat as any)?.id} />
     </div>
   )
 }

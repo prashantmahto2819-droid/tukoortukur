@@ -30,6 +30,8 @@
   ],
   // Workers AI: Hindi ⇄ English auto-translation
   "ai": { "binding": "AI" },
+  // Cloudflare Images: compress uploads + make resized copies (/img/<width>/<file>)
+  "images": { "binding": "IMAGES" },
   // Used only by the GitHub "Prepare project" action (no Cloudflare login there, so no AI binding)
   "env": {
     "ci": {

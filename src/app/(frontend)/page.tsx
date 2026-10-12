@@ -62,7 +62,6 @@ export default async function HomePage() {
             ))}
           </div>
         )}
-        <AdSlot pos="header" />
       </div>
 
       <div className="wrap grid-main">
@@ -90,7 +89,7 @@ export default async function HomePage() {
             </section>
           )}
         </div>
-        <Sidebar />
+        <Sidebar showLatest={false} />
       </div>
 
       {reels.length > 0 && (

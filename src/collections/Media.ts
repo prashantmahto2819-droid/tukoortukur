@@ -1,10 +1,12 @@
 import type { CollectionConfig } from 'payload'
 import { anyone, isEditorOrAdmin, isLoggedIn } from '../access'
+import { compressImage } from '../hooks/compressImage'
 
 export const Media: CollectionConfig = {
   slug: 'media',
   labels: { singular: 'Photo / File', plural: 'Media Library' },
   admin: { group: 'Content', defaultColumns: ['filename', 'alt', 'credit', 'updatedAt'] },
+  hooks: { beforeOperation: [compressImage] },
   access: {
     read: anyone,
     create: isLoggedIn,
@@ -21,13 +23,19 @@ export const Media: CollectionConfig = {
     },
     { name: 'caption', type: 'text' },
     {
+      name: 'originalSize',
+      type: 'number',
+      label: 'Original size (bytes) — compress se pehle',
+      admin: { readOnly: true, position: 'sidebar' },
+    },
+    {
       name: 'credit',
       type: 'text',
       admin: { description: 'Photo kahan se li: "Tukoor Tukur", "PTI", "Instagram/@xyz" — bina permission doosron ki photo na lagayein.' },
     },
   ],
   upload: {
-    // Resizing (sharp) Workers par nahi chalta — photo upload se pehle 1200px wide WebP mein compress karein
+    // Compression: src/hooks/compressImage.ts (Cloudflare Images) — max 2000px WebP, apne aap
     crop: false,
     focalPoint: false,
     mimeTypes: ['image/*', 'video/mp4', 'video/webm'],
