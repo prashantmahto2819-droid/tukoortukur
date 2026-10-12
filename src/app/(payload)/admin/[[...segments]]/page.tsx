@@ -17,7 +17,19 @@ type Args = {
 export const generateMetadata = ({ params, searchParams }: Args): Promise<Metadata> =>
   generatePageMetadata({ config, params, searchParams })
 
-const Page = ({ params, searchParams }: Args) =>
-  RootPage({ config, params, searchParams, importMap })
+const describe = (err: any) =>
+  JSON.stringify({ name: err?.name, message: err?.message, cause: String(err?.cause ?? ''), data: err?.data })
+
+const Page = async ({ params, searchParams }: Args) => {
+  try {
+    return await RootPage({ config, params, searchParams, importMap })
+  } catch (err: any) {
+    // Production hides error messages; log them so the Cloudflare dashboard shows the real reason.
+    if (!(err && typeof err.digest === 'string' && err.digest.startsWith('NEXT_'))) {
+      console.error('ADMIN_ERROR ' + describe(err))
+    }
+    throw err
+  }
+}
 
 export default Page
