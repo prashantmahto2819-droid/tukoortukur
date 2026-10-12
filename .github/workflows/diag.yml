@@ -1,0 +1,50 @@
+# Temporary: run the admin in dev mode (local D1) to capture the full React error.
+name: Diagnose admin
+on:
+  push:
+    branches: ['diag/**']
+permissions:
+  contents: write
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PAYLOAD_SECRET: diag-secret-123
+      NODE_OPTIONS: --max-old-space-size=6000
+      CLOUDFLARE_ENV: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: pnpm install --frozen-lockfile > ci.log 2>&1 || pnpm install --no-frozen-lockfile >> ci.log 2>&1
+      - name: Migrate local D1
+        run: timeout 300 pnpm payload migrate < /dev/null >> ci.log 2>&1 || echo "MIGRATE FAILED $?" >> ci.log
+      - name: Dev server + requests
+        run: |
+          (npx next dev --webpack -p 3000 > dev.log 2>&1 &)
+          for i in $(seq 1 90); do curl -s -o /dev/null http://localhost:3000/admin/login && break; sleep 2; done
+          get() { echo "=== $1" >> out.log; curl -s -m 180 -o body.html -w "%{http_code}\n" $2 "http://localhost:3000$1" >> out.log; grep -o 'Functions cannot[^<]*' body.html | head -3 >> out.log; }
+          get /admin/login
+          get /admin/create-first-user
+          curl -s -m 120 -X POST http://localhost:3000/api/users/first-register -H 'Content-Type: application/json' \
+            -d '{"email":"a@b.co","password":"Passw0rd!x","name":"Admin"}' >> out.log 2>&1; echo >> out.log
+          TOKEN=$(curl -s -X POST http://localhost:3000/api/users/login -H 'Content-Type: application/json' -d '{"email":"a@b.co","password":"Passw0rd!x"}' | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).token||"")}catch{console.log("")}})')
+          echo "token len ${#TOKEN}" >> out.log
+          get /admin "-H Cookie:payload-token=$TOKEN"
+          get /admin/collections/articles "-H Cookie:payload-token=$TOKEN"
+          get /admin/collections/articles/create "-H Cookie:payload-token=$TOKEN"
+          get /admin/collections/users "-H Cookie:payload-token=$TOKEN"
+          get /admin/globals/site-settings "-H Cookie:payload-token=$TOKEN"
+          sleep 5
+      - name: Save logs to branch ci-logs
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/l; cp ci.log out.log dev.log /tmp/l/ 2>/dev/null || true
+          git checkout --orphan ci-logs; git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/l/* . ; echo "${GITHUB_SHA}" > meta.txt
+          git add -f *.log meta.txt; git commit -qm "diag ${GITHUB_SHA}"; git push -f origin ci-logs
