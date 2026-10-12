@@ -22,11 +22,11 @@ jobs:
       - run: mkdir -p /tmp/pw && cp scripts/browse2.mjs /tmp/pw/ && cd /tmp/pw && npm init -y > /dev/null && npm i playwright@1.56.1 > /dev/null 2>&1 && npx playwright install --with-deps chromium > /dev/null 2>&1
       - name: Migration + import map
         run: |
-          rm -f .migration-status
-          timeout 600 pnpm payload run scripts/make-migration.ts < /dev/null >> ci.log 2>&1 || echo "MAKE_MIGRATION_FAILED" >> ci.log
-          echo "status: $(cat .migration-status 2>/dev/null)" >> ci.log
+          cp "src/app/(payload)/admin/importMap.js" /tmp/im.js
           pnpm generate:importmap >> ci.log 2>&1 || echo "IMPORTMAP_FAILED" >> ci.log
-          timeout 300 pnpm payload migrate < /dev/null >> ci.log 2>&1 || echo "MIGRATE_FAILED" >> ci.log
+          cmp -s /tmp/im.js "src/app/(payload)/admin/importMap.js" && echo "IMPORTMAP_UNCHANGED" >> ci.log || echo "IMPORTMAP_CHANGED" >> ci.log
+          timeout 300 pnpm payload migrate < /dev/null >> ci.log 2>&1 && echo MIGRATE_OK >> ci.log || echo "MIGRATE_FAILED" >> ci.log
+          npx wrangler d1 execute D1 --local --env ci --command "SELECT name FROM payload_migrations" >> ci.log 2>&1 || true
       - name: Typecheck (report only)
         run: npx tsc --noEmit -p . > tsc.log 2>&1 || true
       - name: Dev server + browser

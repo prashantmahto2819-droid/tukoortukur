@@ -47,9 +47,61 @@ await p2.goto(base + '/admin', { waitUntil: 'networkidle', timeout: 120000 }).ca
 await p2.waitForTimeout(2500)
 log('PENDING_ADMIN', p2.url(), JSON.stringify((await p2.evaluate(() => document.body.innerText.slice(0, 200)).catch(() => ''))))
 await p2.screenshot({ path: `${out}/${String(++shot).padStart(2, '0')}-pending-staff.png` }).catch(() => {})
+// ---------- seed sample content ----------
+const shotBuf = await page.screenshot()
+const up = await ctx.request.post(base + '/api/media', {
+  multipart: { file: { name: 'sample-hero.png', mimeType: 'image/png', buffer: shotBuf }, _payload: JSON.stringify({ alt: 'Sample photo', credit: 'Tukoor Tukur' }) },
+})
+let mediaId = null
+try { mediaId = (await up.json()).doc?.id } catch {}
+log('MEDIA', up.status(), mediaId)
+const cats = await (await ctx.request.get(base + '/api/categories?limit=100&depth=0')).json()
+const cid = Object.fromEntries((cats.docs || []).map((c) => [c.slug, c.id]))
+log('CATS', Object.keys(cid).length)
+const lex = (txt) => ({ root: { type: 'root', format: '', indent: 0, version: 1, direction: 'ltr', children: txt.split('\n').map((p) => ({ type: 'paragraph', format: '', indent: 0, version: 1, direction: 'ltr', textFormat: 0, children: [{ type: 'text', text: p, format: 0, style: '', mode: 'normal', detail: 0, version: 1 }] })) } })
+await api('PATCH', '/api/users/2', { status: 'active', designation: 'Stambhkar — Gaon Ki Baat', bio: 'Gaon aur kisanon par 15 saal se likh rahe hain.' })
+const colRes = await api('POST', '/api/columns', { name: 'गाँव की बात', nameEn: 'Gaon Ki Baat', columnist: 2, tagline: 'गाँव, किसान और ज़मीन की कहानियाँ', frequency: 'हर रविवार' })
+let colId = null
+try { colId = (await colRes.json()).doc?.id } catch {}
+const items = [
+  ['india', 'संसद में आज बजट पर लंबी बहस, विपक्ष ने उठाए महंगाई के सवाल', true],
+  ['sports', 'भारत ने आख़िरी ओवर में जीता रोमांचक मुकाबला, सीरीज़ 2-1 से अपने नाम', false],
+  ['crime', 'शहर में साइबर ठगी गिरोह का भंडाफोड़, पुलिस ने 5 को पकड़ा', false],
+  ['tech', 'नया स्मार्टफोन भारत में लॉन्च, कीमत और फीचर्स जानिए', false],
+  ['health', 'सर्दी में बढ़ते जुकाम से कैसे बचें, डॉक्टरों ने बताए आसान उपाय', false],
+  ['sports', 'IPL नीलामी से पहले टीमों ने जारी की रिटेन खिलाड़ियों की सूची', false],
+  ['india', 'मौसम विभाग का अलर्ट: अगले तीन दिन कई राज्यों में बारिश', false],
+  ['entertainment', 'नई फ़िल्म ने पहले ही दिन तोड़े कमाई के रिकॉर्ड', false],
+  ['politics', 'चुनाव से पहले गठबंधन पर बड़ा फैसला, आज होगी बैठक', false],
+  ['crime', 'नकली दवाओं की फैक्ट्री पर छापा, लाखों का माल ज़ब्त', false],
+]
+for (const [slug, title, featured] of items) {
+  await api('POST', '/api/articles', {
+    _status: 'published', title, heroImage: mediaId, category: cid[slug],
+    content: lex(`${title}। ये एक नमूना ख़बर है जो टेस्ट के लिए बनाई गई है।\nदूसरा पैराग्राफ़ यहाँ है।`),
+    isFeatured: featured, location: 'नई दिल्ली',
+  })
+}
+// columnist: direct publish must be refused, submit for review must work
+const cc = await b.newContext()
+await cc.request.post(base + '/api/users/login', { data: { email: 'c@b.co', password: 'Passw0rd!x' } })
+const pub = await cc.request.post(base + '/api/articles', { data: { _status: 'published', title: 'खेती में नई तकनीक', heroImage: mediaId, content: lex('लेख'), articleType: 'column', column: colId } })
+log('COLUMNIST_PUBLISH', pub.status(), (await pub.text()).slice(0, 200))
+const sub = await cc.request.post(base + '/api/articles?draft=true', { data: { _status: 'draft', title: 'खेती में नई तकनीक — किसानों की ज़ुबानी', heroImage: mediaId, content: lex('गाँव में अब ड्रोन से छिड़काव हो रहा है।\nकिसान बताते हैं कि लागत घटी है।'), articleType: 'column', column: colId, reviewStatus: 'submitted' } })
+let subId = null
+try { subId = (await sub.json()).doc?.id } catch {}
+log('COLUMNIST_SUBMIT', sub.status(), subId)
+await visit('/admin', 'dashboard-with-data', { full: true })
+// editor publishes the column piece
+if (subId) await api('PATCH', `/api/articles/${subId}`, { _status: 'published' })
 // frontend
 await visit('/', 'home', { full: true })
 await visit('/columns', 'columns')
 await visit('/write-for-us', 'write-for-us')
-await visit('/author/admin', 'author')
+await visit('/sports', 'category', { full: true })
+await visit('/columns/gaon-ki-baat', 'column-page')
+const art = await (await ctx.request.get(base + '/api/articles?where[articleType][equals]=column&depth=1&limit=1')).json()
+const a0 = art.docs?.[0]
+if (a0) await visit(`/${a0.category?.slug || 'opinion'}/${a0.slug}`, 'column-article', { full: true })
+await visit('/author/ramesh-columnist', 'author')
 await b.close()
