@@ -1,24 +1,47 @@
 import type { Access, FieldAccess, Where } from 'payload'
 
-type Role = 'admin' | 'editor' | 'author'
+/**
+ * Team roles
+ * - admin       : sab kuch (staff, settings, ads)
+ * - editor      : sabki khabar edit/publish, review queue, categories
+ * - author      : Reporter — apni khabar likhe aur publish kare
+ * - columnist   : apna column likhe; publish editor karega
+ * - contributor : guest lekhak; publish editor karega
+ */
+export type Role = 'admin' | 'editor' | 'author' | 'columnist' | 'contributor'
 
-const hasRole = (user: any, ...roles: Role[]) => Boolean(user && roles.includes(user.role))
+export const ROLE_OPTIONS: { label: string; value: Role }[] = [
+  { label: 'Admin — sab kuch (staff, settings, ads)', value: 'admin' },
+  { label: 'Editor — sabki khabar edit/publish + review', value: 'editor' },
+  { label: 'Reporter — apni khabar likhe aur publish kare', value: 'author' },
+  { label: 'Columnist (स्तंभकार) — column likhe, publish editor kare', value: 'columnist' },
+  { label: 'Contributor / Guest — likhe, publish editor kare', value: 'contributor' },
+]
+
+export const hasRole = (user: any, ...roles: Role[]) => Boolean(user && roles.includes(user.role))
+
+/** Account allowed to work: verified/active (old accounts without a status count as active). */
+export const isActiveUser = (user: any) => Boolean(user) && (user.status ?? 'active') === 'active'
+
+/** Roles whose work goes live only after an editor approves it. */
+export const needsReview = (user: any) => hasRole(user, 'columnist', 'contributor')
+export const canPublish = (user: any) => isActiveUser(user) && hasRole(user, 'admin', 'editor', 'author')
 
 export const isAdmin: Access = ({ req: { user } }) => hasRole(user, 'admin')
 export const isAdminField: FieldAccess = ({ req: { user } }) => hasRole(user, 'admin')
-export const isEditorOrAdmin: Access = ({ req: { user } }) => hasRole(user, 'admin', 'editor')
-export const isLoggedIn: Access = ({ req: { user } }) => Boolean(user)
+export const isEditorOrAdmin: Access = ({ req: { user } }) => isActiveUser(user) && hasRole(user, 'admin', 'editor')
+export const isLoggedIn: Access = ({ req: { user } }) => isActiveUser(user)
 export const anyone: Access = () => true
 
 /** Public sees only published docs; staff sees everything (drafts too). */
 export const publishedOrStaff: Access = ({ req: { user } }) => {
-  if (user) return true
+  if (isActiveUser(user)) return true
   return { _status: { equals: 'published' } } as Where
 }
 
-/** Admin/editor can edit everything; an author only their own content. */
+/** Admin/editor can edit everything; everyone else only their own content. */
 export const editorOrOwnContent: Access = ({ req: { user } }) => {
-  if (!user) return false
+  if (!isActiveUser(user)) return false
   if (hasRole(user, 'admin', 'editor')) return true
-  return { author: { equals: user.id } } as Where
+  return { author: { equals: user!.id } } as Where
 }

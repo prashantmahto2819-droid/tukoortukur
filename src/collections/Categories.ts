@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
-import { anyone, isEditorOrAdmin } from '../access'
+import { anyone, hasRole, isEditorOrAdmin } from '../access'
+import { STANDARD_CATEGORIES } from '../lib/standardCategories'
 import { seoField } from '../fields/seo'
 import { slugField } from '../fields/slug'
 import { autoTranslate, autoTranslatedField } from '../lib/translate'
@@ -15,6 +16,86 @@ export const Categories: CollectionConfig = {
   },
   access: { read: anyone, create: isEditorOrAdmin, update: isEditorOrAdmin, delete: isEditorOrAdmin },
   defaultSort: 'order',
+  endpoints: [
+    {
+      // POST /api/categories/setup-defaults — dashboard button: add missing standard categories,
+      // put all standard ones in menu order with the right parent. Names editors changed stay.
+      path: '/setup-defaults',
+      method: 'post',
+      handler: async (req) => {
+        if (!hasRole(req.user, 'admin', 'editor')) return Response.json({ error: 'Not allowed' }, { status: 403 })
+        const ids: Record<string, number | string> = {}
+        let created = 0
+        let updated = 0
+        for (const [i, c] of STANDARD_CATEGORIES.entries()) {
+          const order = (i + 1) * 10
+          const parent = c.parent ? ids[c.parent] : null
+          const found = await req.payload.find({
+            collection: 'categories',
+            where: { slug: { equals: c.slug } },
+            limit: 1,
+            depth: 0,
+            req,
+          })
+          const existing = found.docs[0] as any
+          const layout = {
+            order,
+            parent: parent ?? null,
+            showInMenu: Boolean(c.menu),
+            showOnHome: Boolean(c.home),
+          }
+          if (existing) {
+            ids[c.slug] = existing.id
+            await req.payload.update({
+              collection: 'categories',
+              id: existing.id,
+              data: {
+                ...layout,
+                icon: existing.icon || c.icon,
+                color: existing.color && existing.color !== '#E11D2E' ? existing.color : c.color,
+              } as any,
+              depth: 0,
+              req,
+              context: { skipTranslate: true },
+            })
+            updated++
+          } else {
+            const doc = await req.payload.create({
+              collection: 'categories',
+              locale: 'hi',
+              data: { ...layout, name: c.name, nameEn: c.nameEn, slug: c.slug, icon: c.icon, color: c.color, description: c.description } as any,
+              depth: 0,
+              req,
+            })
+            ids[c.slug] = doc.id
+            created++
+          }
+        }
+        // Categories that are not in the standard list go after the standard ones
+        const others = await req.payload.find({
+          collection: 'categories',
+          where: { slug: { not_in: STANDARD_CATEGORIES.map((c) => c.slug) } },
+          limit: 200,
+          depth: 0,
+          req,
+        })
+        for (const [i, d] of others.docs.entries()) {
+          if (((d as any).order ?? 0) < 1000) {
+            await req.payload.update({
+              collection: 'categories',
+              id: d.id,
+              data: { order: 1000 + i * 10 } as any,
+              depth: 0,
+              req,
+              context: { skipTranslate: true },
+            })
+          }
+        }
+        const back = new URL('/admin?categories=' + created + '-' + updated, req.url || 'http://localhost')
+        return Response.redirect(back.toString(), 303)
+      },
+    },
+  ],
   hooks: {
     afterChange: [
       autoTranslate((doc, job) => {

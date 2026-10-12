@@ -1,18 +1,45 @@
 import Link from 'next/link'
 import { AdSlot } from '@/components/AdSlot'
-import { Card, LeadCard, ReelStrip, RowCard, SectionHead, StoryCircles } from '@/components/Cards'
+import {
+  CatBlock,
+  ColumnCard,
+  LeadCard,
+  ReelStrip,
+  RowCard,
+  SectionHead,
+  StoryCircles,
+  StoryGrid,
+  TrendingStrip,
+} from '@/components/Cards'
 import { Sidebar } from '@/components/Sidebar'
 import { getLang, lp, t } from '@/lib/i18n'
-import { getAllCategories, getFeatured, getLatest, listArticles, listLive, listReels, listStories } from '@/lib/queries'
+import {
+  getAllCategories,
+  getFeatured,
+  getLatest,
+  getTrending,
+  listArticles,
+  listColumns,
+  listLive,
+  listReels,
+  listStories,
+} from '@/lib/queries'
 
+/**
+ * Homepage order:
+ * stories → live → top stories (lead + 5) → trending strip → latest (+feed ad)
+ * → reels band → category blocks (2 per row) → columns → web stories → footer ad
+ */
 export default async function HomePage() {
-  const [featured, latest, stories, reels, live, cats, lang] = await Promise.all([
+  const [featured, latest, stories, reels, live, cats, trending, columns, lang] = await Promise.all([
     getFeatured(5),
-    getLatest(14),
+    getLatest(16),
     listStories(14),
     listReels(10),
     listLive(3),
     getAllCategories(),
+    getTrending(6),
+    listColumns(8),
     getLang(),
   ])
 
@@ -22,14 +49,17 @@ export default async function HomePage() {
   const topSide = [...featured.docs.slice(1), ...latest.docs].filter((a) => !shown.has(a.id) && shown.add(a.id)).slice(0, 5)
   const latestRest = latest.docs.filter((a) => !shown.has(a.id)).slice(0, 8)
 
-  const homeCats = cats.filter((c) => c.showOnHome && !c.parent).slice(0, 8)
-  const catBlocks = await Promise.all(
-    homeCats.map(async (c) => {
-      const childIds = cats.filter((x) => (typeof x.parent === 'object' ? x.parent?.id : x.parent) === c.id).map((x) => x.id)
-      const res = await listArticles({ where: { category: { in: [c.id, ...childIds] } }, limit: 4 })
-      return { cat: c, docs: res.docs }
-    }),
-  )
+  // Category blocks: top-level categories marked "show on home", each with its sub-categories' news
+  const homeCats = cats.filter((c) => c.showOnHome && !c.parent).slice(0, 10)
+  const catBlocks = (
+    await Promise.all(
+      homeCats.map(async (c) => {
+        const childIds = cats.filter((x) => (typeof x.parent === 'object' ? x.parent?.id : x.parent) === c.id).map((x) => x.id)
+        const res = await listArticles({ where: { category: { in: [c.id, ...childIds] } }, limit: 5 })
+        return { cat: c, docs: res.docs }
+      }),
+    )
+  ).filter((b) => b.docs.length)
 
   if (!lead) {
     return (
@@ -44,6 +74,10 @@ export default async function HomePage() {
       </div>
     )
   }
+
+  // Two category blocks per row; an ad after every second row
+  const rows: (typeof catBlocks)[] = []
+  for (let i = 0; i < catBlocks.length; i += 2) rows.push(catBlocks.slice(i, i + 2))
 
   return (
     <>
@@ -75,6 +109,8 @@ export default async function HomePage() {
             </div>
           </section>
 
+          <TrendingStrip items={trending} />
+
           {latestRest.length > 0 && (
             <section>
               <SectionHead title={t(lang, 'latest')} icon="⚡" />
@@ -89,7 +125,7 @@ export default async function HomePage() {
             </section>
           )}
         </div>
-        <Sidebar showLatest={false} />
+        <Sidebar showLatest={false} showTrending={false} />
       </div>
 
       {reels.length > 0 && (
@@ -101,20 +137,45 @@ export default async function HomePage() {
         </div>
       )}
 
-      <div className="wrap" style={{ paddingBottom: 20 }}>
-        {catBlocks
-          .filter((b) => b.docs.length)
-          .map(({ cat, docs }, i) => (
-            <section key={cat.id}>
-              <SectionHead title={cat.name} icon={cat.icon} color={cat.color} href={`/${cat.slug}`} />
-              <div className="cards">
-                {docs.map((a) => (
-                  <Card key={a.id} a={a} showCat={false} />
-                ))}
-              </div>
-              {i % 3 === 1 && <AdSlot pos="feed" />}
-            </section>
-          ))}
+      <div className="wrap" style={{ paddingBottom: 24 }}>
+        {rows.map((row, i) => (
+          <div key={row[0].cat.id}>
+            <div className="cat-blocks">
+              {row.map(({ cat, docs }) => (
+                <CatBlock key={cat.id} cat={cat} docs={docs} />
+              ))}
+            </div>
+            {i % 2 === 1 && <AdSlot pos="feed" />}
+          </div>
+        ))}
+
+        {columns.length > 0 && (
+          <section className="columns-band">
+            <SectionHead title={t(lang, 'columnsTitle')} icon="🖋️" href="/columns" color="#475569" />
+            <div className="col-grid">
+              {columns.map((c) => (
+                <ColumnCard key={c.id} col={c} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {stories.length > 0 && (
+          <section>
+            <SectionHead title={t(lang, 'webStoriesTitle')} icon="📸" href="/web-stories" />
+            <StoryGrid stories={stories.slice(0, 8)} />
+          </section>
+        )}
+
+        <section className="write-cta">
+          <div>
+            <h2>✍️ {t(lang, 'writeForUs')}</h2>
+            <p>{t(lang, 'writeForUsText')}</p>
+          </div>
+          <Link href={lp(lang, '/write-for-us')} className="btn">
+            {t(lang, 'writeForUs')}
+          </Link>
+        </section>
       </div>
     </>
   )

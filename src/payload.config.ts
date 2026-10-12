@@ -19,6 +19,7 @@ import { LiveBlogs } from './collections/LiveBlogs'
 import { Pages } from './collections/Pages'
 import { Grievances } from './collections/Grievances'
 import { Ads } from './collections/Ads'
+import { Columns } from './collections/Columns'
 import { SiteSettings } from './globals/SiteSettings'
 
 const filename = fileURLToPath(import.meta.url)
@@ -60,9 +61,19 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
-    meta: { titleSuffix: ' — Tukoor Tukur Admin' },
+    meta: {
+      titleSuffix: ' — Tukoor Tukur Admin',
+      icons: [{ rel: 'icon', type: 'image/png', url: '/icon-192.png' }],
+    },
+    components: {
+      graphics: {
+        Logo: '/components/admin/Brand#Logo',
+        Icon: '/components/admin/Brand#Icon',
+      },
+      beforeDashboard: ['/components/admin/Dashboard#Dashboard'],
+    },
   },
-  collections: [Articles, Reels, WebStories, LiveBlogs, Categories, Tags, Media, Pages, Ads, Grievances, Users],
+  collections: [Articles, Reels, WebStories, LiveBlogs, Categories, Tags, Media, Pages, Ads, Grievances, Users, Columns],
   globals: [SiteSettings],
   // Every news item exists in Hindi (default) and English. Missing English text falls back to Hindi.
   localization: {

@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { sql } from '@payloadcms/db-d1-sqlite'
-import { editorOrOwnContent, isLoggedIn, publishedOrStaff } from '../access'
+import { canPublish, editorOrOwnContent, publishedOrStaff } from '../access'
 import { slugField } from '../fields/slug'
 import { populatePublishedAt, setAuthor } from '../hooks/common'
 import { autoTranslate, autoTranslatedField } from '../lib/translate'
@@ -19,7 +19,7 @@ export const Reels: CollectionConfig = {
     defaultColumns: ['title', 'source', 'category', '_status', 'publishedAt', 'views'],
     group: 'Content',
   },
-  access: { read: publishedOrStaff, create: isLoggedIn, update: editorOrOwnContent, delete: editorOrOwnContent },
+  access: { read: publishedOrStaff, create: ({ req: { user } }) => canPublish(user), update: editorOrOwnContent, delete: editorOrOwnContent },
   defaultSort: '-publishedAt',
   versions: { drafts: { schedulePublish: true }, maxPerDoc: 5 },
   hooks: {

@@ -9,7 +9,15 @@ import { SectionHead } from './Cards'
  * Right column on desktop (stacks below content on mobile):
  * ad → trending → follow → latest → web stories → categories → advertise → sticky ad
  */
-export async function Sidebar({ categoryId, showLatest = true }: { categoryId?: number | string; showLatest?: boolean }) {
+export async function Sidebar({
+  categoryId,
+  showLatest = true,
+  showTrending = true,
+}: {
+  categoryId?: number | string
+  showLatest?: boolean
+  showTrending?: boolean
+}) {
   const [trending, s, lang, latest, stories, cats] = await Promise.all([
     getTrending(8),
     getSettings(),
@@ -23,7 +31,7 @@ export async function Sidebar({ categoryId, showLatest = true }: { categoryId?: 
     <aside className="aside">
       <AdSlot pos="sidebarTop" categoryId={categoryId} />
 
-      {trending.length > 0 && (
+      {showTrending && trending.length > 0 && (
         <section className="box trend">
           <SectionHead title={t(lang, 'trending')} icon="🔥" />
           <ol>

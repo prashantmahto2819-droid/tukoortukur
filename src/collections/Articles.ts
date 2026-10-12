@@ -2,7 +2,7 @@ import { APIError, type CollectionConfig } from 'payload'
 import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
 import { sql } from '@payloadcms/db-d1-sqlite'
-import { editorOrOwnContent, isLoggedIn, publishedOrStaff } from '../access'
+import { canPublish, editorOrOwnContent, hasRole, isLoggedIn, needsReview, publishedOrStaff } from '../access'
 import { EmbedBlock } from '../blocks/Embed'
 import { seoField } from '../fields/seo'
 import { slugField } from '../fields/slug'
@@ -14,7 +14,7 @@ export const Articles: CollectionConfig = {
   labels: { singular: 'News Article', plural: 'News Articles' },
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'category', 'author', '_status', 'publishedAt', 'views'],
+    defaultColumns: ['title', 'category', 'articleType', 'author', '_status', 'reviewStatus', 'publishedAt', 'views'],
     group: 'Content',
     listSearchableFields: ['title', 'slug', 'excerpt'],
     preview: (doc: any) => (doc?.slug ? `/preview/articles/${doc.slug}` : null),
@@ -31,8 +31,58 @@ export const Articles: CollectionConfig = {
     maxPerDoc: 20,
   },
   hooks: {
+    beforeValidate: [
+      async ({ data, req }) => {
+        if (!data) return data
+        // Columnists write columns by default
+        if (!data.articleType && hasRole(req.user, 'columnist')) data.articleType = 'column'
+        // Column / opinion without a category → the "विचार" (opinion) category
+        if (!data.category && data.articleType && data.articleType !== 'news') {
+          const res = await req.payload.find({
+            collection: 'categories',
+            where: { slug: { equals: 'opinion' } },
+            limit: 1,
+            depth: 0,
+            req,
+          })
+          if (res.docs[0]) data.category = res.docs[0].id
+        }
+        // Summary from the first lines of the story when left empty (on publish, not while typing)
+        if (!data.excerpt && data.content && data._status === 'published') {
+          try {
+            const text = convertLexicalToPlaintext({ data: data.content }).replace(/\s+/g, ' ').trim()
+            if (text) data.excerpt = text.length > 220 ? `${text.slice(0, 217).replace(/\s+\S*$/, '')}…` : text
+          } catch {
+            /* ignore */
+          }
+        }
+        return data
+      },
+    ],
     beforeChange: [
       setAuthor,
+      ({ data, originalDoc, req }) => {
+        const user = req.user
+        if (!user) return data
+        if (needsReview(user)) {
+          // Columnist / guest: work goes live only after an editor approves it
+          if (data._status === 'published' && originalDoc?._status !== 'published') {
+            throw new APIError(
+              'Aap seedhe publish nahi kar sakte. Sidebar mein Review = "📤 Editor ko bhejein" chunkar "Save Draft" dabayein — Editor jaanchkar publish karenge.',
+              403,
+              undefined,
+              true,
+            )
+          }
+          if (data.reviewStatus === 'changes' || data.reviewStatus === 'approved') {
+            if (originalDoc?.reviewStatus !== data.reviewStatus) data.reviewStatus = originalDoc?.reviewStatus || 'writing'
+          }
+        } else if (data._status === 'published') {
+          // An editor/reporter published it: anything that was in review is now approved
+          if (data.reviewStatus || originalDoc?.reviewStatus) data.reviewStatus = 'approved'
+        }
+        return data
+      },
       populatePublishedAt,
       ({ data, originalDoc }) => {
         const d = { ...originalDoc, ...data }
@@ -114,44 +164,52 @@ export const Articles: CollectionConfig = {
       type: 'text',
       required: true,
       localized: true,
-      label: 'Headline',
+      label: 'Headline (शीर्षक)',
       admin: { description: 'Saaf aur sach headline — clickbait/jhoothi headline se Google aur AdSense dono rokte hain.' },
     },
     {
       type: 'tabs',
       tabs: [
         {
-          label: 'Khabar (Content)',
+          label: '✍️ Khabar',
+          description: 'Sirf ye 3 cheezein zaroori hain: photo, khabar aur sidebar mein category. Baaki sab apne aap ban jaata hai.',
           fields: [
-            {
-              name: 'excerpt',
-              type: 'textarea',
-              required: true,
-              localized: true,
-              maxLength: 300,
-              label: 'Summary (1–2 lines)',
-            },
             {
               name: 'heroImage',
               type: 'upload',
               relationTo: 'media',
               required: true,
-              label: 'Main photo (kam se kam 1200px chaudi — Google Discover ke liye zaroori)',
-            },
-            {
-              name: 'videoUrl',
-              type: 'text',
-              label: 'Top video (optional)',
-              admin: { description: 'YouTube/Shorts link — photo ki jagah upar video dikhega.' },
+              label: 'Main photo',
+              admin: { description: 'Kam se kam 1200px chaudi (Google Discover). Upload hote hi apne aap chhoti (compress) ho jaati hai.' },
             },
             {
               name: 'content',
               type: 'richText',
               required: true,
               localized: true,
+              label: 'Poori khabar',
               editor: lexicalEditor({
                 features: ({ defaultFeatures }) => [...defaultFeatures, BlocksFeature({ blocks: [EmbedBlock] })],
               }),
+            },
+            {
+              name: 'excerpt',
+              type: 'textarea',
+              localized: true,
+              maxLength: 300,
+              label: 'Summary (1–2 line) — optional',
+              admin: { description: 'Khaali chhodenge to khabar ki pehli 2 line se apne aap ban jaayegi.' },
+            },
+          ],
+        },
+        {
+          label: '➕ Extra (optional)',
+          fields: [
+            {
+              name: 'videoUrl',
+              type: 'text',
+              label: 'Top video',
+              admin: { description: 'YouTube/Shorts link — photo ki jagah upar video dikhega.' },
             },
             {
               name: 'highlights',
@@ -160,24 +218,24 @@ export const Articles: CollectionConfig = {
               maxRows: 5,
               fields: [{ name: 'point', type: 'text', required: true, localized: true }],
             },
-          ],
-        },
-        {
-          label: 'Source & Credits',
-          fields: [
-            { name: 'sourceName', type: 'text', admin: { description: 'Jaise "ANI", "BCCI press release"' } },
-            { name: 'sourceUrl', type: 'text' },
             {
-              name: 'location',
-              type: 'text',
-              localized: true,
-              label: 'Dateline',
-              admin: { description: 'Jaise "नई दिल्ली"' },
+              type: 'row',
+              fields: [
+                {
+                  name: 'location',
+                  type: 'text',
+                  localized: true,
+                  label: 'Dateline (jagah)',
+                  admin: { width: '33%', description: 'Jaise "नई दिल्ली"' },
+                },
+                { name: 'sourceName', type: 'text', label: 'Source', admin: { width: '33%', description: 'Jaise "ANI", "BCCI"' } },
+                { name: 'sourceUrl', type: 'text', label: 'Source link', admin: { width: '33%' } },
+              ],
             },
           ],
         },
         {
-          label: 'Niyam (Compliance)',
+          label: '⚖️ Niyam',
           fields: [
             {
               name: 'isSponsored',
@@ -216,19 +274,100 @@ export const Articles: CollectionConfig = {
             { name: 'correctedAt', type: 'date', admin: { condition: (_, s) => Boolean(s?.correction) } },
           ],
         },
-        { label: 'SEO', fields: [seoField] },
+        { label: '🔎 SEO', fields: [seoField] },
       ],
     },
     // ---------- Sidebar ----------
-    slugField('title'),
+    {
+      name: 'articleType',
+      type: 'select',
+      label: 'Lekh ka prakar',
+      defaultValue: 'news',
+      admin: { position: 'sidebar' },
+      options: [
+        { label: '📰 Khabar (News)', value: 'news' },
+        { label: '🖋️ Stambh (Column)', value: 'column' },
+        { label: '💬 Vichaar (Opinion)', value: 'opinion' },
+      ],
+    },
+    {
+      name: 'column',
+      type: 'relationship',
+      relationTo: 'columns',
+      label: 'Kaunsa stambh',
+      admin: { position: 'sidebar', condition: (_, s) => s?.articleType === 'column' },
+      // A columnist sees only their own column(s)
+      filterOptions: ({ req }) => (needsReview(req.user) ? { columnist: { equals: req.user!.id } } : true),
+    },
     {
       name: 'category',
       type: 'relationship',
       relationTo: 'categories',
       required: true,
       index: true,
-      label: 'Main category',
-      admin: { position: 'sidebar' },
+      label: 'Category',
+      admin: { position: 'sidebar', description: 'Column/Opinion mein khaali chhodenge to "विचार" category lag jaayegi.' },
+    },
+    {
+      name: 'reviewStatus',
+      type: 'select',
+      label: 'Review (Editor ki manzoori)',
+      admin: {
+        position: 'sidebar',
+        description: 'Columnist/Guest: likhkar "Editor ko bhejein" chunein aur Save karein. Editor jaanchkar publish karenge.',
+      },
+      options: [
+        { label: '✏️ Likh rahe hain', value: 'writing' },
+        { label: '📤 Editor ko bhejein', value: 'submitted' },
+        { label: '↩️ Sudhaar chahiye', value: 'changes' },
+        { label: '✅ Manzoor', value: 'approved' },
+      ],
+    },
+    {
+      name: 'reviewNote',
+      type: 'textarea',
+      label: 'Editor ka note',
+      access: { update: ({ req: { user } }) => hasRole(user, 'admin', 'editor') },
+      admin: { position: 'sidebar', condition: (d) => Boolean(d?.reviewNote) || d?.reviewStatus === 'changes' },
+    },
+    {
+      name: 'publishedAt',
+      type: 'date',
+      index: true,
+      label: 'Publish samay',
+      admin: {
+        position: 'sidebar',
+        date: { pickerAppearance: 'dayAndTime' },
+        description: 'Khaali = publish karte hi abhi ka samay.',
+      },
+    },
+    {
+      type: 'collapsible',
+      label: 'Homepage par jagah',
+      admin: { position: 'sidebar', initCollapsed: false },
+      fields: [
+        {
+          name: 'isBreaking',
+          type: 'checkbox',
+          defaultValue: false,
+          label: '🔴 Breaking (ticker, 24 ghante)',
+          access: { update: ({ req: { user } }) => canPublish(user) },
+        },
+        {
+          name: 'isFeatured',
+          type: 'checkbox',
+          defaultValue: false,
+          label: '⭐ Homepage top story',
+          access: { update: ({ req: { user } }) => canPublish(user) },
+        },
+        {
+          name: 'isTrending',
+          type: 'checkbox',
+          defaultValue: false,
+          label: '🔥 Trending mein pin',
+          access: { update: ({ req: { user } }) => canPublish(user) },
+        },
+      ],
     },
     {
       name: 'tags',
@@ -237,38 +376,14 @@ export const Articles: CollectionConfig = {
       hasMany: true,
       admin: { position: 'sidebar' },
     },
+    slugField('title'),
     {
       name: 'author',
       type: 'relationship',
       relationTo: 'users',
-      admin: { position: 'sidebar' },
-    },
-    {
-      name: 'publishedAt',
-      type: 'date',
-      index: true,
-      admin: { position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } },
-    },
-    {
-      name: 'isBreaking',
-      type: 'checkbox',
-      defaultValue: false,
-      label: '🔴 Breaking news (ticker mein)',
-      admin: { position: 'sidebar' },
-    },
-    {
-      name: 'isFeatured',
-      type: 'checkbox',
-      defaultValue: false,
-      label: '⭐ Homepage top story',
-      admin: { position: 'sidebar' },
-    },
-    {
-      name: 'isTrending',
-      type: 'checkbox',
-      defaultValue: false,
-      label: '🔥 Trending mein pin karein',
-      admin: { position: 'sidebar' },
+      label: 'Lekhak',
+      access: { update: ({ req: { user } }) => hasRole(user, 'admin', 'editor') },
+      admin: { position: 'sidebar', description: 'Khaali = jo likh raha hai wahi.' },
     },
     {
       name: 'views',
