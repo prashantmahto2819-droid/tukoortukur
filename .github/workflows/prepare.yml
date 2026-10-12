@@ -39,7 +39,7 @@ jobs:
         # ("create new column"), which is right for our changes.
         run: |
           set -o pipefail
-          (yes '' | script -qefc "pnpm payload migrate:create update --skip-empty" /dev/null) 2>&1 | tee -a ci.log
+          (set +o pipefail; yes '' | script -qefc "pnpm payload migrate:create update --skip-empty" /dev/null) 2>&1 | tee -a ci.log
           ls -la src/migrations | tee -a ci.log
       - name: Regenerate admin import map
         run: |
