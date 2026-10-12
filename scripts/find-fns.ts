@@ -1,5 +1,4 @@
 import { getPayload, createClientConfig } from 'payload'
-import { initI18n } from '@payloadcms/translations'
 import config from '@payload-config'
 import { importMap } from '../src/app/(payload)/admin/importMap.js'
 
@@ -14,7 +13,7 @@ const scan = (v: any, path: string) => {
 }
 
 const payload = await getPayload({ config })
-const i18n = await initI18n({ config: payload.config.i18n as any, context: 'client', language: 'en' })
+const i18n: any = { t: (k: string) => k, language: 'en', fallbackLanguage: 'en', translations: {}, dateFNSKey: 'en-US' }
 try {
   const cc = (createClientConfig as any)({ config: payload.config, i18n, importMap })
   scan(await cc, 'clientConfig')
