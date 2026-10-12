@@ -55,10 +55,13 @@ jobs:
           rm -f ci.log .migration-status
           git add -A
           git diff --cached --quiet || git commit -m "Add database migration, lockfile and import map"
-          git push origin HEAD
-      - name: Release to main (Cloudflare deploys it)
-        if: startsWith(github.ref, 'refs/heads/schema/')
-        run: git push origin HEAD:main
+          # Push to ONE branch only, so Cloudflare runs a single build (two builds migrating
+          # the same database at once can collide).
+          if [[ "$GITHUB_REF" == refs/heads/schema/* ]]; then
+            git push origin HEAD:main
+          else
+            git push origin HEAD
+          fi
       - name: Save error log to branch ci-logs (so it can be read without GitHub login)
         if: failure() || cancelled()
         run: |
