@@ -128,7 +128,7 @@ export default async function SlugPage({ params, searchParams }: Props) {
             {(pageNum === 1 ? rest : list.docs).map((a, i) => (
               <div key={a.id}>
                 <RowCard a={a} showCat={a.category?.id !== cat.id} />
-                {i === 4 && <AdSlot pos="feed" />}
+                {i === 4 && <AdSlot pos="feed" categoryId={cat.id} />}
               </div>
             ))}
           </div>
@@ -149,7 +149,7 @@ export default async function SlugPage({ params, searchParams }: Props) {
             )}
           </nav>
         </div>
-        <Sidebar />
+        <Sidebar categoryId={cat.id} />
       </div>
 
       <JsonLd

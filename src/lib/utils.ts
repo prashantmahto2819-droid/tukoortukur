@@ -10,6 +10,26 @@ export const mediaOf = (m: any): { url: string; alt: string; width?: number; hei
   return { url: m.url, alt: m.alt || '', width: m.width, height: m.height, credit: m.credit }
 }
 
+/** URL of a resized copy (served by /img/<w>/<file>); external/unknown images are returned as-is. */
+export const imgSrc = (m: any, width: number): string | undefined => {
+  const img = mediaOf(m)
+  if (!img) return undefined
+  const file = m?.filename
+  if (!file || /\.(gif|svg)$/i.test(file)) return img.url
+  if (img.width && img.width <= width) return img.url
+  return `/img/${width}/${encodeURIComponent(file)}`
+}
+
+/** srcset for responsive <img>: browser picks the smallest file that looks sharp. */
+export const imgSrcSet = (m: any, widths: number[] = [320, 480, 800, 1200]) => {
+  const img = mediaOf(m)
+  if (!img || !m?.filename || /\.(gif|svg)$/i.test(m.filename)) return undefined
+  const max = img.width || 1600
+  const list = widths.filter((w) => w < max).map((w) => `/img/${w}/${encodeURIComponent(m.filename)} ${w}w`)
+  list.push(`${img.url} ${max}w`)
+  return list.join(', ')
+}
+
 export const catOf = (c: any): { name: string; nameEn?: string; slug: string; color?: string; icon?: string } | null =>
   c && typeof c === 'object' && c.slug ? c : null
 

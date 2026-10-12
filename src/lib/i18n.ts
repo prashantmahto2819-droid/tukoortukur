@@ -105,6 +105,8 @@ const dict = {
   sponsored: { hi: 'प्रायोजित', en: 'Sponsored' },
   sponsoredBy: { hi: 'प्रायोजक', en: 'Sponsored by' },
   correction: { hi: 'सुधार', en: 'Correction' },
+  advertiseCta: { hi: 'यहाँ अपना विज्ञापन दें', en: 'Advertise with us' },
+  advertise: { hi: 'विज्ञापन दें', en: 'Advertise' },
   autoTranslated: { hi: 'यह ख़बर अंग्रेज़ी से अनुवादित है', en: 'This story was translated from Hindi' },
 } as const
 

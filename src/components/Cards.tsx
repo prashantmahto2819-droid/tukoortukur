@@ -1,14 +1,17 @@
 import Link from 'next/link'
 import { getLang, lp, t, timeAgo, type Lang } from '@/lib/i18n'
-import { articlePath, catOf, mediaOf, youtubeId } from '@/lib/utils'
+import { articlePath, catOf, imgSrc, imgSrcSet, mediaOf, youtubeId } from '@/lib/utils'
 import { ArrowIcon, PlayIcon } from './Icons'
 
-const Img = ({ m, eager = false }: { m: any; eager?: boolean }) => {
+/** Responsive photo: the browser downloads only the size it needs (see /img route). */
+const Img = ({ m, eager = false, sizes }: { m: any; eager?: boolean; sizes: string }) => {
   const img = mediaOf(m)
   if (!img) return null
   return (
     <img
-      src={img.url}
+      src={imgSrc(m, 800) || img.url}
+      srcSet={imgSrcSet(m)}
+      sizes={sizes}
       alt={img.alt}
       width={img.width}
       height={img.height}
@@ -19,9 +22,9 @@ const Img = ({ m, eager = false }: { m: any; eager?: boolean }) => {
   )
 }
 
-const Thumb = ({ a, eager, lang }: { a: any; eager?: boolean; lang: Lang }) => (
+const Thumb = ({ a, eager, lang, sizes }: { a: any; eager?: boolean; lang: Lang; sizes: string }) => (
   <div className="thumb">
-    <Img m={a.heroImage} eager={eager} />
+    <Img m={a.heroImage} eager={eager} sizes={sizes} />
     {a.videoUrl && (
       <span className="play" aria-label={t(lang, 'video')}>
         <PlayIcon />
@@ -53,7 +56,7 @@ export async function LeadCard({ a }: { a: any }) {
   const c = catOf(a.category)
   return (
     <Link href={articlePath(a, lang)} className="lead">
-      <Thumb a={a} eager lang={lang} />
+      <Thumb a={a} eager lang={lang} sizes="(min-width: 1000px) 560px, 100vw" />
       <div className="lead-body">
         <div className="tags">
           {a.location && <span className="loc">📍 {a.location}</span>}
@@ -78,7 +81,7 @@ export async function Card({ a, showCat = true }: { a: any; showCat?: boolean })
   const lang = await getLang()
   return (
     <Link href={articlePath(a, lang)} className="card">
-      <Thumb a={a} lang={lang} />
+      <Thumb a={a} lang={lang} sizes="(min-width: 1000px) 280px, (min-width: 560px) 45vw, 100vw" />
       <h3>{a.title}</h3>
       <Meta a={a} showCat={showCat} lang={lang} />
     </Link>
@@ -93,7 +96,7 @@ export async function RowCard({ a, showCat = true }: { a: any; showCat?: boolean
         <h3>{a.title}</h3>
         <Meta a={a} showCat={showCat} lang={lang} />
       </div>
-      <Thumb a={a} lang={lang} />
+      <Thumb a={a} lang={lang} sizes="(min-width: 640px) 210px, 118px" />
     </Link>
   )
 }
@@ -129,7 +132,7 @@ export async function StoryCircles({ stories }: { stories: any[] }) {
         const img = mediaOf(s.cover)
         return (
           <a key={s.id} href={lp(lang, `/web-stories/${s.slug}`)} className="story">
-            <div className="ring">{img && <img src={img.url} alt="" loading="lazy" />}</div>
+            <div className="ring">{img && <img src={imgSrc(s.cover, 160)} alt="" loading="lazy" width={68} height={68} />}</div>
             <span className="t">{s.title}</span>
           </a>
         )
@@ -146,7 +149,7 @@ export async function StoryGrid({ stories }: { stories: any[] }) {
         const img = mediaOf(s.cover)
         return (
           <a key={s.id} href={lp(lang, `/web-stories/${s.slug}`)} className="story-card">
-            {img && <img src={img.url} alt={img.alt} loading="lazy" />}
+            {img && <img src={imgSrc(s.cover, 480)} alt={img.alt} loading="lazy" />}
             <span className="cap">{s.title}</span>
           </a>
         )
@@ -162,7 +165,7 @@ export async function ReelStrip({ reels }: { reels: any[] }) {
       {reels.map((r) => {
         const img = mediaOf(r.poster)
         const yt = r.source === 'youtube' ? youtubeId(r.youtubeUrl) : null
-        const src = img?.url || (yt ? `https://i.ytimg.com/vi/${yt}/oardefault.jpg` : null)
+        const src = (img && imgSrc(r.poster, 320)) || (yt ? `https://i.ytimg.com/vi/${yt}/oardefault.jpg` : null)
         return (
           <Link key={r.id} href={lp(lang, `/reels/${r.slug}`)} className="reel-tile">
             {src && <img src={src} alt="" loading="lazy" />}

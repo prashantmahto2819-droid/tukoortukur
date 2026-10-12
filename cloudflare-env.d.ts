@@ -7,6 +7,7 @@ declare namespace Cloudflare {
     D1: D1Database
     ASSETS: Fetcher
     AI: Ai
+    IMAGES: ImagesBinding
     SITE_URL: string
     PAYLOAD_SECRET: string
     CRON_SECRET: string
