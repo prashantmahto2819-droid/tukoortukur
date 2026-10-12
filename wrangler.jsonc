@@ -17,7 +17,7 @@
     {
       "binding": "D1",
       // `wrangler d1 create tukoor-tukur-db` chalane par jo ID mile, yahan paste karein
-      "database_id": "DATABASE_ID",
+      "database_id": "c0951f72-5294-451b-a1e8-80f2cd46dead",
       "database_name": "tukoor-tukur-db",
       "remote": true,
     },
