@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Tukur Tukoor — टुकुर टुकुर',
-    short_name: 'टुकुर टुकुर',
+    name: 'Tukoor Tukur — टुकूर टुकुर',
+    short_name: 'टुकूर टुकुर',
     description: 'हर ख़बर पर नज़र — देश, खेल, हेल्थ, साइंस, क्राइम और वायरल ख़बरें',
     start_url: '/',
     display: 'standalone',

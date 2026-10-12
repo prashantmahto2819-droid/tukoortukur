@@ -30,7 +30,7 @@ export const viewport: Viewport = { themeColor: '#ffc93c', width: 'device-width'
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings()
-  const name = s?.siteName || 'Tukur Tukoor'
+  const name = s?.siteName || 'Tukoor Tukur'
   const share = mediaOf(s?.defaultShareImage)
   return {
     metadataBase: new URL(siteUrl()),
@@ -51,7 +51,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const s = await getSettings()
-  const name = s?.siteName || 'Tukur Tukoor'
+  const name = s?.siteName || 'Tukoor Tukur'
   const logo = mediaOf(s?.logo)
   const sameAs = [s?.instagram, s?.facebook, s?.youtube, s?.x, s?.telegram, s?.whatsappChannel].filter(Boolean)
 

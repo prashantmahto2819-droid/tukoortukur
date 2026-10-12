@@ -63,7 +63,7 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
                 {author.name}
               </Link>
             ) : (
-              <span className="who">{settings?.siteName || 'Tukur Tukoor'} डेस्क</span>
+              <span className="who">{settings?.siteName || 'Tukoor Tukur'} डेस्क</span>
             )}
             <div className="meta">
               {a.location && <span>{a.location}</span>}
@@ -175,10 +175,10 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
               keywords: Array.isArray(a.tags) ? a.tags.map((t: any) => t?.name).filter(Boolean).join(', ') : undefined,
               author: author
                 ? [{ '@type': 'Person', name: author.name, url: absUrl(`/author/${author.slug}`) }]
-                : [{ '@type': 'Organization', name: settings?.siteName || 'Tukur Tukoor' }],
+                : [{ '@type': 'Organization', name: settings?.siteName || 'Tukoor Tukur' }],
               publisher: {
                 '@type': 'NewsMediaOrganization',
-                name: settings?.siteName || 'Tukur Tukoor',
+                name: settings?.siteName || 'Tukoor Tukur',
                 logo: logo ? { '@type': 'ImageObject', url: absUrl(logo.url) } : undefined,
               },
               ...(yt

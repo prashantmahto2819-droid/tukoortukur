@@ -1,4 +1,4 @@
-# Tukur Tukoor — News Website
+# Tukoor Tukur — News Website
 
 Next.js + Payload CMS. Website Cloudflare Workers par, database **Supabase (Postgres)** mein, jo Cloudflare **Hyperdrive** se tez judta hai. Photos/videos Cloudflare **R2** mein.
 Admin panel: `https://aapka-domain.com/admin`
@@ -29,7 +29,7 @@ Team roles: **Admin** (sab kuch), **Editor** (sabki news edit/publish), **Author
 Zaroorat: Node.js 24+ (nodejs.org se LTS), Cloudflare account (**Workers Paid plan**, $5/mahina, aur R2 enable), Supabase project.
 
 **A. Supabase**
-1. supabase.com par naya project banayein, naam `tukur-tukoor`, region **Mumbai (ap-south-1)**. Database password note kar lein.
+1. supabase.com par naya project banayein, naam `tukoor-tukur`, region **Mumbai (ap-south-1)**. Database password note kar lein.
 2. Project kholein → upar **Connect** → **Session pooler** wali connection string copy karein (port 5432). `[YOUR-PASSWORD]` ki jagah apna password daalein.
    (Transaction pooler / port 6543 wali string **mat** lein.)
 
@@ -41,10 +41,10 @@ pnpm install
 npx wrangler login
 
 # Photos ka storage
-npx wrangler r2 bucket create tukur-tukoor-media
+npx wrangler r2 bucket create tukoor-tukur-media
 
 # Supabase ko Cloudflare se jodna (string ko double quotes mein)
-npx wrangler hyperdrive create tukur-tukoor-db --connection-string="<Supabase Session pooler string>"
+npx wrangler hyperdrive create tukoor-tukur-db --connection-string="<Supabase Session pooler string>"
 #   → jo id mile, wrangler.jsonc mein "HYPERDRIVE_ID" ki jagah paste karein
 #   → wrangler.jsonc mein SITE_URL apne domain se badlein
 
@@ -68,8 +68,8 @@ pnpm run deploy
 pnpm seed
 ```
 
-Deploy ke baad jo `https://tukur-tukoor.<naam>.workers.dev` link dikhe, uske aage `/admin` lagakar pehla account banayein (wo apne aap Admin banega).
-Domain: Cloudflare dashboard → Workers & Pages → tukur-tukoor → **Settings → Domains & Routes → Add → Custom domain**.
+Deploy ke baad jo `https://tukoor-tukur.<naam>.workers.dev` link dikhe, uske aage `/admin` lagakar pehla account banayein (wo apne aap Admin banega).
+Domain: Cloudflare dashboard → Workers & Pages → tukoor-tukur → **Settings → Domains & Routes → Add → Custom domain**.
 
 **Baad mein har update:** code badlein → `pnpm run deploy`.
 Collections (fields) badlein to pehle `pnpm payload migrate:create naam` chalayein.

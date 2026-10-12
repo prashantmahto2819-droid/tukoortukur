@@ -57,7 +57,7 @@ export async function Footer() {
           </div>
         </div>
         <p className="copy">
-          © {new Date().getFullYear()} {s?.siteName || 'Tukur Tukoor'}. सर्वाधिकार सुरक्षित।
+          © {new Date().getFullYear()} {s?.siteName || 'Tukoor Tukur'}. सर्वाधिकार सुरक्षित।
         </p>
       </div>
     </footer>

@@ -58,7 +58,7 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
-    meta: { titleSuffix: ' — Tukur Tukoor Admin' },
+    meta: { titleSuffix: ' — Tukoor Tukur Admin' },
   },
   collections: [Articles, Reels, WebStories, LiveBlogs, Categories, Tags, Media, Pages, Users],
   globals: [SiteSettings],

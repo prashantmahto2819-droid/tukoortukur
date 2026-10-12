@@ -19,7 +19,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   if (!s) return new Response('Not found', { status: 404 })
 
   const settings = await getSettings()
-  const siteName = settings?.siteName || 'Tukur Tukoor'
+  const siteName = settings?.siteName || 'Tukoor Tukur'
   const logo = mediaOf(settings?.logo)
   const cover = mediaOf(s.cover)
   const url = absUrl(`/web-stories/${s.slug}`)
