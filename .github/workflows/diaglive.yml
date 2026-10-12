@@ -1,0 +1,23 @@
+name: Live check
+on:
+  push:
+    branches: ['diag/live']
+permissions:
+  contents: write
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p /tmp/pw && cp scripts/live.mjs /tmp/pw/ && cd /tmp/pw && npm init -y > /dev/null && npm i playwright@1.56.1 > /dev/null 2>&1 && npx playwright install --with-deps chromium > /dev/null 2>&1
+      - run: mkdir -p shots && cp /tmp/pw/live.mjs . && cd /tmp/pw && mkdir -p shots && node live.mjs > $GITHUB_WORKSPACE/live.log 2>&1; cp -r shots/* $GITHUB_WORKSPACE/shots/ || true
+      - name: Save
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/l/shots; cp live.log /tmp/l/ || true; cp shots/* /tmp/l/shots/ || true
+          git checkout -q --orphan ci-logs; git rm -rfq . >/dev/null 2>&1 || true; git clean -fdxq
+          cp -r /tmp/l/* . ; echo "live ${GITHUB_SHA}" > meta.txt
+          git add -A ; git commit -qm "live ${GITHUB_SHA}"; git push -f origin ci-logs
