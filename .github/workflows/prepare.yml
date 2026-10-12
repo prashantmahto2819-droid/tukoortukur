@@ -34,12 +34,11 @@ jobs:
         run: pnpm install --no-frozen-lockfile 2>&1 | tee -a ci.log
       - name: Create database migration for schema changes
         timeout-minutes: 10
-        # The migration tool may ask "is this column new or renamed?" in an interactive menu.
-        # `script` gives it a terminal and the stream of Enter keys picks the default answer
-        # ("create new column"), which is right for our changes.
+        # scripts/make-migration.ts splits each change into "add" then "remove", so the
+        # migration tool never needs to ask whether a column was renamed (which hangs CI).
         run: |
           set -o pipefail
-          (set +o pipefail; yes '' | script -qefc "pnpm payload migrate:create update --skip-empty" /dev/null) 2>&1 | tee -a ci.log
+          pnpm payload run scripts/make-migration.ts < /dev/null 2>&1 | tee -a ci.log
           ls -la src/migrations | tee -a ci.log
       - name: Regenerate admin import map
         run: |
