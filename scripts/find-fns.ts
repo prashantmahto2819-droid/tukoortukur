@@ -1,6 +1,6 @@
 import { getPayload, createClientConfig } from 'payload'
 import config from '@payload-config'
-import { importMap } from '../src/app/(payload)/admin/importMap.js'
+const importMap: any = {}
 
 const found: string[] = []
 const seen = new WeakSet()
