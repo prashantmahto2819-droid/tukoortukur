@@ -13,13 +13,13 @@
     // Apna domain milte hi yahan likhein (bina "/" ke end mein)
     "SITE_URL": "https://tukurtukoor.com",
   },
-  "d1_databases": [
+  // Supabase database ka tez connection (Cloudflare Hyperdrive).
+  // `npx wrangler hyperdrive create tukur-tukoor-db --connection-string="<Supabase Session pooler URI>"`
+  // jo id mile, yahan paste karein
+  "hyperdrive": [
     {
-      "binding": "D1",
-      // `wrangler d1 create tukur-tukoor-db` chalane par jo ID mile, yahan paste karein
-      "database_id": "DATABASE_ID",
-      "database_name": "tukur-tukoor-db",
-      "remote": true,
+      "binding": "HYPERDRIVE",
+      "id": "HYPERDRIVE_ID",
     },
   ],
   "r2_buckets": [

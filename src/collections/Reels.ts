@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { sql } from '@payloadcms/db-d1-sqlite'
+import { sql } from '@payloadcms/db-postgres'
 import { editorOrOwnContent, isLoggedIn, publishedOrStaff } from '../access'
 import { slugField } from '../fields/slug'
 import { populatePublishedAt, setAuthor } from '../hooks/common'
@@ -31,10 +31,10 @@ export const Reels: CollectionConfig = {
         if (!Number.isInteger(id) || id <= 0) return Response.json({ ok: false }, { status: 400 })
         try {
           const db = (req.payload.db as any).drizzle
-          await db.run(sql`UPDATE reels SET views = COALESCE(views, 0) + 1 WHERE id = ${id}`)
+          await db.execute(sql`UPDATE reels SET views = COALESCE(views, 0) + 1 WHERE id = ${id}`)
           // keep the latest version row in sync (see Articles) so publishing doesn't reset views
-          await db.run(
-            sql`UPDATE _reels_v SET version_views = COALESCE(version_views, 0) + 1 WHERE parent_id = ${id} AND latest = 1`,
+          await db.execute(
+            sql`UPDATE _reels_v SET version_views = COALESCE(version_views, 0) + 1 WHERE parent_id = ${id} AND latest = true`,
           )
         } catch (err) {
           req.payload.logger.error({ err, msg: 'reel view count failed' })
