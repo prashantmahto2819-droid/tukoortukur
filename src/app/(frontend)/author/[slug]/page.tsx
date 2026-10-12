@@ -20,7 +20,7 @@ const getAuthor = cache(async (slug: string) => {
     where: { slug: { equals: slug } },
     limit: 1,
     depth: 1,
-    select: { name: true, slug: true, photo: true, bio: true, designation: true, social: true },
+    select: { name: true, slug: true, photo: true, bio: true, designation: true, social: true, beats: true },
   })
   return (res.docs[0] as any) || null
 })
@@ -52,6 +52,19 @@ export default async function AuthorPage({ params, searchParams }: Props) {
             <h1 style={{ fontSize: 28 }}>{author.name}</h1>
             {author.designation && <p style={{ margin: 0, fontWeight: 600 }}>{author.designation}</p>}
             {author.bio && <p style={{ margin: '6px 0 0', color: 'var(--ink-soft)' }}>{author.bio}</p>}
+            {Array.isArray(author.beats) && author.beats.some((b: any) => typeof b === 'object') && (
+              <p className="beats">
+                <span>{t(lang, 'writes')}:</span>
+                {author.beats
+                  .filter((b: any) => typeof b === 'object' && b?.slug)
+                  .map((b: any) => (
+                    <Link key={b.id} href={lp(lang, `/${b.slug}`)} className="pill" style={b.color ? ({ ['--sec' as any]: b.color } as any) : undefined}>
+                      {b.icon ? `${b.icon} ` : ''}
+                      {b.name}
+                    </Link>
+                  ))}
+              </p>
+            )}
           </div>
         </div>
         {list.docs.map((a) => (

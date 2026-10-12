@@ -19,6 +19,9 @@ export const CARD_SELECT = {
   videoUrl: true,
   isSponsored: true,
   location: true,
+  articleType: true,
+  column: true,
+  author: true,
 } as const
 
 export const getSettings = cache(async () => {
@@ -172,3 +175,40 @@ export const getFooterPages = cache(async () => {
     })
   ).docs as any[]
 })
+
+/** Active columns (स्तंभ) with columnist, plus each column's latest piece. */
+export const listColumns = cache(async (limit = 12) => {
+  const payload = await getPayload()
+  const lang = await getLang()
+  const cols = (
+    await payload.find({
+      locale: lang,
+      collection: 'columns',
+      where: { active: { equals: true } },
+      sort: 'order',
+      limit,
+      depth: 2,
+    })
+  ).docs as any[]
+  if (!cols.length) return []
+  const latest = await listArticles({ where: { column: { in: cols.map((c) => c.id) } }, limit: 40 })
+  return cols.map((c) => ({
+    ...c,
+    latest: latest.docs.find((a: any) => (typeof a.column === 'object' ? a.column?.id : a.column) === c.id) || null,
+  }))
+})
+
+export const getColumnBySlug = cache(async (slug: string) => {
+  const payload = await getPayload()
+  const res = await payload.find({
+    locale: await getLang(),
+    collection: 'columns',
+    where: { slug: { equals: slug } },
+    limit: 1,
+    depth: 2,
+  })
+  return (res.docs[0] as any) || null
+})
+
+export const listOpinion = (limit = 8, page = 1) =>
+  listArticles({ where: { articleType: { in: ['column', 'opinion'] } }, limit, page })

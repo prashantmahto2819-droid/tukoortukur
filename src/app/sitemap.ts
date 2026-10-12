@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic'
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const payload = await getPayload()
   const published = { _status: { equals: 'published' } } as const
-  const [cats, articles, stories, pages, lives] = await Promise.all([
+  const [cats, articles, stories, pages, lives, cols] = await Promise.all([
     getAllCategories(),
     payload.find({
       collection: 'articles',
@@ -29,12 +29,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     payload.find({ collection: 'web-stories', where: published, limit: 1000, depth: 0, select: { slug: true, updatedAt: true }, pagination: false }),
     payload.find({ collection: 'pages', limit: 50, depth: 0, select: { slug: true, updatedAt: true }, pagination: false }),
     payload.find({ collection: 'live-blogs', where: published, limit: 200, depth: 0, select: { slug: true, updatedAt: true }, pagination: false }),
+    payload.find({ collection: 'columns', where: { active: { equals: true } }, limit: 200, depth: 0, select: { slug: true, updatedAt: true }, pagination: false }),
   ])
 
   return [
     { ...both('/'), changeFrequency: 'always', priority: 1 },
     { ...both('/web-stories'), changeFrequency: 'hourly', priority: 0.6 },
     { ...both('/reels'), changeFrequency: 'hourly', priority: 0.5 },
+    { ...both('/columns'), changeFrequency: 'daily', priority: 0.6 },
+    { ...both('/write-for-us'), priority: 0.3 },
+    ...cols.docs.map((c: any) => ({ ...both(`/columns/${c.slug}`), lastModified: c.updatedAt, priority: 0.5 })),
     ...cats.map((c) => ({ ...both(`/${c.slug}`), changeFrequency: 'hourly' as const, priority: 0.8 })),
     ...articles.docs.map((a: any) => ({
       ...both(articlePath(a)),

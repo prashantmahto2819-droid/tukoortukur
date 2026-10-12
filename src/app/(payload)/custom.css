@@ -1,0 +1,71 @@
+/* ---------- Tukoor Tukur admin theme ---------- */
+:root {
+  --tt-blue: #0b4fa8;
+  --tt-sky: #1e9be0;
+  --tt-red: #e11d2e;
+  --theme-success-500: #16a34a;
+}
+html[data-theme='light'] {
+  --theme-elevation-0: #ffffff;
+  --theme-bg: #f5f8fc;
+}
+.template-default__nav-toggler-wrapper,
+.nav__wrap { scrollbar-width: thin; }
+
+/* Login page logo */
+.tt-logo { text-align: center; }
+.tt-logo img { max-width: 260px; height: auto; display: block; margin: 0 auto; }
+.tt-logo p { margin: 6px 0 0; font-weight: 600; color: var(--theme-elevation-600); letter-spacing: .02em; }
+
+/* Primary buttons in brand blue */
+.btn--style-primary { background: var(--tt-blue); border-color: var(--tt-blue); }
+.btn--style-primary:hover { background: #083d84; }
+
+/* ---------- Dashboard ---------- */
+.tt-dash { margin: 8px 0 28px; display: grid; gap: 18px; }
+.tt-hello h1 { margin: 0; font-size: 26px; }
+.tt-hello p { margin: 2px 0 0; color: var(--theme-elevation-600); }
+.tt-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.tt-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px;
+  border: 1px solid var(--theme-elevation-150); background: var(--theme-elevation-0);
+  color: var(--theme-text); font-weight: 600; text-decoration: none; cursor: pointer; font-size: 14px;
+}
+.tt-btn:hover { border-color: var(--tt-sky); color: var(--tt-blue); }
+.tt-btn-primary { background: var(--tt-red); border-color: var(--tt-red); color: #fff; }
+.tt-btn-primary:hover { background: #b91524; color: #fff; border-color: #b91524; }
+.tt-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.tt-stat {
+  display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 12px; text-decoration: none;
+  background: var(--theme-elevation-0); border: 1px solid var(--theme-elevation-100); color: var(--theme-text);
+  border-top: 4px solid var(--tt-sky);
+}
+.tt-stat strong { font-size: 28px; line-height: 1.1; }
+.tt-stat span { color: var(--theme-elevation-600); font-size: 13px; font-weight: 600; }
+.tt-stat.tt-warn { border-top-color: var(--tt-red); }
+.tt-stat.tt-good { border-top-color: #16a34a; }
+.tt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.tt-card {
+  background: var(--theme-elevation-0); border: 1px solid var(--theme-elevation-100); border-radius: 12px; padding: 16px 18px;
+}
+.tt-card h3 { margin: 0 0 10px; font-size: 16px; }
+.tt-tip { border-left: 4px solid var(--tt-sky); }
+.tt-tip ol { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.tt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tt-ol { list-style: decimal; padding-left: 20px; }
+.tt-list a { font-weight: 600; color: var(--theme-text); text-decoration: none; }
+.tt-list a:hover { color: var(--tt-blue); text-decoration: underline; }
+.tt-list small, .tt-table small { display: block; color: var(--theme-elevation-500); font-size: 12px; }
+.tt-note { display: block; font-size: 12px; color: var(--tt-red); margin-top: 2px; }
+.tt-empty, .tt-muted { color: var(--theme-elevation-600); margin: 0; font-size: 14px; }
+.tt-ok { color: #16a34a; font-weight: 700; }
+.tt-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tt-table th, .tt-table td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--theme-elevation-100); vertical-align: top; }
+.tt-table th { color: var(--theme-elevation-600); font-weight: 600; }
+.tt-sizes { margin-top: 12px; }
+.tt-sizes summary { cursor: pointer; font-weight: 600; color: var(--tt-blue); }
+.tt-check { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.tt-check li { display: flex; gap: 8px; }
+.tt-check li span { width: 16px; color: var(--theme-elevation-400); }
+.tt-check li.ok { color: var(--theme-elevation-500); }
+.tt-check li.ok span { color: #16a34a; }

@@ -40,6 +40,9 @@ export async function Header() {
             </li>
           ))}
           <li>
+            <Link href={lp(lang, '/columns')}>{t(lang, 'columns')}</Link>
+          </li>
+          <li>
             <Link href={lp(lang, '/web-stories')}>{t(lang, 'webStories')}</Link>
           </li>
           <li>

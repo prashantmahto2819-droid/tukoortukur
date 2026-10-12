@@ -5,7 +5,15 @@ import { compressImage } from '../hooks/compressImage'
 export const Media: CollectionConfig = {
   slug: 'media',
   labels: { singular: 'Photo / File', plural: 'Media Library' },
-  admin: { group: 'Content', defaultColumns: ['filename', 'alt', 'credit', 'updatedAt'] },
+  admin: {
+    group: 'Content',
+    defaultColumns: ['filename', 'alt', 'credit', 'filesize', 'updatedAt'],
+    listSearchableFields: ['filename', 'alt', 'caption', 'credit'],
+    description:
+      'Photos ko folders mein rakhein (jaise "Khel 2026", "Reporters", "Ads"). Har upload apne aap WebP mein compress hota hai (max 2000px).',
+  },
+  // Folders: "Browse by folder" to keep photos organised
+  folders: true,
   hooks: { beforeOperation: [compressImage] },
   access: {
     read: anyone,

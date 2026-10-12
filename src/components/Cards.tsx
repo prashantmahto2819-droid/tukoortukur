@@ -45,6 +45,11 @@ const Meta = ({ a, showCat = true, lang }: { a: any; showCat?: boolean; lang: La
         </span>
       )}
       {a.isSponsored && <span className="sponsored">{t(lang, 'sponsored')}</span>}
+      {a.articleType && a.articleType !== 'news' && (
+        <span className="by">
+          🖋️ {typeof a.author === 'object' && a.author?.name ? a.author.name : t(lang, a.articleType === 'column' ? 'column' : 'opinion')}
+        </span>
+      )}
       <time dateTime={a.publishedAt}>{timeAgo(a.publishedAt, lang)}</time>
     </div>
   )
@@ -176,6 +181,74 @@ export async function ReelStrip({ reels }: { reels: any[] }) {
           </Link>
         )
       })}
+    </div>
+  )
+}
+
+/** Category block on the homepage: one picture story + a short headline list. */
+export async function CatBlock({ cat, docs }: { cat: any; docs: any[] }) {
+  if (!docs.length) return null
+  const lang = await getLang()
+  const [first, ...rest] = docs
+  return (
+    <section className="cat-block" style={catStyle(cat)}>
+      <SectionHead title={cat.name} icon={cat.icon} color={cat.color} href={`/${cat.slug}`} />
+      <Card a={first} showCat={false} />
+      {rest.length > 0 && (
+        <ul className="mini">
+          {rest.map((a) => (
+            <li key={a.id}>
+              <Link href={articlePath(a, lang)}>{a.title}</Link>
+              <time dateTime={a.publishedAt}>{timeAgo(a.publishedAt, lang)}</time>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+/** Numbered "most read" strip. */
+export async function TrendingStrip({ items }: { items: any[] }) {
+  if (!items.length) return null
+  const lang = await getLang()
+  return (
+    <section className="trend-strip" aria-label={t(lang, 'trending')}>
+      <div className="trend-label">🔥 {t(lang, 'trending')}</div>
+      <ol>
+        {items.map((a, i) => (
+          <li key={a.id}>
+            <span className="num">{i + 1}</span>
+            <Link href={articlePath(a, lang)}>{a.title}</Link>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+/** Columnist card: photo, column name, latest piece. */
+export async function ColumnCard({ col }: { col: any }) {
+  const lang = await getLang()
+  const writer = col.columnist && typeof col.columnist === 'object' ? col.columnist : null
+  const face = mediaOf(writer?.photo) ? writer.photo : col.cover
+  const img = mediaOf(face)
+  return (
+    <div className="col-card">
+      <Link href={lp(lang, `/columns/${col.slug}`)} className="col-head">
+        {img ? <img src={imgSrc(face, 160)} alt={writer?.name || ''} loading="lazy" width={64} height={64} /> : <span className="col-ph">🖋️</span>}
+        <span>
+          <strong>{col.name}</strong>
+          {writer && <small>{writer.name}</small>}
+        </span>
+      </Link>
+      {col.latest ? (
+        <Link href={articlePath(col.latest, lang)} className="col-latest">
+          {col.latest.title}
+        </Link>
+      ) : (
+        col.tagline && <p className="col-latest muted">{col.tagline}</p>
+      )}
     </div>
   )
 }

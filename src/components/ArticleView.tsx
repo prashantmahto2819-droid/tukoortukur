@@ -62,6 +62,17 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
             )}
           </p>
         )}
+        {a.articleType && a.articleType !== 'news' && (
+          <p className="kind-badge">
+            🖋️ {t(lang, a.articleType === 'column' ? 'column' : 'opinion')}
+            {a.column && typeof a.column === 'object' && (
+              <>
+                {' · '}
+                <Link href={lp(lang, `/columns/${a.column.slug}`)}>{a.column.name}</Link>
+              </>
+            )}
+          </p>
+        )}
         <h1>{a.title}</h1>
         {a.excerpt && <p className="dek">{a.excerpt}</p>}
 
@@ -167,6 +178,22 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
               a.sourceName
             )}
           </p>
+        )}
+
+        {a.articleType && a.articleType !== 'news' && (
+          <aside className="writer-box">
+            {authorPhoto && <img src={authorPhoto.url} alt="" width={72} height={72} />}
+            <div>
+              {author && (
+                <Link href={lp(lang, `/author/${author.slug}`)} className="who">
+                  {author.name}
+                </Link>
+              )}
+              {author?.designation && <small>{author.designation}</small>}
+              {author?.bio && <p>{author.bio}</p>}
+              <p className="note">{t(lang, 'opinionNote')}</p>
+            </div>
+          </aside>
         )}
 
         {Array.isArray(a.tags) && a.tags.length > 0 && (

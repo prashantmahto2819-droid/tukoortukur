@@ -108,6 +108,28 @@ const dict = {
   advertiseCta: { hi: 'यहाँ अपना विज्ञापन दें', en: 'Advertise with us' },
   advertise: { hi: 'विज्ञापन दें', en: 'Advertise' },
   autoTranslated: { hi: 'यह ख़बर अंग्रेज़ी से अनुवादित है', en: 'This story was translated from Hindi' },
+  columns: { hi: 'स्तंभ', en: 'Columns' },
+  columnsTitle: { hi: 'स्तंभ और विचार', en: 'Columns & Opinion' },
+  columnsIntro: {
+    hi: 'हमारे स्तंभकारों और लेखकों की नियमित कलम — गाँव से शहर तक, खेल से राजनीति तक।',
+    en: 'Regular columns and views from our writers — from villages to cities, sport to politics.',
+  },
+  column: { hi: 'स्तंभ', en: 'Column' },
+  opinion: { hi: 'विचार', en: 'Opinion' },
+  allColumns: { hi: 'सभी स्तंभ', en: 'All columns' },
+  latestColumns: { hi: 'ताज़ा लेख', en: 'Latest pieces' },
+  opinionNote: {
+    hi: 'ये लेखक के निजी विचार हैं। टुकूर टुकुर का इनसे सहमत होना ज़रूरी नहीं।',
+    en: 'These are the personal views of the writer and do not necessarily reflect those of Tukoor Tukur.',
+  },
+  writes: { hi: 'लिखते हैं', en: 'Writes on' },
+  writeForUs: { hi: 'हमारे लिए लिखें', en: 'Write for us' },
+  writeForUsText: {
+    hi: 'कहानी, कविता नहीं — अपने इलाक़े की ख़बर, अनुभव या किसी विषय पर गहरी समझ? टुकूर टुकुर पर स्तंभकार या गेस्ट लेखक बनिए।',
+    en: 'Have local news, lived experience or deep knowledge of a subject? Become a columnist or guest writer on Tukoor Tukur.',
+  },
+  team: { hi: 'हमारी टीम', en: 'Our team' },
+  more: { hi: 'और', en: 'More' },
 } as const
 
 export type Key = keyof typeof dict
