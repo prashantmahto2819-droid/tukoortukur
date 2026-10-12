@@ -1,6 +1,6 @@
 # Tukoor Tukur — News Website
 
-Next.js + Payload CMS. Website Cloudflare Workers par, database **Supabase (Postgres)** mein, jo Cloudflare **Hyperdrive** se tez judta hai. Photos/videos Cloudflare **R2** mein.
+Next.js + Payload CMS, poori site Cloudflare par (Workers + D1 database + R2 storage).
 Admin panel: `https://aapka-domain.com/admin`
 
 ## Site mein kya-kya hai
@@ -26,55 +26,44 @@ Team roles: **Admin** (sab kuch), **Editor** (sabki news edit/publish), **Author
 
 ## Pehli baar setup (ek baar, apne computer par)
 
-Zaroorat: Node.js 24+ (nodejs.org se LTS), Cloudflare account (**Workers Paid plan**, $5/mahina, aur R2 enable), Supabase project.
-
-**A. Supabase**
-1. supabase.com par naya project banayein, naam `tukoor-tukur`, region **Mumbai (ap-south-1)**. Database password note kar lein.
-2. Project kholein → upar **Connect** → **Session pooler** wali connection string copy karein (port 5432). `[YOUR-PASSWORD]` ki jagah apna password daalein.
-   (Transaction pooler / port 6543 wali string **mat** lein.)
-
-**B. Command Prompt mein (project folder ke andar)**
+Zaroorat: Node.js 24+, pnpm (`npm i -g pnpm`), Cloudflare account (Workers Paid plan, $5/mahina — Payload free plan ki size limit mein nahi aata).
 
 ```bash
-npm install -g pnpm
 pnpm install
 npx wrangler login
 
-# Photos ka storage
+# 1. Database aur storage banayein
+npx wrangler d1 create tukoor-tukur-db        # jo database_id mile, wrangler.jsonc mein paste karein
 npx wrangler r2 bucket create tukoor-tukur-media
 
-# Supabase ko Cloudflare se jodna (string ko double quotes mein)
-npx wrangler hyperdrive create tukoor-tukur-db --connection-string="<Supabase Session pooler string>"
-#   → jo id mile, wrangler.jsonc mein "HYPERDRIVE_ID" ki jagah paste karein
-#   → wrangler.jsonc mein SITE_URL apne domain se badlein
+# 2. wrangler.jsonc mein SITE_URL apne domain se badlein
 
-# .env file
-copy .env.example .env        # Mac/Linux: cp .env.example .env
-#   → .env ko Notepad se kholein: PAYLOAD_SECRET (40-50 random akshar) aur
-#     teeno DATABASE wali lines mein wahi Supabase string daalein
+# 3. Secrets
+cp .env.example .env                           # PAYLOAD_SECRET mein `openssl rand -hex 32` ka output daalein
+npx wrangler secret put PAYLOAD_SECRET         # wahi value
+npx wrangler secret put CRON_SECRET            # koi bhi lambi random string
 
-# Live site ke secrets
-npx wrangler secret put PAYLOAD_SECRET     # .env wali hi value
-npx wrangler secret put CRON_SECRET        # koi bhi lambi random string
+# 4. Local chala kar dekhein (http://localhost:3000/admin par pehla Admin account banayein)
+pnpm dev
 
-# Database tables ka plan (ek baar, aur jab bhi collections badlein)
+# 5. Database tables ki migration banayein (ek baar, aur jab bhi collections badlein)
 pnpm payload migrate:create initial
 pnpm generate:importmap
 
-# Live karein (pehle Supabase mein tables banti hain, phir site deploy hoti hai)
+# 6. Live karein
 pnpm run deploy
 
-# Default categories + About/Privacy/Disclaimer pages
-pnpm seed
+# 7. Default categories + About/Privacy/Disclaimer pages daalein (live database mein)
+NODE_ENV=production pnpm seed
 ```
 
-Deploy ke baad jo `https://tukoor-tukur.<naam>.workers.dev` link dikhe, uske aage `/admin` lagakar pehla account banayein (wo apne aap Admin banega).
-Domain: Cloudflare dashboard → Workers & Pages → tukoor-tukur → **Settings → Domains & Routes → Add → Custom domain**.
+Phir Cloudflare dashboard → Workers → tukoor-tukur → **Settings → Domains & Routes** mein apna domain jodein,
+aur `https://domain/admin` par jaa kar pehla Admin account banayein.
 
 **Baad mein har update:** code badlein → `pnpm run deploy`.
-Collections (fields) badlein to pehle `pnpm payload migrate:create naam` chalayein.
+(Chahein to GitHub repo ko Cloudflare **Workers Builds** se jod dein, phir har push par apne aap deploy.)
 
-`pnpm dev` (localhost) bhi isi Supabase database se judta hai, lekin uski photos sirf aapke computer par rehti hain — **photos hamesha live site ke admin se upload karein.**
+---
 
 ## Zaroori Cloudflare settings (viral traffic ke liye)
 
@@ -83,7 +72,7 @@ Pages har request par fresh bante hain. Bheed mein bhi site fast aur sasti rahe,
 - **Rule 1 – "Bypass admin":** Agar URI path `/admin` ya `/api` ya `/preview` se shuru ho, **ya** cookie mein `payload-token` ho → *Bypass cache*
 - **Rule 2 – "Cache news pages":** Baaki sab (hostname = aapka domain) → *Eligible for cache*, Edge TTL = **Ignore cache-control header, 60 seconds**, Browser TTL = 0
 
-Matlab: ek khabar 1 lakh log padhein, to bhi Supabase par har minute sirf 1 baar load padega (Supabase free plan ke liye zaroori). Nayi khabar max 1 minute mein dikh jaati hai.
+Matlab: ek khabar 1 lakh log padhein, to bhi database par har minute sirf 1 baar load padega. Nayi khabar max 1 minute mein dikh jaati hai.
 
 Aur on karein: **Speed → Optimization → Brotli**, **Web Analytics** (free).
 

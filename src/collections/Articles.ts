@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
-import { sql } from '@payloadcms/db-postgres'
+import { sql } from '@payloadcms/db-d1-sqlite'
 import { editorOrOwnContent, isLoggedIn, publishedOrStaff } from '../access'
 import { EmbedBlock } from '../blocks/Embed'
 import { seoField } from '../fields/seo'
@@ -57,11 +57,11 @@ export const Articles: CollectionConfig = {
         if (!Number.isInteger(id) || id <= 0) return Response.json({ ok: false }, { status: 400 })
         try {
           const db = (req.payload.db as any).drizzle
-          await db.execute(sql`UPDATE articles SET views = COALESCE(views, 0) + 1 WHERE id = ${id}`)
+          await db.run(sql`UPDATE articles SET views = COALESCE(views, 0) + 1 WHERE id = ${id}`)
           // With drafts on, saves/publishes copy fields from the latest version row back to the
           // main table, so bump it too or every edit resets the counter to the stale value.
-          await db.execute(
-            sql`UPDATE _articles_v SET version_views = COALESCE(version_views, 0) + 1 WHERE parent_id = ${id} AND latest = true`,
+          await db.run(
+            sql`UPDATE _articles_v SET version_views = COALESCE(version_views, 0) + 1 WHERE parent_id = ${id} AND latest = 1`,
           )
         } catch (err) {
           req.payload.logger.error({ err, msg: 'view count failed' })

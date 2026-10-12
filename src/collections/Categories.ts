@@ -24,7 +24,7 @@ export const Categories: CollectionConfig = {
       relationTo: 'categories',
       label: 'Parent category',
       admin: { position: 'sidebar', description: 'Sub-category ho to parent chunein (Cricket → Sports).' },
-      // on create there is no id yet; `not_equals: undefined` would reach the database as an unbindable value
+      // on create there is no id yet; `not_equals: undefined` would reach D1 as an unbindable value
       filterOptions: ({ id }) => (id ? { id: { not_equals: id } } : true),
     },
     { name: 'description', type: 'textarea' },
