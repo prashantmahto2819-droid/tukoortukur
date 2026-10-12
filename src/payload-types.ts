@@ -75,6 +75,7 @@ export interface Config {
     tags: Tag;
     media: Media;
     pages: Page;
+    ads: Ad;
     grievances: Grievance;
     users: User;
     'payload-kv': PayloadKv;
@@ -93,6 +94,7 @@ export interface Config {
     tags: TagsSelect<false> | TagsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
+    ads: AdsSelect<false> | AdsSelect<true>;
     grievances: GrievancesSelect<false> | GrievancesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -257,6 +259,7 @@ export interface Media {
    */
   alt: string;
   caption?: string | null;
+  originalSize?: number | null;
   /**
    * Photo kahan se li: "Tukoor Tukur", "PTI", "Instagram/@xyz" — bina permission doosron ki photo na lagayein.
    */
@@ -564,6 +567,54 @@ export interface Page {
   createdAt: string;
 }
 /**
+ * AD SIZES (pixel, chaudai × unchai) — image bilkul isi size mein banayein (ya 2× retina):
+ * • Header: Desktop 970×250 / 970×90 / 728×90 · Mobile 320×100 / 320×50
+ * • Sidebar upar: 300×250 / 336×280 · Sidebar sticky: 300×600 / 300×250
+ * • Khabar ke beech / ant: Desktop 728×90 / 300×250 / 336×280 · Mobile 300×250 / 336×280 / 320×100
+ * • News list ke beech: Desktop 728×90 / 970×90 · Mobile 300×250 / 320×100
+ * • Footer: Desktop 970×90 / 728×90 · Mobile 320×100 / 320×50 · Mobile sticky: 320×50 / 320×100
+ * Format: JPG / PNG / WebP / GIF, 150 KB se kam. Upload par apne aap WebP mein compress ho jaata hai.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ads".
+ */
+export interface Ad {
+  id: number;
+  name: string;
+  advertiser?: string | null;
+  contact?: string | null;
+  placements: (
+    'header' | 'sidebarTop' | 'sidebarSticky' | 'inArticle' | 'inArticle2' | 'feed' | 'footer' | 'mobileSticky'
+  )[];
+  /**
+   * Upar diye size mein
+   */
+  desktopImage: number | Media;
+  /**
+   * Khaali chhodne par mobile par desktop image dikhegi (agar size fit ho)
+   */
+  mobileImage?: (number | null) | Media;
+  url: string;
+  altText?: string | null;
+  language?: ('all' | 'hi' | 'en') | null;
+  categories?: (number | Category)[] | null;
+  active?: boolean | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  /**
+   * Ek jagah kai ads hon to zyada number wala zyada baar dikhega
+   */
+  weight?: number | null;
+  /**
+   * Lagbhag kitni baar dikha
+   */
+  impressions?: number | null;
+  clicks?: number | null;
+  notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Niyam: 24 ghante mein acknowledge, 15 din mein hal. "Due by" ki tareekh se pehle jawab dein.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -732,6 +783,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'pages';
         value: number | Page;
+      } | null)
+    | ({
+        relationTo: 'ads';
+        value: number | Ad;
       } | null)
     | ({
         relationTo: 'grievances';
@@ -954,6 +1009,7 @@ export interface TagsSelect<T extends boolean = true> {
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   caption?: T;
+  originalSize?: T;
   credit?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -984,6 +1040,31 @@ export interface PagesSelect<T extends boolean = true> {
         noIndex?: T;
       };
   autoTranslated?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ads_select".
+ */
+export interface AdsSelect<T extends boolean = true> {
+  name?: T;
+  advertiser?: T;
+  contact?: T;
+  placements?: T;
+  desktopImage?: T;
+  mobileImage?: T;
+  url?: T;
+  altText?: T;
+  language?: T;
+  categories?: T;
+  active?: T;
+  startDate?: T;
+  endDate?: T;
+  weight?: T;
+  impressions?: T;
+  clicks?: T;
+  notes?: T;
   updatedAt?: T;
   createdAt?: T;
 }
