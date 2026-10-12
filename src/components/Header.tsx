@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { getBreaking, getMenuCategories, getSettings } from '@/lib/queries'
-import { articlePath } from '@/lib/utils'
+import { articlePath, mediaOf } from '@/lib/utils'
 import { Logo } from './Logo'
 
 export async function Header() {
@@ -8,7 +8,7 @@ export async function Header() {
   return (
     <header className="site-header">
       <div className="wrap head-row">
-        <Logo name={settings?.siteNameHi || undefined} en={settings?.siteName || undefined} />
+        <Logo src={mediaOf(settings?.logo)?.url} en={settings?.siteName || undefined} />
         <div className="head-actions">
           <Link href="/reels" className="icon-btn" aria-label="Reels">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">

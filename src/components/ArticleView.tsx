@@ -179,7 +179,7 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
               publisher: {
                 '@type': 'NewsMediaOrganization',
                 name: settings?.siteName || 'Tukoor Tukur',
-                logo: logo ? { '@type': 'ImageObject', url: absUrl(logo.url) } : undefined,
+                logo: { '@type': 'ImageObject', url: absUrl(logo?.url || '/logo-full.png') },
               },
               ...(yt
                 ? {

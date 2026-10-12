@@ -25,7 +25,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const url = absUrl(`/web-stories/${s.slug}`)
   const cta = s.ctaArticle && typeof s.ctaArticle === 'object' ? s.ctaArticle : null
   const ga = /^G-[A-Z0-9]+$/.test(settings?.gaMeasurementId || '') ? settings.gaMeasurementId : null
-  const logoUrl = logo ? absUrl(logo.url) : absUrl('/icon-192.png')
+  const logoUrl = logo ? absUrl(logo.url) : absUrl('/logo-full.png')
 
   const slides = (s.slides || [])
     .map((sl: any, i: number) => {

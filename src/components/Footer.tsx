@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getFooterPages, getMenuCategories, getSettings } from '@/lib/queries'
 import { Logo } from './Logo'
+import { mediaOf } from '@/lib/utils'
 
 export async function Footer() {
   const [s, cats, pages] = await Promise.all([getSettings(), getMenuCategories(), getFooterPages()])
@@ -18,7 +19,7 @@ export async function Footer() {
       <div className="wrap">
         <div className="foot-grid">
           <div>
-            <Logo name={s?.siteNameHi || undefined} en={s?.siteName || undefined} />
+            <Logo src={mediaOf(s?.logo)?.url} en={s?.siteName || undefined} />
             <p style={{ marginTop: 12 }}>{s?.tagline}</p>
             {social.length > 0 && (
               <ul style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 10 }}>
