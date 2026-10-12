@@ -75,6 +75,7 @@ export interface Config {
     tags: Tag;
     media: Media;
     pages: Page;
+    grievances: Grievance;
     users: User;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -92,6 +93,7 @@ export interface Config {
     tags: TagsSelect<false> | TagsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
+    grievances: GrievancesSelect<false> | GrievancesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -102,14 +104,14 @@ export interface Config {
   db: {
     defaultIDType: number;
   };
-  fallbackLocale: null;
+  fallbackLocale: ('false' | 'none' | 'null') | false | null | ('hi' | 'en') | ('hi' | 'en')[];
   globals: {
     'site-settings': SiteSetting;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
   };
-  locale: null;
+  locale: 'hi' | 'en';
   widgets: {
     collections: CollectionsWidget;
   };
@@ -190,6 +192,21 @@ export interface Article {
    */
   location?: string | null;
   /**
+   * Paise lekar likhi khabar par "Sponsored" label dikhana zaroori hai (ASCI / CCPA).
+   */
+  isSponsored?: boolean | null;
+  sponsorName?: string | null;
+  /**
+   * BNS Sec 72, POCSO Sec 23, JJ Act Sec 74: peedit/naabalig ka naam, photo, gaon, school, rishtedar — kuch bhi publish karna apradh hai.
+   */
+  sensitiveCase?: boolean | null;
+  identityHidden?: boolean | null;
+  /**
+   * Galti theek ki ho to yahan likhein — khabar ke upar "सुधार" box mein dikhega.
+   */
+  correction?: string | null;
+  correctedAt?: string | null;
+  /**
    * Khali chhodenge to title, summary aur main image apne aap use honge.
    */
   seo?: {
@@ -221,6 +238,10 @@ export interface Article {
   isTrending?: boolean | null;
   views?: number | null;
   readingTime?: number | null;
+  /**
+   * Ye bhasha apne aap translate hui hai. Isme badlav karke save karenge to ise "hand-edited" maana jaayega.
+   */
+  autoTranslated?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -257,11 +278,11 @@ export interface Media {
 export interface Category {
   id: number;
   /**
-   * Jaise "खेल"
+   * Jaise "खेल" (English tab mein "Sports")
    */
   name: string;
   /**
-   * Jaise "Sports"
+   * Jaise "Sports" — isi se URL banta hai
    */
   nameEn?: string | null;
   /**
@@ -306,6 +327,10 @@ export interface Category {
     focusKeyword?: string | null;
     noIndex?: boolean | null;
   };
+  /**
+   * Ye bhasha apne aap translate hui hai. Isme badlav karke save karenge to ise "hand-edited" maana jaayega.
+   */
+  autoTranslated?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -390,6 +415,10 @@ export interface Reel {
   author?: (number | null) | User;
   publishedAt?: string | null;
   views?: number | null;
+  /**
+   * Ye bhasha apne aap translate hui hai. Isme badlav karke save karenge to ise "hand-edited" maana jaayega.
+   */
+  autoTranslated?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -422,6 +451,10 @@ export interface WebStory {
   category?: (number | null) | Category;
   author?: (number | null) | User;
   publishedAt?: string | null;
+  /**
+   * Ye bhasha apne aap translate hui hai. Isme badlav karke save karenge to ise "hand-edited" maana jaayega.
+   */
+  autoTranslated?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -469,6 +502,10 @@ export interface LiveBlog {
   category?: (number | null) | Category;
   author?: (number | null) | User;
   publishedAt?: string | null;
+  /**
+   * Ye bhasha apne aap translate hui hai. Isme badlav karke save karenge to ise "hand-edited" maana jaayega.
+   */
+  autoTranslated?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -519,6 +556,32 @@ export interface Page {
     focusKeyword?: string | null;
     noIndex?: boolean | null;
   };
+  /**
+   * Ye bhasha apne aap translate hui hai. Isme badlav karke save karenge to ise "hand-edited" maana jaayega.
+   */
+  autoTranslated?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Niyam: 24 ghante mein acknowledge, 15 din mein hal. "Due by" ki tareekh se pehle jawab dein.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "grievances".
+ */
+export interface Grievance {
+  id: number;
+  ticket?: string | null;
+  type: 'correction' | 'defamation' | 'privacy' | 'copyright' | 'objectionable' | 'other';
+  name: string;
+  email: string;
+  phone?: string | null;
+  url?: string | null;
+  message: string;
+  status?: ('new' | 'acknowledged' | 'resolved' | 'rejected') | null;
+  dueBy?: string | null;
+  response?: string | null;
+  resolvedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -671,6 +734,10 @@ export interface PayloadLockedDocument {
         value: number | Page;
       } | null)
     | ({
+        relationTo: 'grievances';
+        value: number | Grievance;
+      } | null)
+    | ({
         relationTo: 'users';
         value: number | User;
       } | null);
@@ -735,6 +802,12 @@ export interface ArticlesSelect<T extends boolean = true> {
   sourceName?: T;
   sourceUrl?: T;
   location?: T;
+  isSponsored?: T;
+  sponsorName?: T;
+  sensitiveCase?: T;
+  identityHidden?: T;
+  correction?: T;
+  correctedAt?: T;
   seo?:
     | T
     | {
@@ -754,6 +827,7 @@ export interface ArticlesSelect<T extends boolean = true> {
   isTrending?: T;
   views?: T;
   readingTime?: T;
+  autoTranslated?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -776,6 +850,7 @@ export interface ReelsSelect<T extends boolean = true> {
   author?: T;
   publishedAt?: T;
   views?: T;
+  autoTranslated?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -801,6 +876,7 @@ export interface WebStoriesSelect<T extends boolean = true> {
   category?: T;
   author?: T;
   publishedAt?: T;
+  autoTranslated?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -828,6 +904,7 @@ export interface LiveBlogsSelect<T extends boolean = true> {
   category?: T;
   author?: T;
   publishedAt?: T;
+  autoTranslated?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -856,6 +933,7 @@ export interface CategoriesSelect<T extends boolean = true> {
         focusKeyword?: T;
         noIndex?: T;
       };
+  autoTranslated?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -905,6 +983,26 @@ export interface PagesSelect<T extends boolean = true> {
         focusKeyword?: T;
         noIndex?: T;
       };
+  autoTranslated?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "grievances_select".
+ */
+export interface GrievancesSelect<T extends boolean = true> {
+  ticket?: T;
+  type?: T;
+  name?: T;
+  email?: T;
+  phone?: T;
+  url?: T;
+  message?: T;
+  status?: T;
+  dueBy?: T;
+  response?: T;
+  resolvedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1043,6 +1141,20 @@ export interface SiteSetting {
   whatsappChannel?: string | null;
   telegram?: string | null;
   contactEmail?: string | null;
+  publisherName?: string | null;
+  editorName?: string | null;
+  registeredAddress?: string | null;
+  /**
+   * India mein rehne wala vyakti. Shikayat ka 24 ghante mein acknowledge aur 15 din mein hal zaroori.
+   */
+  grievance?: {
+    name?: string | null;
+    designation?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    address?: string | null;
+  };
+  notifyEmail?: string | null;
   /**
    * G-XXXXXXX
    */
@@ -1092,6 +1204,19 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   whatsappChannel?: T;
   telegram?: T;
   contactEmail?: T;
+  publisherName?: T;
+  editorName?: T;
+  registeredAddress?: T;
+  grievance?:
+    | T
+    | {
+        name?: T;
+        designation?: T;
+        email?: T;
+        phone?: T;
+        address?: T;
+      };
+  notifyEmail?: T;
   gaMeasurementId?: T;
   googleSiteVerification?: T;
   adsEnabled?: T;
