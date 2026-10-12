@@ -8,6 +8,8 @@ import { Sidebar } from '@/components/Sidebar'
 import { getPayload } from '@/lib/payload'
 import { listArticles } from '@/lib/queries'
 import { absUrl, mediaOf } from '@/lib/utils'
+import { ArrowIcon } from '@/components/Icons'
+import { alternatesFor, getLang, lp, t } from '@/lib/i18n'
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ page?: string }> }
 
@@ -24,17 +26,17 @@ const getAuthor = cache(async (slug: string) => {
 })
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const a = await getAuthor((await params).slug)
+  const [a, lang] = await Promise.all([getAuthor((await params).slug), getLang()])
   if (!a) return {}
   return {
-    title: `${a.name} — ${a.designation || 'लेखक'}`,
-    description: a.bio || `${a.name} की लिखी सभी ख़बरें।`,
-    alternates: { canonical: `/author/${a.slug}` },
+    title: `${a.name} — ${a.designation || t(lang, 'author')}`,
+    description: a.bio || (lang === 'en' ? `All stories by ${a.name}.` : `${a.name} की लिखी सभी ख़बरें।`),
+    alternates: alternatesFor(lang, `/author/${a.slug}`),
   }
 }
 
 export default async function AuthorPage({ params, searchParams }: Props) {
-  const author = await getAuthor((await params).slug)
+  const [author, lang] = await Promise.all([getAuthor((await params).slug), getLang()])
   if (!author) notFound()
   const page = Math.max(1, Number((await searchParams).page) || 1)
   const list = await listArticles({ where: { author: { equals: author.id } }, page, limit: 15 })
@@ -55,10 +57,22 @@ export default async function AuthorPage({ params, searchParams }: Props) {
         {list.docs.map((a) => (
           <RowCard key={a.id} a={a} />
         ))}
-        {!list.docs.length && <p className="empty">अभी कोई ख़बर नहीं।</p>}
+        {!list.docs.length && <p className="empty">{t(lang, 'emptyAuthor')}</p>}
         <nav className="pager">
-          {list.hasPrevPage ? <Link href={`?page=${page - 1}`}>पिछला पेज</Link> : <span />}
-          {list.hasNextPage && <Link href={`?page=${page + 1}`}>अगला पेज</Link>}
+          {list.hasPrevPage ? (
+            <Link className="btn btn-ghost" href={`?page=${page - 1}`}>
+              <ArrowIcon dir="left" />
+              {t(lang, 'prev')}
+            </Link>
+          ) : (
+            <span />
+          )}
+          {list.hasNextPage && (
+            <Link className="btn" href={`?page=${page + 1}`}>
+              {t(lang, 'next')}
+              <ArrowIcon />
+            </Link>
+          )}
         </nav>
       </div>
       <Sidebar />
@@ -72,7 +86,7 @@ export default async function AuthorPage({ params, searchParams }: Props) {
             jobTitle: author.designation,
             description: author.bio,
             image: photo ? absUrl(photo.url) : undefined,
-            url: absUrl(`/author/${author.slug}`),
+            url: absUrl(lp(lang, `/author/${author.slug}`)),
             sameAs,
           },
         }}

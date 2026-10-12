@@ -7,6 +7,7 @@ import { EmbedBlock } from '../blocks/Embed'
 import { seoField } from '../fields/seo'
 import { slugField } from '../fields/slug'
 import { populatePublishedAt, setAuthor } from '../hooks/common'
+import { autoTranslate, autoTranslatedField, plainRow } from '../lib/translate'
 
 export const Articles: CollectionConfig = {
   slug: 'articles',
@@ -46,6 +47,27 @@ export const Articles: CollectionConfig = {
         return data
       },
     ],
+    afterChange: [
+      autoTranslate(
+        (doc, job) => {
+          const d: any = { seo: { ...(doc.seo || {}) } }
+          job.add(doc.title, (v) => (d.title = v))
+          job.add(doc.excerpt, (v) => (d.excerpt = v))
+          job.add(doc.location, (v) => (d.location = v))
+          job.add(doc.seo?.metaTitle, (v) => (d.seo.metaTitle = v))
+          job.add(doc.seo?.metaDescription, (v) => (d.seo.metaDescription = v))
+          if (doc.seo?.ogImage) d.seo.ogImage = doc.seo.ogImage?.id ?? doc.seo.ogImage
+          d.content = job.addRich(doc.content)
+          d.highlights = (doc.highlights || []).map((h: any) => {
+            const row = plainRow(h)
+            job.add(h.point, (v) => (row.point = v))
+            return row
+          })
+          return d
+        },
+        { drafts: true },
+      ),
+    ],
   },
   endpoints: [
     {
@@ -75,6 +97,7 @@ export const Articles: CollectionConfig = {
       name: 'title',
       type: 'text',
       required: true,
+      localized: true,
       label: 'Headline',
       admin: { description: 'Saaf aur sach headline — clickbait/jhoothi headline se Google aur AdSense dono rokte hain.' },
     },
@@ -88,6 +111,7 @@ export const Articles: CollectionConfig = {
               name: 'excerpt',
               type: 'textarea',
               required: true,
+              localized: true,
               maxLength: 300,
               label: 'Summary (1–2 lines)',
             },
@@ -108,6 +132,7 @@ export const Articles: CollectionConfig = {
               name: 'content',
               type: 'richText',
               required: true,
+              localized: true,
               editor: lexicalEditor({
                 features: ({ defaultFeatures }) => [...defaultFeatures, BlocksFeature({ blocks: [EmbedBlock] })],
               }),
@@ -117,7 +142,7 @@ export const Articles: CollectionConfig = {
               type: 'array',
               label: 'Key points (bullet summary)',
               maxRows: 5,
-              fields: [{ name: 'point', type: 'text', required: true }],
+              fields: [{ name: 'point', type: 'text', required: true, localized: true }],
             },
           ],
         },
@@ -129,6 +154,7 @@ export const Articles: CollectionConfig = {
             {
               name: 'location',
               type: 'text',
+              localized: true,
               label: 'Dateline',
               admin: { description: 'Jaise "नई दिल्ली"' },
             },
@@ -198,5 +224,6 @@ export const Articles: CollectionConfig = {
       admin: { position: 'sidebar', readOnly: true },
     },
     { name: 'readingTime', type: 'number', admin: { position: 'sidebar', readOnly: true } },
+    autoTranslatedField,
   ],
 }

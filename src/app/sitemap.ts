@@ -3,6 +3,12 @@ import { getPayload } from '@/lib/payload'
 import { getAllCategories } from '@/lib/queries'
 import { absUrl, articlePath } from '@/lib/utils'
 
+/** Hindi URL + its English twin (hreflang) for every entry. */
+const both = (path: string) => ({
+  url: absUrl(path),
+  alternates: { languages: { 'hi-IN': absUrl(path), 'en-IN': absUrl(path === '/' ? '/en' : `/en${path}`) } },
+})
+
 export const dynamic = 'force-dynamic'
 
 /** Main sitemap (latest 1,000 articles + all sections). Google News uses /news-sitemap.xml. */
@@ -26,16 +32,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ])
 
   return [
-    { url: absUrl('/'), changeFrequency: 'always', priority: 1 },
-    { url: absUrl('/web-stories'), changeFrequency: 'hourly', priority: 0.6 },
-    { url: absUrl('/reels'), changeFrequency: 'hourly', priority: 0.5 },
-    ...cats.map((c) => ({ url: absUrl(`/${c.slug}`), changeFrequency: 'hourly' as const, priority: 0.8 })),
+    { ...both('/'), changeFrequency: 'always', priority: 1 },
+    { ...both('/web-stories'), changeFrequency: 'hourly', priority: 0.6 },
+    { ...both('/reels'), changeFrequency: 'hourly', priority: 0.5 },
+    ...cats.map((c) => ({ ...both(`/${c.slug}`), changeFrequency: 'hourly' as const, priority: 0.8 })),
     ...articles.docs.map((a: any) => ({
-      url: absUrl(articlePath(a)),
+      ...both(articlePath(a)),
       lastModified: a.updatedAt,
     })),
-    ...lives.docs.map((l: any) => ({ url: absUrl(`/live/${l.slug}`), lastModified: l.updatedAt })),
-    ...stories.docs.map((s: any) => ({ url: absUrl(`/web-stories/${s.slug}`), lastModified: s.updatedAt })),
-    ...pages.docs.map((p: any) => ({ url: absUrl(`/${p.slug}`), lastModified: p.updatedAt, priority: 0.3 })),
+    ...lives.docs.map((l: any) => ({ ...both(`/live/${l.slug}`), lastModified: l.updatedAt })),
+    ...stories.docs.map((s: any) => ({ ...both(`/web-stories/${s.slug}`), lastModified: s.updatedAt })),
+    ...pages.docs.map((p: any) => ({ ...both(`/${p.slug}`), lastModified: p.updatedAt, priority: 0.3 })),
   ]
 }

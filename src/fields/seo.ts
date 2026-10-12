@@ -11,12 +11,14 @@ export const seoField: Field = {
     {
       name: 'metaTitle',
       type: 'text',
+      localized: true,
       maxLength: 70,
       admin: { description: 'Google result ka title (60 characters tak best).' },
     },
     {
       name: 'metaDescription',
       type: 'textarea',
+      localized: true,
       maxLength: 170,
       admin: { description: 'Google result ka description (150–160 characters).' },
     },

@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import type { Where } from 'payload'
 import { getPayload } from './payload'
+import { getLang } from './i18n'
 
 const PUBLISHED: Where = { _status: { equals: 'published' } }
 const and = (...w: (Where | undefined)[]): Where => ({ and: w.filter(Boolean) as Where[] })
@@ -20,12 +21,13 @@ export const CARD_SELECT = {
 
 export const getSettings = cache(async () => {
   const payload = await getPayload()
-  return (await payload.findGlobal({ slug: 'site-settings', depth: 1 })) as any
+  return (await payload.findGlobal({ slug: 'site-settings', depth: 1, locale: await getLang() })) as any
 })
 
 export const getAllCategories = cache(async () => {
   const payload = await getPayload()
-  const res = await payload.find({ collection: 'categories', limit: 200, sort: 'order', depth: 0 })
+  const res = await payload.find({
+    locale: await getLang(), collection: 'categories', limit: 200, sort: 'order', depth: 0 })
   return res.docs as any[]
 })
 
@@ -45,6 +47,7 @@ type ListOpts = { where?: Where; limit?: number; page?: number; sort?: string }
 export const listArticles = async ({ where, limit = 12, page = 1, sort = '-publishedAt' }: ListOpts = {}) => {
   const payload = await getPayload()
   return payload.find({
+    locale: await getLang(),
     collection: 'articles',
     where: and(PUBLISHED, where),
     limit,
@@ -90,6 +93,7 @@ export const listByCategory = async (cat: any, page = 1, limit = 15) => {
 export const getArticle = async (slug: string, draft = false) => {
   const payload = await getPayload()
   const res = await payload.find({
+    locale: await getLang(),
     collection: 'articles',
     where: draft ? { slug: { equals: slug } } : and(PUBLISHED, { slug: { equals: slug } }),
     limit: 1,
@@ -113,6 +117,7 @@ export const listStories = async (limit = 12, where?: Where) => {
   const payload = await getPayload()
   return (
     await payload.find({
+    locale: await getLang(),
       collection: 'web-stories',
       where: and(PUBLISHED, where),
       limit,
@@ -127,6 +132,7 @@ export const listReels = async (limit = 20, where?: Where) => {
   const payload = await getPayload()
   return (
     await payload.find({
+    locale: await getLang(),
       collection: 'reels',
       where: and(PUBLISHED, where),
       limit,
@@ -140,6 +146,7 @@ export const listLive = async (limit = 5) => {
   const payload = await getPayload()
   return (
     await payload.find({
+    locale: await getLang(),
       collection: 'live-blogs',
       where: and(PUBLISHED, { isLive: { equals: true } }),
       limit,
@@ -154,6 +161,7 @@ export const getFooterPages = cache(async () => {
   const payload = await getPayload()
   return (
     await payload.find({
+    locale: await getLang(),
       collection: 'pages',
       where: { showInFooter: { equals: true } },
       limit: 20,

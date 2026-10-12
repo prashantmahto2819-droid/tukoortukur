@@ -1,4 +1,5 @@
 import { getSettings } from '@/lib/queries'
+import { getLang, t } from '@/lib/i18n'
 import { AdPush } from './client/AdPush'
 
 type Pos = 'header' | 'inArticle' | 'sidebar' | 'feed' | 'footer'
@@ -11,7 +12,7 @@ const HEIGHT: Record<Pos, number> = { header: 100, inArticle: 280, sidebar: 600,
  * dashed placeholder in development.
  */
 export async function AdSlot({ pos }: { pos: Pos }) {
-  const s = await getSettings()
+  const [s, lang] = await Promise.all([getSettings(), getLang()])
   const slot = s?.adSlots?.[pos]
   const on = s?.adsEnabled && s?.adsenseClient && slot
   const style = { ['--ad-h' as any]: `${HEIGHT[pos]}px` } as any
@@ -29,7 +30,7 @@ export async function AdSlot({ pos }: { pos: Pos }) {
 
   return (
     <div className="ad" style={style}>
-      <div className="ad-label">विज्ञापन</div>
+      <div className="ad-label">{t(lang, 'ad')}</div>
       <ins
         className="adsbygoogle"
         style={{ display: 'block' }}

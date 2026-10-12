@@ -7,7 +7,8 @@ import { Sidebar } from './Sidebar'
 import { ShareBar } from './client/ShareBar'
 import { ViewTracker } from './client/ViewTracker'
 import { getAllCategories, getRelated, getSettings } from '@/lib/queries'
-import { absUrl, articlePath, catOf, formatDate, mediaOf, youtubeId } from '@/lib/utils'
+import { formatDate, getLang, lp, t } from '@/lib/i18n'
+import { absUrl, articlePath, catOf, mediaOf, youtubeId } from '@/lib/utils'
 
 /** Splits the article body after the 3rd paragraph so an in-article ad sits inside the text. */
 const splitContent = (content: any) => {
@@ -19,7 +20,7 @@ const splitContent = (content: any) => {
 }
 
 export async function ArticleView({ a, preview = false }: { a: any; preview?: boolean }) {
-  const [settings, related, cats] = await Promise.all([getSettings(), getRelated(a), getAllCategories()])
+  const [settings, related, cats, lang] = await Promise.all([getSettings(), getRelated(a), getAllCategories(), getLang()])
   const cat = catOf(a.category)
   const parentId = cat ? (typeof (cat as any).parent === 'object' ? (cat as any).parent?.id : (cat as any).parent) : null
   const parent = parentId ? cats.find((c) => c.id === parentId) : null
@@ -27,31 +28,34 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
   const author = a.author && typeof a.author === 'object' ? a.author : null
   const authorPhoto = mediaOf(author?.photo)
   const yt = youtubeId(a.videoUrl)
-  const url = absUrl(articlePath(a))
+  const url = absUrl(articlePath(a, lang))
   const [part1, part2] = splitContent(a.content)
-  const updated = a.updatedAt && a.publishedAt && new Date(a.updatedAt).getTime() - new Date(a.publishedAt).getTime() > 10 * 60 * 1000
+  const updated =
+    a.updatedAt && a.publishedAt && new Date(a.updatedAt).getTime() - new Date(a.publishedAt).getTime() > 10 * 60 * 1000
   const logo = mediaOf(settings?.logo)
+  const siteName = settings?.siteName || 'Tukoor Tukur'
 
   return (
     <div className="wrap grid-main">
       <article className="article">
-        {preview && (
-          <p style={{ background: 'var(--haldi)', padding: '8px 12px', borderRadius: 8, fontWeight: 700 }}>
-            Preview — ye draft hai, abhi publish nahi hua
-          </p>
-        )}
+        {preview && <p className="note" style={{ fontWeight: 700 }}>{t(lang, 'preview')}</p>}
         <nav className="crumbs" aria-label="breadcrumb">
-          <Link href="/">होम</Link>
+          <Link href={lp(lang, '/')}>{t(lang, 'home')}</Link>
           <span aria-hidden="true">›</span>
           {parent && (
             <>
-              <Link href={`/${parent.slug}`}>{parent.name}</Link>
+              <Link href={lp(lang, `/${parent.slug}`)}>{parent.name}</Link>
               <span aria-hidden="true">›</span>
             </>
           )}
-          {cat && <Link href={`/${cat.slug}`}>{cat.name}</Link>}
+          {cat && <Link href={lp(lang, `/${cat.slug}`)}>{cat.name}</Link>}
         </nav>
 
+        {a.location && (
+          <p style={{ margin: '0 0 10px' }}>
+            <span className="loc">📍 {a.location}</span>
+          </p>
+        )}
         <h1>{a.title}</h1>
         {a.excerpt && <p className="dek">{a.excerpt}</p>}
 
@@ -59,17 +63,26 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
           {authorPhoto && <img src={authorPhoto.url} alt="" />}
           <div>
             {author ? (
-              <Link href={`/author/${author.slug}`} className="who">
+              <Link href={lp(lang, `/author/${author.slug}`)} className="who">
                 {author.name}
               </Link>
             ) : (
-              <span className="who">{settings?.siteName || 'Tukoor Tukur'} डेस्क</span>
+              <span className="who">
+                {siteName} {t(lang, 'desk')}
+              </span>
             )}
             <div className="meta">
-              {a.location && <span>{a.location}</span>}
-              <time dateTime={a.publishedAt}>{formatDate(a.publishedAt)}</time>
-              {updated && <span>अपडेट: {formatDate(a.updatedAt)}</span>}
-              {a.readingTime && <span>{a.readingTime} मिनट में पढ़ें</span>}
+              <time dateTime={a.publishedAt}>{formatDate(a.publishedAt, lang)}</time>
+              {updated && (
+                <span>
+                  {t(lang, 'updated')}: {formatDate(a.updatedAt, lang)}
+                </span>
+              )}
+              {a.readingTime && (
+                <span>
+                  {a.readingTime} {t(lang, 'minRead')}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -95,10 +108,12 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
           {hero && !yt && (hero.alt || hero.credit) && (
             <figcaption>
               {(a.heroImage as any)?.caption || hero.alt}
-              {hero.credit && ` (फ़ोटो: ${hero.credit})`}
+              {hero.credit && ` (${t(lang, 'photo')}: ${hero.credit})`}
             </figcaption>
           )}
         </figure>
+
+        {a.autoTranslated && <p className="note">🌐 {t(lang, 'autoTranslated')}</p>}
 
         {Array.isArray(a.highlights) && a.highlights.length > 0 && (
           <div className="highlights">
@@ -120,7 +135,7 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
 
         {(a.sourceName || a.sourceUrl) && (
           <p className="source">
-            स्रोत:{' '}
+            {t(lang, 'source')}:{' '}
             {a.sourceUrl ? (
               <a href={a.sourceUrl} target="_blank" rel="noopener nofollow">
                 {a.sourceName || a.sourceUrl}
@@ -132,23 +147,27 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
         )}
 
         {Array.isArray(a.tags) && a.tags.length > 0 && (
-          <div className="tags">
+          <div className="tag-list">
             {a.tags
-              .filter((t: any) => typeof t === 'object')
-              .map((t: any) => (
-                <Link key={t.id} href={`/tag/${t.slug}`}>
-                  #{t.name}
+              .filter((x: any) => typeof x === 'object')
+              .map((x: any) => (
+                <Link key={x.id} href={lp(lang, `/tag/${x.slug}`)}>
+                  #{x.name}
                 </Link>
               ))}
           </div>
         )}
 
-        <ShareBar url={url} title={a.title} />
+        <ShareBar
+          url={url}
+          title={a.title}
+          labels={{ share: t(lang, 'share'), copyLink: t(lang, 'copyLink'), copied: t(lang, 'copied') }}
+        />
         <AdSlot pos="footer" />
 
         {related.length > 0 && (
           <section>
-            <SectionHead title="ये भी पढ़ें" color={cat?.color} />
+            <SectionHead title={t(lang, 'alsoRead')} color={cat?.color} />
             <div className="cards">
               {related.map((r: any) => (
                 <Card key={r.id} a={r} showCat={false} />
@@ -165,20 +184,20 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
               '@context': 'https://schema.org',
               '@type': 'NewsArticle',
               mainEntityOfPage: { '@type': 'WebPage', '@id': url },
-              headline: a.title.slice(0, 110),
+              headline: String(a.title).slice(0, 110),
               description: a.seo?.metaDescription || a.excerpt,
               image: hero ? [absUrl(hero.url)] : undefined,
               datePublished: a.publishedAt,
               dateModified: a.updatedAt || a.publishedAt,
-              inLanguage: 'hi-IN',
-              articleSection: cat?.nameEn || cat?.name,
-              keywords: Array.isArray(a.tags) ? a.tags.map((t: any) => t?.name).filter(Boolean).join(', ') : undefined,
+              inLanguage: lang === 'en' ? 'en-IN' : 'hi-IN',
+              articleSection: cat?.name,
+              keywords: Array.isArray(a.tags) ? a.tags.map((x: any) => x?.name).filter(Boolean).join(', ') : undefined,
               author: author
-                ? [{ '@type': 'Person', name: author.name, url: absUrl(`/author/${author.slug}`) }]
-                : [{ '@type': 'Organization', name: settings?.siteName || 'Tukoor Tukur' }],
+                ? [{ '@type': 'Person', name: author.name, url: absUrl(lp(lang, `/author/${author.slug}`)) }]
+                : [{ '@type': 'Organization', name: siteName }],
               publisher: {
                 '@type': 'NewsMediaOrganization',
-                name: settings?.siteName || 'Tukoor Tukur',
+                name: siteName,
                 logo: { '@type': 'ImageObject', url: absUrl(logo?.url || '/logo-full.png') },
               },
               ...(yt
@@ -198,8 +217,8 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
               '@context': 'https://schema.org',
               '@type': 'BreadcrumbList',
               itemListElement: [
-                { '@type': 'ListItem', position: 1, name: 'होम', item: absUrl('/') },
-                ...(cat ? [{ '@type': 'ListItem', position: 2, name: cat.name, item: absUrl(`/${cat.slug}`) }] : []),
+                { '@type': 'ListItem', position: 1, name: t(lang, 'home'), item: absUrl(lp(lang, '/')) },
+                ...(cat ? [{ '@type': 'ListItem', position: 2, name: cat.name, item: absUrl(lp(lang, `/${cat.slug}`)) }] : []),
                 { '@type': 'ListItem', position: cat ? 3 : 2, name: a.title, item: url },
               ],
             },

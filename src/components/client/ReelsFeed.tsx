@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import { PlayIcon } from '../Icons'
 
 export type ReelItem = {
   id: number | string
@@ -13,7 +14,19 @@ export type ReelItem = {
 }
 
 /** Instagram-style vertical swipe. Only the reel on screen loads its player (saves data + speed). */
-export function ReelsFeed({ reels, startSlug }: { reels: ReelItem[]; startSlug?: string }) {
+type Labels = { empty: string; play: string; readFull: string }
+
+export function ReelsFeed({
+  reels,
+  startSlug,
+  basePath = '/reels',
+  labels,
+}: {
+  reels: ReelItem[]
+  startSlug?: string
+  basePath?: string
+  labels: Labels
+}) {
   const feed = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
   const [playing, setPlaying] = useState<number | null>(null)
@@ -31,7 +44,7 @@ export function ReelsFeed({ reels, startSlug }: { reels: ReelItem[]; startSlug?:
             setActive(i)
             const r = reels[i]
             if (r) {
-              history.replaceState(null, '', `/reels/${r.slug}`)
+              history.replaceState(null, '', `${basePath}/${r.slug}`)
               try {
                 const k = `v:reels:${r.id}`
                 if (!sessionStorage.getItem(k)) {
@@ -47,14 +60,14 @@ export function ReelsFeed({ reels, startSlug }: { reels: ReelItem[]; startSlug?:
     )
     Array.from(el.children).forEach((c) => io.observe(c))
     return () => io.disconnect()
-  }, [reels, startSlug])
+  }, [reels, startSlug, basePath])
 
   // autoplay the visible reel once the user has tapped play on any reel
   useEffect(() => {
     if (playing !== null && playing !== active) setPlaying(active)
   }, [active, playing])
 
-  if (!reels.length) return <p className="empty wrap">अभी कोई रील नहीं है।</p>
+  if (!reels.length) return <p className="empty wrap">{labels.empty}</p>
 
   return (
     <div className="reels-feed" ref={feed}>
@@ -83,17 +96,21 @@ export function ReelsFeed({ reels, startSlug }: { reels: ReelItem[]; startSlug?:
                   <video src={r.src} poster={r.poster} autoPlay loop playsInline controls />
                 )
               ) : (
-                <button type="button" className="reel-poster" onClick={() => setPlaying(i)} aria-label={`चलाएँ: ${r.title}`}>
+                <button type="button" className="reel-poster" onClick={() => setPlaying(i)} aria-label={`${labels.play}: ${r.title}`}>
                   {r.poster && near && <img src={r.poster} alt="" />}
                   <span className="play" aria-hidden="true">
-                    ▶
+                    <PlayIcon />
                   </span>
                 </button>
               )}
               <div className="reel-info">
                 <h2>{r.title}</h2>
                 {r.caption && <p>{r.caption}</p>}
-                {r.articleHref && <a href={r.articleHref}>पूरी ख़बर पढ़ें</a>}
+                {r.articleHref && (
+                  <a className="btn btn-sm" href={r.articleHref}>
+                    {labels.readFull}
+                  </a>
+                )}
               </div>
             </div>
           </article>

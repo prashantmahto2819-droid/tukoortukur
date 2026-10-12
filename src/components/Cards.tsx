@@ -1,5 +1,7 @@
 import Link from 'next/link'
-import { articlePath, catOf, mediaOf, timeAgo, youtubeId } from '@/lib/utils'
+import { getLang, lp, t, timeAgo, type Lang } from '@/lib/i18n'
+import { articlePath, catOf, mediaOf, youtubeId } from '@/lib/utils'
+import { ArrowIcon, PlayIcon } from './Icons'
 
 const Img = ({ m, eager = false }: { m: any; eager?: boolean }) => {
   const img = mediaOf(m)
@@ -17,88 +19,114 @@ const Img = ({ m, eager = false }: { m: any; eager?: boolean }) => {
   )
 }
 
-const Thumb = ({ a, eager }: { a: any; eager?: boolean }) => (
+const Thumb = ({ a, eager, lang }: { a: any; eager?: boolean; lang: Lang }) => (
   <div className="thumb">
     <Img m={a.heroImage} eager={eager} />
     {a.videoUrl && (
-      <span className="play" aria-label="वीडियो">
-        ▶
+      <span className="play" aria-label={t(lang, 'video')}>
+        <PlayIcon />
       </span>
     )}
   </div>
 )
 
-const Meta = ({ a, showCat = true }: { a: any; showCat?: boolean }) => {
+const catStyle = (c: any) => (c?.color ? ({ ['--sec' as any]: c.color } as any) : undefined)
+
+const Meta = ({ a, showCat = true, lang }: { a: any; showCat?: boolean; lang: Lang }) => {
   const c = catOf(a.category)
   return (
     <div className="meta">
       {showCat && c && (
-        <span className="kicker" style={c.color ? ({ ['--sec' as any]: c.color } as any) : undefined}>
+        <span className="pill" style={catStyle(c)}>
           {c.name}
         </span>
       )}
-      <time dateTime={a.publishedAt}>{timeAgo(a.publishedAt)}</time>
+      <time dateTime={a.publishedAt}>{timeAgo(a.publishedAt, lang)}</time>
     </div>
   )
 }
 
-export function LeadCard({ a }: { a: any }) {
+/** Big top story: headline sits on the photo, like Tukoor Tukur social posts. */
+export async function LeadCard({ a }: { a: any }) {
+  const lang = await getLang()
+  const c = catOf(a.category)
   return (
-    <Link href={articlePath(a)} className="lead">
-      <Thumb a={a} eager />
-      <Meta a={a} />
-      <h2>{a.title}</h2>
-      {a.excerpt && <p>{a.excerpt}</p>}
+    <Link href={articlePath(a, lang)} className="lead">
+      <Thumb a={a} eager lang={lang} />
+      <div className="lead-body">
+        <div className="tags">
+          {a.location && <span className="loc">📍 {a.location}</span>}
+          {c && (
+            <span className="pill" style={catStyle(c)}>
+              {c.name}
+            </span>
+          )}
+        </div>
+        <h2>{a.title}</h2>
+        {a.excerpt && <p>{a.excerpt}</p>}
+        <div className="meta">
+          <time dateTime={a.publishedAt}>{timeAgo(a.publishedAt, lang)}</time>
+        </div>
+      </div>
     </Link>
   )
 }
 
-export function Card({ a, showCat = true }: { a: any; showCat?: boolean }) {
+export async function Card({ a, showCat = true }: { a: any; showCat?: boolean }) {
+  const lang = await getLang()
   return (
-    <Link href={articlePath(a)} className="card">
-      <Thumb a={a} />
+    <Link href={articlePath(a, lang)} className="card">
+      <Thumb a={a} lang={lang} />
       <h3>{a.title}</h3>
-      <Meta a={a} showCat={showCat} />
+      <Meta a={a} showCat={showCat} lang={lang} />
     </Link>
   )
 }
 
-export function RowCard({ a, showCat = true }: { a: any; showCat?: boolean }) {
+export async function RowCard({ a, showCat = true }: { a: any; showCat?: boolean }) {
+  const lang = await getLang()
   return (
-    <Link href={articlePath(a)} className="row-card">
+    <Link href={articlePath(a, lang)} className="row-card">
       <div>
         <h3>{a.title}</h3>
-        <Meta a={a} showCat={showCat} />
+        <Meta a={a} showCat={showCat} lang={lang} />
       </div>
-      <Thumb a={a} />
+      <Thumb a={a} lang={lang} />
     </Link>
   )
 }
 
-export function SectionHead({ title, href, color, icon }: { title: string; href?: string; color?: string; icon?: string }) {
+export async function SectionHead({ title, href, color, icon }: { title: string; href?: string; color?: string; icon?: string }) {
+  const lang = await getLang()
   return (
     <div className="sec-head" style={color ? ({ ['--sec' as any]: color } as any) : undefined}>
       <h2>
-        {icon && <span aria-hidden="true">{icon}</span>}
+        {icon && (
+          <span className="ico" aria-hidden="true">
+            {icon}
+          </span>
+        )}
         {title}
       </h2>
       {href && (
-        <Link href={href} className="more">
-          और देखें
+        <Link href={lp(lang, href)} className="btn btn-ghost btn-sm">
+          {t(lang, 'seeMore')}
+          <ArrowIcon />
         </Link>
       )}
     </div>
   )
 }
 
-export function StoryCircles({ stories }: { stories: any[] }) {
+export async function StoryCircles({ stories }: { stories: any[] }) {
   if (!stories.length) return null
+  const lang = await getLang()
   return (
-    <div className="stories" aria-label="वेब स्टोरीज़">
+    <div className="stories" aria-label={t(lang, 'webStoriesTitle')}>
       {stories.map((s) => {
         const img = mediaOf(s.cover)
         return (
-          <a key={s.id} href={`/web-stories/${s.slug}`} className="story">
+          <a key={s.id} href={lp(lang, `/web-stories/${s.slug}`)} className="story">
             <div className="ring">{img && <img src={img.url} alt="" loading="lazy" />}</div>
             <span className="t">{s.title}</span>
           </a>
@@ -108,13 +136,14 @@ export function StoryCircles({ stories }: { stories: any[] }) {
   )
 }
 
-export function StoryGrid({ stories }: { stories: any[] }) {
+export async function StoryGrid({ stories }: { stories: any[] }) {
+  const lang = await getLang()
   return (
     <div className="story-grid">
       {stories.map((s) => {
         const img = mediaOf(s.cover)
         return (
-          <a key={s.id} href={`/web-stories/${s.slug}`} className="story-card">
+          <a key={s.id} href={lp(lang, `/web-stories/${s.slug}`)} className="story-card">
             {img && <img src={img.url} alt={img.alt} loading="lazy" />}
             <span className="cap">{s.title}</span>
           </a>
@@ -124,7 +153,8 @@ export function StoryGrid({ stories }: { stories: any[] }) {
   )
 }
 
-export function ReelStrip({ reels }: { reels: any[] }) {
+export async function ReelStrip({ reels }: { reels: any[] }) {
+  const lang = await getLang()
   return (
     <div className="reel-strip">
       {reels.map((r) => {
@@ -132,10 +162,10 @@ export function ReelStrip({ reels }: { reels: any[] }) {
         const yt = r.source === 'youtube' ? youtubeId(r.youtubeUrl) : null
         const src = img?.url || (yt ? `https://i.ytimg.com/vi/${yt}/oardefault.jpg` : null)
         return (
-          <Link key={r.id} href={`/reels/${r.slug}`} className="reel-tile">
+          <Link key={r.id} href={lp(lang, `/reels/${r.slug}`)} className="reel-tile">
             {src && <img src={src} alt="" loading="lazy" />}
-            <span className="play" aria-hidden="true" style={{ top: 10, bottom: 'auto' }}>
-              ▶
+            <span className="play" aria-hidden="true">
+              <PlayIcon />
             </span>
             <span className="cap">{r.title}</span>
           </Link>

@@ -3,6 +3,7 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { editorOrOwnContent, isLoggedIn, publishedOrStaff } from '../access'
 import { slugField } from '../fields/slug'
 import { populatePublishedAt, setAuthor } from '../hooks/common'
+import { autoTranslate, autoTranslatedField, plainRow } from '../lib/translate'
 
 /** Live updates page for matches, elections, big breaking events. */
 export const LiveBlogs: CollectionConfig = {
@@ -17,10 +18,29 @@ export const LiveBlogs: CollectionConfig = {
   access: { read: publishedOrStaff, create: isLoggedIn, update: editorOrOwnContent, delete: editorOrOwnContent },
   defaultSort: '-updatedAt',
   versions: { drafts: true, maxPerDoc: 5 },
-  hooks: { beforeChange: [setAuthor, populatePublishedAt] },
+  hooks: {
+    beforeChange: [setAuthor, populatePublishedAt],
+    afterChange: [
+      autoTranslate(
+        (doc, job) => {
+          const d: any = {}
+          job.add(doc.title, (v) => (d.title = v))
+          job.add(doc.summary, (v) => (d.summary = v))
+          d.updates = (doc.updates || []).map((u: any) => {
+            const row = plainRow(u, ['image'])
+            job.add(u.headline, (v) => (row.headline = v))
+            row.body = job.addRich(u.body)
+            return row
+          })
+          return d
+        },
+        { drafts: true },
+      ),
+    ],
+  },
   fields: [
-    { name: 'title', type: 'text', required: true },
-    { name: 'summary', type: 'textarea', required: true },
+    { name: 'title', type: 'text', required: true, localized: true },
+    { name: 'summary', type: 'textarea', required: true, localized: true },
     { name: 'heroImage', type: 'upload', relationTo: 'media' },
     {
       name: 'updates',
@@ -38,13 +58,14 @@ export const LiveBlogs: CollectionConfig = {
               defaultValue: () => new Date().toISOString(),
               admin: { width: '40%', date: { pickerAppearance: 'dayAndTime' } },
             },
-            { name: 'headline', type: 'text', admin: { width: '60%' } },
+            { name: 'headline', type: 'text', localized: true, admin: { width: '60%' } },
           ],
         },
         {
           name: 'body',
           type: 'richText',
           required: true,
+          localized: true,
           editor: lexicalEditor({}),
         },
         { name: 'image', type: 'upload', relationTo: 'media' },
@@ -66,5 +87,6 @@ export const LiveBlogs: CollectionConfig = {
       type: 'date',
       admin: { position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } },
     },
+    autoTranslatedField,
   ],
 }

@@ -6,6 +6,8 @@ import { RowCard, SectionHead } from '@/components/Cards'
 import { Sidebar } from '@/components/Sidebar'
 import { getPayload } from '@/lib/payload'
 import { listArticles } from '@/lib/queries'
+import { ArrowIcon } from '@/components/Icons'
+import { alternatesFor, getLang, t } from '@/lib/i18n'
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ page?: string }> }
 
@@ -16,17 +18,17 @@ const getTag = cache(async (slug: string) => {
 })
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const t = await getTag((await params).slug)
-  if (!t) return {}
+  const [tag, lang] = await Promise.all([getTag((await params).slug), getLang()])
+  if (!tag) return {}
   return {
-    title: `${t.name} — ताज़ा ख़बरें`,
-    description: `${t.name} से जुड़ी सभी ताज़ा ख़बरें और अपडेट।`,
-    alternates: { canonical: `/tag/${t.slug}` },
+    title: `${tag.name} — ${t(lang, 'latest')}`,
+    description: lang === 'en' ? `All the latest news and updates on ${tag.name}.` : `${tag.name} से जुड़ी सभी ताज़ा ख़बरें और अपडेट।`,
+    alternates: alternatesFor(lang, `/tag/${tag.slug}`),
   }
 }
 
 export default async function TagPage({ params, searchParams }: Props) {
-  const tag = await getTag((await params).slug)
+  const [tag, lang] = await Promise.all([getTag((await params).slug), getLang()])
   if (!tag) notFound()
   const page = Math.max(1, Number((await searchParams).page) || 1)
   const list = await listArticles({ where: { tags: { contains: tag.id } }, page, limit: 15 })
@@ -38,10 +40,22 @@ export default async function TagPage({ params, searchParams }: Props) {
         {list.docs.map((a) => (
           <RowCard key={a.id} a={a} />
         ))}
-        {!list.docs.length && <p className="empty">इस टैग में अभी कोई ख़बर नहीं।</p>}
+        {!list.docs.length && <p className="empty">{t(lang, 'emptyTag')}</p>}
         <nav className="pager">
-          {list.hasPrevPage ? <Link href={`?page=${page - 1}`}>पिछला पेज</Link> : <span />}
-          {list.hasNextPage && <Link href={`?page=${page + 1}`}>अगला पेज</Link>}
+          {list.hasPrevPage ? (
+            <Link className="btn btn-ghost" href={`?page=${page - 1}`}>
+              <ArrowIcon dir="left" />
+              {t(lang, 'prev')}
+            </Link>
+          ) : (
+            <span />
+          )}
+          {list.hasNextPage && (
+            <Link className="btn" href={`?page=${page + 1}`}>
+              {t(lang, 'next')}
+              <ArrowIcon />
+            </Link>
+          )}
         </nav>
       </div>
       <Sidebar />

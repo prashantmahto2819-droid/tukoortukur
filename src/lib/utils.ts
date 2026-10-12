@@ -13,34 +13,9 @@ export const mediaOf = (m: any): { url: string; alt: string; width?: number; hei
 export const catOf = (c: any): { name: string; nameEn?: string; slug: string; color?: string; icon?: string } | null =>
   c && typeof c === 'object' && c.slug ? c : null
 
-export const articlePath = (a: any) => `/${catOf(a.category)?.slug || 'news'}/${a.slug}`
-
-const IST = 'Asia/Kolkata'
-
-export const formatDate = (iso?: string | null) => {
-  if (!iso) return ''
-  return new Intl.DateTimeFormat('hi-IN', {
-    timeZone: IST,
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(new Date(iso))
-}
-
-export const formatTime = (iso?: string | null) =>
-  iso ? new Intl.DateTimeFormat('hi-IN', { timeZone: IST, hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : ''
-
-export const timeAgo = (iso?: string | null) => {
-  if (!iso) return ''
-  const diff = (Date.now() - new Date(iso).getTime()) / 1000
-  if (diff < 60) return 'अभी'
-  if (diff < 3600) return `${Math.floor(diff / 60)} मिनट पहले`
-  if (diff < 86400) return `${Math.floor(diff / 3600)} घंटे पहले`
-  if (diff < 86400 * 7) return `${Math.floor(diff / 86400)} दिन पहले`
-  return formatDate(iso).split(',')[0]
-}
+/** Article URL. Pass "en" for the English edition (/en/...). */
+export const articlePath = (a: any, lang: 'hi' | 'en' = 'hi') =>
+  `${lang === 'en' ? '/en' : ''}/${catOf(a.category)?.slug || 'news'}/${a.slug}`
 
 export const youtubeId = (url?: string | null) => {
   if (!url) return null

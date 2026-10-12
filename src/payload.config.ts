@@ -62,6 +62,15 @@ export default buildConfig({
   },
   collections: [Articles, Reels, WebStories, LiveBlogs, Categories, Tags, Media, Pages, Users],
   globals: [SiteSettings],
+  // Every news item exists in Hindi (default) and English. Missing English text falls back to Hindi.
+  localization: {
+    locales: [
+      { code: 'hi', label: 'हिन्दी' },
+      { code: 'en', label: 'English' },
+    ],
+    defaultLocale: 'hi',
+    fallback: true,
+  },
   jobs: {
     // Scheduled publishing: an external cron (e.g. cron-job.org, every 5 min) calls
     // GET /api/payload-jobs/run with header "Authorization: Bearer <CRON_SECRET>"

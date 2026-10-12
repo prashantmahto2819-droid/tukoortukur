@@ -3,6 +3,7 @@ import { sql } from '@payloadcms/db-d1-sqlite'
 import { editorOrOwnContent, isLoggedIn, publishedOrStaff } from '../access'
 import { slugField } from '../fields/slug'
 import { populatePublishedAt, setAuthor } from '../hooks/common'
+import { autoTranslate, autoTranslatedField } from '../lib/translate'
 
 /**
  * Short vertical videos. Three sources, cheapest first:
@@ -21,7 +22,20 @@ export const Reels: CollectionConfig = {
   access: { read: publishedOrStaff, create: isLoggedIn, update: editorOrOwnContent, delete: editorOrOwnContent },
   defaultSort: '-publishedAt',
   versions: { drafts: { schedulePublish: true }, maxPerDoc: 5 },
-  hooks: { beforeChange: [setAuthor, populatePublishedAt] },
+  hooks: {
+    beforeChange: [setAuthor, populatePublishedAt],
+    afterChange: [
+      autoTranslate(
+        (doc, job) => {
+          const d: any = {}
+          job.add(doc.title, (v) => (d.title = v))
+          job.add(doc.caption, (v) => (d.caption = v))
+          return d
+        },
+        { drafts: true },
+      ),
+    ],
+  },
   endpoints: [
     {
       path: '/:id/view',
@@ -44,8 +58,8 @@ export const Reels: CollectionConfig = {
     },
   ],
   fields: [
-    { name: 'title', type: 'text', required: true },
-    { name: 'caption', type: 'textarea', maxLength: 400 },
+    { name: 'title', type: 'text', required: true, localized: true },
+    { name: 'caption', type: 'textarea', maxLength: 500, localized: true },
     {
       name: 'source',
       type: 'radio',
@@ -102,5 +116,6 @@ export const Reels: CollectionConfig = {
       access: { create: () => false, update: () => false },
       admin: { position: 'sidebar', readOnly: true },
     },
+    autoTranslatedField,
   ],
 }

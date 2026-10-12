@@ -4,6 +4,7 @@ import { cache } from 'react'
 import { ArticleView } from '@/components/ArticleView'
 import { getArticle } from '@/lib/queries'
 import { absUrl, articlePath, catOf, mediaOf } from '@/lib/utils'
+import { alternatesFor, getLang } from '@/lib/i18n'
 
 type Props = { params: Promise<{ slug: string; article: string }> }
 
@@ -11,7 +12,7 @@ const load = cache((slug: string) => getArticle(slug))
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { article } = await params
-  const a = await load(article)
+  const [a, lang] = await Promise.all([load(article), getLang()])
   if (!a) return {}
   const title = a.seo?.metaTitle || a.title
   const description = a.seo?.metaDescription || a.excerpt
@@ -20,18 +21,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: articlePath(a) },
+    alternates: alternatesFor(lang, articlePath(a)),
     keywords: a.seo?.focusKeyword ? [a.seo.focusKeyword] : undefined,
     robots: a.seo?.noIndex ? { index: false, follow: true } : undefined,
     openGraph: {
       type: 'article',
       title,
       description,
-      url: absUrl(articlePath(a)),
+      url: absUrl(articlePath(a, lang)),
+      locale: lang === 'en' ? 'en_IN' : 'hi_IN',
       images: img ? [{ url: absUrl(img.url), width: img.width, height: img.height, alt: img.alt }] : undefined,
       publishedTime: a.publishedAt,
       modifiedTime: a.updatedAt,
-      section: catOf(a.category)?.nameEn,
+      section: catOf(a.category)?.name,
       authors: author ? [author.name] : undefined,
     },
     twitter: { card: 'summary_large_image', title, description },
@@ -40,10 +42,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ArticlePage({ params }: Props) {
   const { slug, article } = await params
-  const a = await load(article)
+  const [a, lang] = await Promise.all([load(article), getLang()])
   if (!a) notFound()
   // Category changed or wrong URL → send to the one canonical URL (good for SEO)
   const correct = catOf(a.category)?.slug
-  if (correct && correct !== slug) permanentRedirect(articlePath(a))
+  if (correct && correct !== slug) permanentRedirect(articlePath(a, lang))
   return <ArticleView a={a} />
 }
