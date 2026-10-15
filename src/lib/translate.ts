@@ -130,7 +130,7 @@ export class Job {
   /** Clones a Lexical value and queues each of its text nodes. Returns the clone. */
   addRich(value: any): any {
     if (!value || typeof value !== 'object') return value
-    const clone = JSON.parse(JSON.stringify(value))
+    const clone = depopulate(JSON.parse(JSON.stringify(value)))
     const nodes: any[] = []
     collectText(clone, nodes)
     nodes.forEach((n) => this.add(n.text, (v) => (n.text = v)))
@@ -145,6 +145,29 @@ export class Job {
 }
 
 const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
+
+/** A populated document (not an array row): has an id plus timestamps. */
+const isDoc = (v: any) => v && typeof v === 'object' && !Array.isArray(v) && v.id != null && ('updatedAt' in v || 'createdAt' in v)
+
+/**
+ * Rich text read after a save has its links populated (slider/upload/relationship blocks hold
+ * whole documents). Saving it back needs plain ids, otherwise validation fails.
+ */
+function depopulate(node: any): any {
+  if (Array.isArray(node)) return node.map(depopulate)
+  if (!node || typeof node !== 'object') return node
+  if ((node.type === 'upload' || node.type === 'relationship') && isDoc(node.value)) node.value = node.value.id
+  if (node.type === 'block' && node.fields && typeof node.fields === 'object') {
+    for (const k of Object.keys(node.fields)) {
+      const v = node.fields[k]
+      if (isDoc(v)) node.fields[k] = v.id
+      else if (Array.isArray(v) && v.length && v.every(isDoc)) node.fields[k] = v.map((d: any) => d.id)
+    }
+  }
+  if (Array.isArray(node.children)) node.children = node.children.map(depopulate)
+  if (node.root) node.root = depopulate(node.root)
+  return node
+}
 /** Array rows must be sent back with their shared (non-text) fields as plain ids. */
 export const plainRow = (row: any, uploadKeys: string[] = []) => {
   const r = { ...row }

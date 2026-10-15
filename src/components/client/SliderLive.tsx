@@ -33,7 +33,7 @@ export function SliderLive({ initial }: { initial: SliderData | null }) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ data: msg.data, locale: msg.locale }),
           })
-          const json = await res.json()
+          const json: any = await res.json()
           if (mine === seq.current && json?.slider) {
             setData(json.slider)
             setVersion((v) => v + 1)
