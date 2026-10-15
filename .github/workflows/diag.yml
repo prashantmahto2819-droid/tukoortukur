@@ -36,10 +36,11 @@ jobs:
       - name: Save logs
         if: always()
         run: |
+          pkill -f "next dev" || true; pkill -f next-server || true; sleep 3
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p /tmp/l/shots /tmp/l/gen; cp *.log /tmp/l/ 2>/dev/null || true; cp shots/*.png /tmp/l/shots/ 2>/dev/null || true
           cp src/migrations/*.ts /tmp/l/gen/ 2>/dev/null || true; cp "src/app/(payload)/admin/importMap.js" /tmp/l/gen/ 2>/dev/null || true
-          git checkout -q --orphan ci-logs; git rm -rfq . >/dev/null 2>&1 || true; git clean -fdxq
+          git checkout -q --orphan ci-logs; git rm -rfq . >/dev/null 2>&1 || true; git clean -fdxq || rm -rf .next node_modules || true
           cp -r /tmp/l/* . ; echo "${GITHUB_SHA}" > meta.txt
           git add -A ; git commit -qm "diag ${GITHUB_SHA}"; git push -f origin ci-logs
