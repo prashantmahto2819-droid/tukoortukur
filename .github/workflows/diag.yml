@@ -1,0 +1,45 @@
+name: Diagnose v2
+on:
+  push:
+    branches: ['diag/**']
+permissions:
+  contents: write
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PAYLOAD_SECRET: diag-secret-123
+      NODE_OPTIONS: --max-old-space-size=6000
+      CLOUDFLARE_ENV: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: pnpm install --frozen-lockfile > ci.log 2>&1
+      - run: mkdir -p /tmp/pw && cp scripts/browse3.mjs /tmp/pw/ && cd /tmp/pw && npm init -y > /dev/null && npm i playwright@1.56.1 > /dev/null 2>&1 && npx playwright install --with-deps chromium > /dev/null 2>&1
+      - name: Migration + import map
+        run: |
+          timeout 300 pnpm payload migrate < /dev/null >> ci.log 2>&1 && echo MIGRATE_OK >> ci.log || echo "MIGRATE_FAILED" >> ci.log
+          npx wrangler d1 execute D1 --local --env ci --command "SELECT name FROM payload_migrations" >> ci.log 2>&1 || true
+      - name: Typecheck (report only)
+        run: npx tsc --noEmit -p . > tsc.log 2>&1 || true
+      - name: Dev server + browser
+        run: |
+          (npx next dev --webpack -p 3000 > dev.log 2>&1 &)
+          for i in $(seq 1 90); do curl -s -o /dev/null http://localhost:3000/admin/login && break; sleep 2; done
+          curl -s -X POST http://localhost:3000/api/users/first-register -H 'Content-Type: application/json' -d '{"email":"a@b.co","password":"Passw0rd!x","name":"Admin"}' > reg.log
+          mkdir -p shots
+          node /tmp/pw/browse3.mjs http://localhost:3000 shots > browse.log 2>&1 || true
+      - name: Save logs
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/l/shots /tmp/l/gen; cp *.log /tmp/l/ 2>/dev/null || true; cp shots/*.png /tmp/l/shots/ 2>/dev/null || true
+          cp src/migrations/*.ts /tmp/l/gen/ 2>/dev/null || true; cp "src/app/(payload)/admin/importMap.js" /tmp/l/gen/ 2>/dev/null || true
+          git checkout -q --orphan ci-logs; git rm -rfq . >/dev/null 2>&1 || true; git clean -fdxq
+          cp -r /tmp/l/* . ; echo "${GITHUB_SHA}" > meta.txt
+          git add -A ; git commit -qm "diag ${GITHUB_SHA}"; git push -f origin ci-logs
