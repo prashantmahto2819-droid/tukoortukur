@@ -184,6 +184,7 @@ export async function Dashboard(props: ServerProps) {
     { href: '/admin/collections/ads/create', label: '📣 Naya Ad', show: isMgr },
     { href: '/admin/collections/users/create', label: '👤 Naya staff', show: isAdmin },
     { href: '/admin/collections/columns/create', label: '🗂️ Naya stambh', show: isMgr },
+    { href: '/admin/collections/sliders/create', label: '🎞️ Slider Studio', show: isMgr },
     { href: '/', label: '🌐 Website dekhein', show: true },
   ]
 

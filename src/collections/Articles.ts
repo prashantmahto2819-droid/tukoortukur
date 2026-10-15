@@ -4,6 +4,7 @@ import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintex
 import { sql } from '@payloadcms/db-d1-sqlite'
 import { canPublish, editorOrOwnContent, hasRole, isLoggedIn, needsReview, publishedOrStaff } from '../access'
 import { EmbedBlock } from '../blocks/Embed'
+import { SliderBlock } from '../blocks/Slider'
 import { seoField } from '../fields/seo'
 import { slugField } from '../fields/slug'
 import { populatePublishedAt, setAuthor } from '../hooks/common'
@@ -189,7 +190,7 @@ export const Articles: CollectionConfig = {
               localized: true,
               label: 'Poori khabar',
               editor: lexicalEditor({
-                features: ({ defaultFeatures }) => [...defaultFeatures, BlocksFeature({ blocks: [EmbedBlock] })],
+                features: ({ defaultFeatures }) => [...defaultFeatures, BlocksFeature({ blocks: [EmbedBlock, SliderBlock] })],
               }),
             },
             {

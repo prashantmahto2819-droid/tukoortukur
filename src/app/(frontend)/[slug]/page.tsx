@@ -8,6 +8,7 @@ import { ArrowIcon } from '@/components/Icons'
 import { JsonLd } from '@/components/JsonLd'
 import { RichText } from '@/components/RichText'
 import { Sidebar } from '@/components/Sidebar'
+import { SliderSlot } from '@/components/SliderSlot'
 import { getPayload } from '@/lib/payload'
 import { alternatesFor, getLang, lp, t } from '@/lib/i18n'
 import { getAllCategories, getCategoryBySlug, getChildCategories, listByCategory, listStories } from '@/lib/queries'
@@ -116,6 +117,7 @@ export default async function SlugPage({ params, searchParams }: Props) {
 
       <div className="wrap grid-main" style={style}>
         <div>
+          {pageNum === 1 && <SliderSlot place="category-top" categoryId={cat.id} priority />}
           {!first && <p className="empty">{t(lang, 'emptyCat')}</p>}
           {first && pageNum === 1 && <LeadCard a={first} />}
           {stories.length > 0 && (

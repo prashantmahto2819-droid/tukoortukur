@@ -1,4 +1,7 @@
 import type { CollectionConfig } from 'payload'
+import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
+import { EmbedBlock } from '../blocks/Embed'
+import { SliderBlock } from '../blocks/Slider'
 import { anyone, isEditorOrAdmin } from '../access'
 import { seoField } from '../fields/seo'
 import { slugField } from '../fields/slug'
@@ -22,7 +25,16 @@ export const Pages: CollectionConfig = {
   },
   fields: [
     { name: 'title', type: 'text', required: true, localized: true },
-    { name: 'content', type: 'richText', required: true, localized: true },
+    {
+      name: 'content',
+      type: 'richText',
+      required: true,
+      localized: true,
+      // "/" → Slider (Slider Studio) or Embed blocks anywhere in the page
+      editor: lexicalEditor({
+        features: ({ defaultFeatures }) => [...defaultFeatures, BlocksFeature({ blocks: [EmbedBlock, SliderBlock] })],
+      }),
+    },
     slugField('title', { reserved: true }),
     { name: 'showInFooter', type: 'checkbox', defaultValue: true, admin: { position: 'sidebar' } },
     seoField,

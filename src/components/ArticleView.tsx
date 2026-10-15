@@ -6,6 +6,7 @@ import { RichText } from './RichText'
 import { Sidebar } from './Sidebar'
 import { ShareBar } from './client/ShareBar'
 import { ViewTracker } from './client/ViewTracker'
+import { SliderSlot } from './SliderSlot'
 import { getAllCategories, getRelated, getSettings } from '@/lib/queries'
 import { formatDate, getLang, lp, t } from '@/lib/i18n'
 import { absUrl, articlePath, catOf, imgSrc, imgSrcSet, mediaOf, youtubeId } from '@/lib/utils'
@@ -214,6 +215,7 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
           labels={{ share: t(lang, 'share'), copyLink: t(lang, 'copyLink'), copied: t(lang, 'copied') }}
         />
         <AdSlot pos="inArticle2" categoryId={(cat as any)?.id} />
+        <SliderSlot place="article-bottom" categoryId={(cat as any)?.id} />
 
         {related.length > 0 && (
           <section>

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ColumnCard, RowCard, SectionHead } from '@/components/Cards'
 import { Sidebar } from '@/components/Sidebar'
+import { SliderSlot } from '@/components/SliderSlot'
 import { ArrowIcon } from '@/components/Icons'
 import { alternatesFor, getLang, lp, t } from '@/lib/i18n'
 import { listColumns, listOpinion } from '@/lib/queries'
@@ -23,6 +24,7 @@ export default async function ColumnsPage({ searchParams }: Props) {
           <h1>🖋️ {t(lang, 'columnsTitle')}</h1>
           <p>{t(lang, 'columnsIntro')}</p>
         </header>
+        {page === 1 && <SliderSlot place="columns-top" />}
 
         {cols.length > 0 && page === 1 && (
           <section>

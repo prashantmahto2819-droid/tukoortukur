@@ -1,5 +1,6 @@
 import { RichText as LexicalRichText, type JSXConvertersFunction } from '@payloadcms/richtext-lexical/react'
 import { embedSrc } from '@/lib/utils'
+import { SliderById } from './SliderSlot'
 
 const Embed = ({ url, caption }: { url: string; caption?: string }) => {
   const e = embedSrc(url)
@@ -31,6 +32,11 @@ const converters: JSXConvertersFunction = ({ defaultConverters }) => ({
   ...defaultConverters,
   blocks: {
     embed: ({ node }: any) => <Embed url={node.fields.url} caption={node.fields.caption} />,
+    slider: ({ node }: any) => {
+      const v = node.fields?.slider
+      const id = v && typeof v === 'object' ? v.id : v
+      return id != null ? <SliderById id={id} /> : null
+    },
   },
 })
 

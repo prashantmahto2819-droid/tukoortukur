@@ -12,6 +12,7 @@ import {
   TrendingStrip,
 } from '@/components/Cards'
 import { Sidebar } from '@/components/Sidebar'
+import { SliderSlot } from '@/components/SliderSlot'
 import { getLang, lp, t } from '@/lib/i18n'
 import {
   getAllCategories,
@@ -96,6 +97,7 @@ export default async function HomePage() {
             ))}
           </div>
         )}
+        <SliderSlot place="home-top" priority />
       </div>
 
       <div className="wrap grid-main">
@@ -138,6 +140,7 @@ export default async function HomePage() {
       )}
 
       <div className="wrap" style={{ paddingBottom: 24 }}>
+        <SliderSlot place="home-middle" />
         {rows.map((row, i) => (
           <div key={row[0].cat.id}>
             <div className="cat-blocks">

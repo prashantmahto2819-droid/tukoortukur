@@ -20,6 +20,7 @@ import { Pages } from './collections/Pages'
 import { Grievances } from './collections/Grievances'
 import { Ads } from './collections/Ads'
 import { Columns } from './collections/Columns'
+import { Sliders } from './collections/Sliders'
 import { SiteSettings } from './globals/SiteSettings'
 
 const filename = fileURLToPath(import.meta.url)
@@ -73,7 +74,7 @@ export default buildConfig({
       beforeDashboard: ['/components/admin/Dashboard#Dashboard'],
     },
   },
-  collections: [Articles, Reels, WebStories, LiveBlogs, Categories, Tags, Media, Pages, Ads, Grievances, Users, Columns],
+  collections: [Articles, Reels, WebStories, LiveBlogs, Categories, Tags, Media, Pages, Ads, Grievances, Users, Columns, Sliders],
   globals: [SiteSettings],
   // Every news item exists in Hindi (default) and English. Missing English text falls back to Hindi.
   localization: {
