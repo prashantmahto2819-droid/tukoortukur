@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { getBreaking, getMenuCategories, getSettings } from '@/lib/queries'
 import { getLang, getPath, lp, t } from '@/lib/i18n'
 import { articlePath, mediaOf } from '@/lib/utils'
-import { PlayIcon, SearchIcon } from './Icons'
+import { PlayIcon, SearchIcon, UserIcon } from './Icons'
 import { Logo } from './Logo'
 
 export async function Header() {
@@ -27,6 +27,10 @@ export async function Header() {
           <Link href={lp(lang, '/search')} className="icon-btn" aria-label={t(lang, 'search')}>
             <SearchIcon />
           </Link>
+          <a href="/admin/login" className="login-btn" rel="nofollow" title={t(lang, 'staffLogin')}>
+            <UserIcon />
+            <span className="hide-sm">{t(lang, 'login')}</span>
+          </a>
         </div>
       </div>
       <nav className="cat-nav" aria-label={t(lang, 'categories')}>

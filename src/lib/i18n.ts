@@ -130,6 +130,8 @@ const dict = {
   },
   team: { hi: 'हमारी टीम', en: 'Our team' },
   more: { hi: 'और', en: 'More' },
+  login: { hi: 'लॉगिन', en: 'Login' },
+  staffLogin: { hi: 'टीम लॉगिन (Admin)', en: 'Team login (Admin)' },
 } as const
 
 export type Key = keyof typeof dict

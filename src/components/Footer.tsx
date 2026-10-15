@@ -110,6 +110,11 @@ export async function Footer() {
                 <li>
                   <a href="/feed.xml">RSS Feed</a>
                 </li>
+                <li>
+                  <a href="/admin/login" rel="nofollow">
+                    🔐 {t(lang, 'staffLogin')}
+                  </a>
+                </li>
               </ul>
             </div>
           </div>
