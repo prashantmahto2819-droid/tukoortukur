@@ -1,0 +1,42 @@
+name: Site audit
+on:
+  push:
+    branches: ['diag/audit']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PAYLOAD_SECRET: diag-secret-123
+      NODE_OPTIONS: --max-old-space-size=6000
+      CLOUDFLARE_ENV: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: mkdir -p /tmp/pw && cp scripts/audit.mjs /tmp/pw/ && cd /tmp/pw && npm init -y > /dev/null && npm i playwright@1.56.1 > /dev/null 2>&1 && npx playwright install --with-deps chromium > /dev/null 2>&1
+      - name: Live site audit
+        run: LIMIT=60 node /tmp/pw/audit.mjs https://tukoortukur.com $GITHUB_WORKSPACE/out/live || true
+      - run: pnpm install --frozen-lockfile > ci.log 2>&1
+      - name: Local test copy with sample content
+        run: |
+          timeout 300 pnpm payload migrate < /dev/null >> ci.log 2>&1 || echo MIGRATE_FAILED >> ci.log
+          timeout 1200 pnpm build >> build.log 2>&1 && echo BUILD_OK >> ci.log || echo BUILD_FAILED >> ci.log
+          (npx next dev --webpack -p 3000 > dev.log 2>&1 &)
+          for i in $(seq 1 120); do curl -s -o /dev/null http://localhost:3000/admin/login && break; sleep 2; done
+          curl -s -o /dev/null http://localhost:3000/
+          LIMIT=110 node /tmp/pw/audit.mjs http://localhost:3000 $GITHUB_WORKSPACE/out/local seed || true
+      - name: Save
+        if: always()
+        run: |
+          pkill -f "next dev" || true; pkill -f next-server || true; sleep 3
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/l; cp -r out /tmp/l/ 2>/dev/null || true; cp *.log /tmp/l/ 2>/dev/null || true
+          git checkout -q --orphan ci-logs; git rm -rfq . >/dev/null 2>&1 || true; git clean -fdxq || true
+          cp -r /tmp/l/* . ; echo "audit ${GITHUB_SHA}" > meta.txt
+          git add -A ; git commit -qm "audit ${GITHUB_SHA}"; git push -f origin ci-logs
