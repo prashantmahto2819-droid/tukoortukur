@@ -10,7 +10,11 @@ const desk = await b.newContext({ viewport: { width: 1366, height: 900 } })
 
 // ---------- optional seeding (local test copy) ----------
 if (seedFlag === 'seed') {
-  const R = desk.request
+  // log in with a token (the cookie is Secure-only, so it isn't sent over local http)
+  await desk.request.post(base + '/api/users/first-register', { data: { email: 'a@b.co', password: 'Passw0rd!x', name: 'Prashant Admin' } })
+  const lg = await (await desk.request.post(base + '/api/users/login', { data: { email: 'a@b.co', password: 'Passw0rd!x' } })).json().catch(() => ({}))
+  const sctx = await b.newContext({ extraHTTPHeaders: { Authorization: `JWT ${lg.token}` } })
+  const R = sctx.request
   const j = async (method, path, data) => {
     const r = await R.fetch(base + path, { method, data, headers: { 'Content-Type': 'application/json' }, maxRedirects: 0 })
     let t = ''; try { t = await r.text() } catch {}
@@ -18,8 +22,6 @@ if (seedFlag === 'seed') {
     if (r.status() >= 300) log('SEED_ERR', method, path, r.status(), t.slice(0, 200))
     return o
   }
-  await R.post(base + '/api/users/first-register', { data: { email: 'a@b.co', password: 'Passw0rd!x', name: 'Prashant Admin' } })
-  await R.post(base + '/api/users/login', { data: { email: 'a@b.co', password: 'Passw0rd!x' } })
   await R.post(base + '/api/categories/setup-defaults', { maxRedirects: 0 })
   const p = await desk.newPage()
   await p.goto(base + '/admin/login')
