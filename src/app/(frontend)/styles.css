@@ -584,14 +584,3 @@ a.col-latest:hover { color: var(--blue); }
 .linklike { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; }
 .linklike:hover { text-decoration: underline; }
 
-/* loading skeleton */
-.sk { background: linear-gradient(90deg, #eef2f8 25%, #e1e8f2 37%, #eef2f8 63%); background-size: 400% 100%; animation: sk 1.3s ease infinite; border-radius: 12px; }
-@keyframes sk { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
-.sk-hero { aspect-ratio: 16 / 9; border-radius: var(--radius); }
-.sk-rows { margin-top: 18px; }
-.sk-row { display: grid; grid-template-columns: 1fr 118px; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
-.sk-line { height: 16px; margin: 6px 0 10px; }
-.sk-line.short { width: 55%; }
-.sk-thumb { aspect-ratio: 4 / 3; }
-.sk-box { height: 260px; }
-@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
