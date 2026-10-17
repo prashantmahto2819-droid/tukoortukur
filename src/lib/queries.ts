@@ -6,7 +6,8 @@ import { getLang } from './i18n'
 const and = (...w: (Where | undefined)[]): Where => ({ and: w.filter(Boolean) as Where[] })
 
 /** Published AND its publish time has come (a story scheduled for later stays hidden). */
-const nowMinute = () => new Date(Math.floor(Date.now() / 60000) * 60000).toISOString()
+// rounded UP to the next minute so a story published this minute shows at once
+const nowMinute = () => new Date(Math.ceil((Date.now() + 1) / 60000) * 60000).toISOString()
 const LIVE_NOW = (): Where =>
   and({ _status: { equals: 'published' } }, { or: [{ publishedAt: { less_than_equal: nowMinute() } }, { publishedAt: { exists: false } }] })
 const PUBLISHED: Where = { _status: { equals: 'published' } }
