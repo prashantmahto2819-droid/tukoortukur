@@ -1,7 +1,7 @@
 name: Site audit
 on:
   push:
-    branches: ['diag/audit']
+    branches: ['diag/audit3']
 permissions:
   contents: write
 jobs:
@@ -25,22 +25,18 @@ jobs:
       - name: Live crawl + Lighthouse
         run: |
           mkdir -p out/lh out/shots
+          # wait for the new deploy (the /latest page is new)
+          for i in $(seq 1 40); do c=$(curl -s -o /dev/null -w '%{http_code}' https://tukoortukur.com/latest); [ "$c" = 200 ] && break; sleep 30; done
+          echo "deploy wait done code=$c" > out/wait.log
+          for p in / /sports /latest; do curl -s -o /dev/null -w "$p %{http_code} ttfb=%{time_starttransfer}\n" https://tukoortukur.com$p; curl -s -o /dev/null -w "$p (2nd) %{http_code} ttfb=%{time_starttransfer}\n" https://tukoortukur.com$p; done >> out/wait.log
+          curl -sI https://tukoortukur.com/ | grep -i "strict-transport\|x-frame\|referrer-policy\|x-content" >> out/wait.log
+          curl -s "https://tukoortukur.com/api/users?limit=3" | head -c 600 >> out/wait.log
           node /tmp/pw/crawl.mjs https://tukoortukur.com out/live.json 300 > out/live.log 2>&1 || true
           CHROME=$(ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome | head -1); echo "chrome $CHROME" >> out/live.log
-          for u in / /sports /about /columns; do n=$(echo $u | tr '/' '_'); for f in mobile desktop; do
+          for u in / /sports /about; do n=$(echo $u | tr '/' '_'); for f in mobile desktop; do
             P=""; [ $f = desktop ] && P="--preset=desktop"
             timeout 240 /tmp/pw/node_modules/.bin/lighthouse "https://tukoortukur.com$u" --chrome-path="$CHROME" --chrome-flags="--headless=new --no-sandbox" $P --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=out/lh/live$n-$f.json --quiet || true
           done; done
-      - run: pnpm install --frozen-lockfile > out/ci.log 2>&1
-      - name: Local seeded site
-        run: |
-          timeout 300 pnpm payload migrate < /dev/null >> out/ci.log 2>&1 || echo MIGRATE_FAILED >> out/ci.log
-          timeout 300 pnpm seed < /dev/null >> out/ci.log 2>&1 || echo SEED_FAILED >> out/ci.log
-          (npx next dev --webpack -p 3000 > out/dev.log 2>&1 &)
-          for i in $(seq 1 90); do curl -s -o /dev/null http://localhost:3000/admin/login && break; sleep 2; done
-          curl -s -X POST http://localhost:3000/api/users/first-register -H 'Content-Type: application/json' -d '{"email":"a@b.co","password":"Passw0rd!x","name":"Admin"}' > /dev/null
-          node /tmp/pw/seed-shoot.mjs http://localhost:3000 out/shots > out/local-shots.log 2>&1 || true
-          node /tmp/pw/crawl.mjs http://localhost:3000 out/local.json 220 > out/local.log 2>&1 || true
       - name: Save
         if: always()
         run: |
