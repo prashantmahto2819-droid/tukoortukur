@@ -1,0 +1,50 @@
+name: Growth features test
+on:
+  push:
+    branches: ['diag/growth']
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      PAYLOAD_SECRET: diag-secret-123
+      NODE_OPTIONS: --max-old-space-size=6000
+      CLOUDFLARE_ENV: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: pnpm install --frozen-lockfile > ci.log 2>&1
+      - run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y > /dev/null && npm i playwright@1.56.1 http_ece@1.2.0 > /dev/null 2>&1 && npx playwright install --with-deps chromium > /dev/null 2>&1
+      - name: Push crypto unit test
+        run: node scripts/pushtest.mjs $GITHUB_WORKSPACE/src/lib/push/webpush.ts > push.log 2>&1 || echo "PUSHTEST_FAILED $?" >> push.log
+      - name: Build like Cloudflare
+        run: |
+          timeout 300 pnpm payload migrate < /dev/null >> ci.log 2>&1 && echo MIGRATE_OK >> ci.log || echo MIGRATE_FAILED >> ci.log
+          timeout 1500 npx opennextjs-cloudflare build > build.log 2>&1 && echo OPENNEXT_BUILD_OK >> ci.log || echo OPENNEXT_BUILD_FAILED >> ci.log
+          tail -25 build.log >> ci.log
+      - name: Worker + tests
+        run: |
+          printf 'PAYLOAD_SECRET=diag-secret-123\nSITE_URL=http://localhost:8787\n' > .dev.vars
+          (npx wrangler dev --env ci --port 8787 --ip 127.0.0.1 --test-scheduled > worker.log 2>&1 &)
+          for i in $(seq 1 120); do curl -s -o /dev/null http://localhost:8787/admin/login && break; sleep 2; done
+          curl -s -X POST http://localhost:8787/api/users/first-register -H 'Content-Type: application/json' -d '{"email":"a@b.co","password":"Passw0rd!x","name":"Admin"}' -o /dev/null
+          cp scripts/growthtest.mjs /tmp/pw/
+          node /tmp/pw/growthtest.mjs http://localhost:8787 $GITHUB_WORKSPACE/out $GITHUB_WORKSPACE/public/icon-512.png > /dev/null 2>&1 || echo GROWTHTEST_CRASHED >> out/growth.log
+          echo "CRON $(curl -s -o /dev/null -w '%{http_code}' 'http://localhost:8787/__scheduled?cron=*+*+*+*+*')" >> out/growth.log
+          sleep 6
+          grep -i -E "PUSH_CRON|EMAIL|send_email|email" worker.log | tail -20 >> out/growth.log || true
+      - name: Save
+        if: always()
+        run: |
+          pkill -f wrangler || true; pkill -f workerd || true; sleep 3
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/l; cp -r out /tmp/l/ 2>/dev/null || true; cp ci.log push.log /tmp/l/ 2>/dev/null || true; tail -300 worker.log > /tmp/l/worker.log 2>/dev/null || true
+          git checkout -q --orphan ci-logs; git rm -rfq . >/dev/null 2>&1 || true; git clean -fdxq || true
+          cp -r /tmp/l/* . ; echo "growth ${GITHUB_SHA}" > meta.txt
+          git add -A ; git commit -qm "growth ${GITHUB_SHA}"; git push -f origin ci-logs
