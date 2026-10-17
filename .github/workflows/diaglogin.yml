@@ -1,0 +1,40 @@
+name: Login check
+on:
+  push:
+    branches: ['diag/login']
+permissions:
+  contents: write
+jobs:
+  login:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PAYLOAD_SECRET: diag-secret-123
+      NODE_OPTIONS: --max-old-space-size=6000
+      CLOUDFLARE_ENV: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: pnpm install --frozen-lockfile > ci.log 2>&1
+      - run: |
+          timeout 300 pnpm payload migrate < /dev/null >> ci.log 2>&1 || true
+          (npx next dev --webpack -p 3000 > dev.log 2>&1 &)
+          for i in $(seq 1 120); do curl -s -o /dev/null http://localhost:3000/admin/login && break; sleep 2; done
+          B=http://localhost:3000; J='-H Content-Type:application/json'
+          curl -s -c c.txt -X POST $B/api/users/first-register $J -d '{"email":"a@b.co","password":"Passw0rd!x","name":"Admin"}' > /dev/null
+          rm -f c.txt
+          echo "LOGIN $(curl -s -c c.txt -o /dev/null -w '%{http_code}' -X POST $B/api/users/login $J -d '{"email":"a@b.co","password":"Passw0rd!x"}')" >> out.log
+          echo "ME $(curl -s -b c.txt $B/api/users/me | head -c 120)" >> out.log
+          echo "CREATE_TAG $(curl -s -b c.txt -o /dev/null -w '%{http_code}' -X POST $B/api/tags $J -d '{"name":"test"}')" >> out.log
+          echo "ADMIN $(curl -s -b c.txt -o /dev/null -w '%{http_code} %{redirect_url}' $B/admin)" >> out.log
+          echo "PUBLIC_USERS $(curl -s $B/api/users | head -c 300)" >> out.log
+      - if: always()
+        run: |
+          pkill -f "next dev" || true; sleep 2
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/l; cp out.log /tmp/l/ || true
+          git checkout -q --orphan ci-logs; git rm -rfq . >/dev/null 2>&1 || true; git clean -fdxq || true
+          cp /tmp/l/* . ; echo "login ${GITHUB_SHA}" > meta.txt; git add -A; git commit -qm login; git push -f origin ci-logs
