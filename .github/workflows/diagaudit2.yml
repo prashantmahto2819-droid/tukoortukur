@@ -1,0 +1,53 @@
+name: Production worker audit
+on:
+  push:
+    branches: ['diag/audit2']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      PAYLOAD_SECRET: diag-secret-123
+      NODE_OPTIONS: --max-old-space-size=6000
+      CLOUDFLARE_ENV: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: pnpm install --frozen-lockfile > ci.log 2>&1
+      - run: mkdir -p /tmp/pw && cp scripts/audit.mjs /tmp/pw/ && cd /tmp/pw && npm init -y > /dev/null && npm i playwright@1.56.1 > /dev/null 2>&1 && npx playwright install --with-deps chromium > /dev/null 2>&1
+      - name: Build like Cloudflare
+        run: |
+          timeout 300 pnpm payload migrate < /dev/null >> ci.log 2>&1 && echo MIGRATE_OK >> ci.log || echo MIGRATE_FAILED >> ci.log
+          timeout 1500 npx opennextjs-cloudflare build > build.log 2>&1 && echo OPENNEXT_BUILD_OK >> ci.log || echo OPENNEXT_BUILD_FAILED >> ci.log
+          tail -30 build.log >> ci.log
+      - name: Run worker + tests
+        run: |
+          printf 'PAYLOAD_SECRET=diag-secret-123\nSITE_URL=http://localhost:8787\n' > .dev.vars
+          (npx wrangler dev --env ci --port 8787 --ip 127.0.0.1 > worker.log 2>&1 &)
+          for i in $(seq 1 120); do curl -s -o /dev/null http://localhost:8787/admin/login && break; sleep 2; done
+          B=http://localhost:8787; J='-H Content-Type:application/json'
+          curl -s -X POST $B/api/users/first-register $J -d '{"email":"a@b.co","password":"Passw0rd!x","name":"Admin"}' -o /dev/null
+          echo "LOGIN $(curl -s -c c.txt -o /dev/null -w '%{http_code}' -X POST $B/api/users/login $J -d '{"email":"a@b.co","password":"Passw0rd!x"}')" >> out.log
+          echo "ME $(curl -s -b c.txt $B/api/users/me | head -c 80)" >> out.log
+          echo "ADMIN $(curl -s -b c.txt -o /dev/null -w '%{http_code}' $B/admin)" >> out.log
+          for n in 1 2 3; do echo "HOME$n $(curl -s -o /dev/null -D - -w 'code=%{http_code} ttfb=%{time_starttransfer}' $B/ | grep -i -E 'x-tt-cache|cache-control|code=' | tr '\r\n' '  ')" >> out.log; sleep 1; done
+          echo "HOME_LOGGEDIN $(curl -s -b c.txt -o /dev/null -D - $B/ | grep -i -E 'x-tt-cache' | tr '\r\n' ' ') (should be empty)" >> out.log
+          echo "API_NOCACHE $(curl -s -o /dev/null -D - $B/api/articles | grep -i x-tt-cache | tr '\r\n' ' ') (should be empty)" >> out.log
+          echo "VERSIONS_ANON $(curl -s -o /dev/null -w '%{http_code}' $B/api/articles/versions)" >> out.log
+          LIMIT=100 node /tmp/pw/audit.mjs $B $GITHUB_WORKSPACE/out/prod seed || true
+          for n in 1 2; do echo "LATEST$n $(curl -s -o /dev/null -D - -w 'ttfb=%{time_starttransfer}' $B/latest | grep -i -E 'x-tt-cache|ttfb' | tr '\r\n' '  ')" >> out.log; done
+      - name: Save
+        if: always()
+        run: |
+          pkill -f wrangler || true; pkill -f workerd || true; sleep 3
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/l; cp -r out /tmp/l/ 2>/dev/null || true; cp ci.log out.log /tmp/l/ 2>/dev/null || true; tail -200 worker.log > /tmp/l/worker.log 2>/dev/null || true
+          git checkout -q --orphan ci-logs; git rm -rfq . >/dev/null 2>&1 || true; git clean -fdxq || true
+          cp -r /tmp/l/* . ; echo "audit2 ${GITHUB_SHA}" > meta.txt
+          git add -A ; git commit -qm "audit2 ${GITHUB_SHA}"; git push -f origin ci-logs
