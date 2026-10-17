@@ -2,12 +2,13 @@ import React from 'react'
 import type { Metadata, Viewport } from 'next'
 import { Mukta } from 'next/font/google'
 import Script from 'next/script'
-import { Header, Ticker } from '@/components/Header'
+import { pushLabels, Header, Ticker } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { AdSlot, MobileStickyAd } from '@/components/AdSlot'
 import { JsonLd } from '@/components/JsonLd'
 import { CookieConsent } from '@/components/client/CookieConsent'
 import { BackToTop } from '@/components/client/BackToTop'
+import { PushPrompt } from '@/components/client/Push'
 import { BottomNav } from '@/components/BottomNav'
 import { getSettings } from '@/lib/queries'
 import { looksHindi, getLang, getPath, lp, t } from '@/lib/i18n'
@@ -77,6 +78,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </div>
         <main id="main">{children}</main>
         <BackToTop label={t(lang, 'backToTop')} />
+        <PushPrompt lang={lang} labels={pushLabels(lang)} />
         <BottomNav />
         <div className="wrap">
           <AdSlot pos="footer" />

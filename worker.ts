@@ -23,7 +23,27 @@ function cacheable(req: Request, url: URL): boolean {
   return true
 }
 
+/** Same token as src/lib/push/server.ts internalToken() — lets the cron call the push runner. */
+async function internalToken(secret: string) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`tt-push-run:${secret}`))
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
 export default {
+  /** Cron trigger (every minute): send notifications still waiting in the queue. */
+  async scheduled(_event: any, env: any, ctx: any) {
+    const origin = (env.SITE_URL || 'https://tukoortukur.com').replace(/\/$/, '')
+    const req = new Request(`${origin}/api/push-subscriptions/run`, {
+      method: 'POST',
+      headers: { 'x-tt-internal': await internalToken(env.PAYLOAD_SECRET || '') },
+    })
+    ctx.waitUntil(
+      Promise.resolve(handler.fetch(req, env, ctx))
+        .then((r: Response) => r.text())
+        .catch((err: unknown) => console.error('PUSH_CRON_FAILED', String(err))),
+    )
+  },
+
   async fetch(request: Request, env: any, ctx: any): Promise<Response> {
     const url = new URL(request.url)
     if (!cacheable(request, url)) return handler.fetch(request, env, ctx)

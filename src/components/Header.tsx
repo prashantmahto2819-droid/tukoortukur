@@ -5,6 +5,17 @@ import { articlePath, mediaOf } from '@/lib/utils'
 import { PlayIcon, SearchIcon, UserIcon } from './Icons'
 import { Logo } from './Logo'
 import { TickerPause } from './client/TickerPause'
+import { PushBell } from './client/Push'
+
+export const pushLabels = (lang: 'hi' | 'en') => ({
+  on: t(lang, 'pushOn'),
+  off: t(lang, 'pushOff'),
+  ask: t(lang, 'pushAsk'),
+  yes: t(lang, 'pushYes'),
+  later: t(lang, 'pushLater'),
+  blocked: t(lang, 'pushBlocked'),
+  done: t(lang, 'pushDone'),
+})
 
 export async function Header() {
   const [settings, cats, lang, path] = await Promise.all([getSettings(), getMenuCategories(), getLang(), getPath()])
@@ -30,6 +41,7 @@ export async function Header() {
           <Link href={lp(lang, '/search')} className="icon-btn" aria-label={t(lang, 'search')}>
             <SearchIcon />
           </Link>
+          <PushBell lang={lang} labels={pushLabels(lang)} />
           <a href="/admin/login" className="login-btn" rel="nofollow" title={t(lang, 'staffLogin')}>
             <UserIcon />
             <span className="hide-sm">{t(lang, 'login')}</span>

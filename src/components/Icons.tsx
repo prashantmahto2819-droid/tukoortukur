@@ -47,4 +47,5 @@ export const SOCIAL: Record<string, { bg: string; glyph: string }> = {
   whatsapp: { bg: '#25d366', glyph: '✆' },
   x: { bg: '#111', glyph: '𝕏' },
   telegram: { bg: '#229ed9', glyph: '➤' },
+  googlenews: { bg: '#4285f4', glyph: 'G' },
 }

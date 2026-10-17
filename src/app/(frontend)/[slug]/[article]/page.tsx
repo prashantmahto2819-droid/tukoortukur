@@ -63,10 +63,29 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
+/** Story whose URL slug was changed after publishing → its current version (for a 301). */
+const findMoved = (oldSlug: string) =>
+  memo(`moved:${oldSlug}`, 300, async () => {
+    const payload = await getPayload()
+    const r = await payload.find({
+      collection: 'articles',
+      where: { and: [{ _status: { equals: 'published' } }, { previousSlugs: { in: [oldSlug] } }] },
+      limit: 1,
+      depth: 1,
+      select: { slug: true, category: true },
+    })
+    return (r.docs[0] as any) || null
+  }).catch(() => null)
+
 export default async function ArticlePage({ params }: Props) {
   const { slug, article } = await params
   const [a, lang] = await Promise.all([load(article), getLang()])
-  if (!a) notFound()
+  if (!a) {
+    // old link of a story that got a new URL → keep readers and Google ranking (301)
+    const moved = await findMoved(decodeURIComponent(article))
+    if (moved) permanentRedirect(articlePath(moved, lang))
+    notFound()
+  }
   // Category changed or wrong URL → send to the one canonical URL (good for SEO)
   const correct = catOf(a.category)?.slug || 'news'
   if (correct !== slug) permanentRedirect(articlePath(a, lang))

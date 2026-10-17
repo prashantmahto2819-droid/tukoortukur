@@ -56,6 +56,12 @@ export const SiteSettings: GlobalConfig = {
             { name: 'x', type: 'text', label: 'X / Twitter' },
             { name: 'whatsappChannel', type: 'text', label: 'WhatsApp Channel link' },
             { name: 'telegram', type: 'text' },
+            {
+              name: 'googleNews',
+              type: 'text',
+              label: 'Google News publication link',
+              admin: { description: 'Publisher Center mein site judne ke baad milne wala link (news.google.com/publications/…). Bharne par "Google News par follow karein" button dikhega.' },
+            },
             { name: 'contactEmail', type: 'email' },
           ],
         },

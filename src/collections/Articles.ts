@@ -10,6 +10,7 @@ import { seoField } from '../fields/seo'
 import { slugField } from '../fields/slug'
 import { populatePublishedAt, setAuthor } from '../hooks/common'
 import { autoTranslate, autoTranslatedField, plainRow } from '../lib/translate'
+import { alertStaff, kickPush, queuePush } from '../lib/push/server'
 
 export const Articles: CollectionConfig = {
   slug: 'articles',
@@ -89,6 +90,15 @@ export const Articles: CollectionConfig = {
       },
       populatePublishedAt,
       ({ data, originalDoc }) => {
+        const old = originalDoc?.slug
+        const wasLive = originalDoc?._status === 'published' || Boolean(originalDoc?.publishedAt)
+        if (old && data.slug && data.slug !== old && wasLive) {
+          const list: string[] = Array.isArray(originalDoc?.previousSlugs) ? originalDoc.previousSlugs : []
+          data.previousSlugs = [...new Set([...list, old])].filter((x) => x !== data.slug).slice(-10)
+        }
+        return data
+      },
+      ({ data, originalDoc }) => {
         const d = { ...originalDoc, ...data }
         if (d._status === 'published' && d.sensitiveCase && !d.identityHidden) {
           throw new APIError(
@@ -117,6 +127,51 @@ export const Articles: CollectionConfig = {
       },
     ],
     afterChange: [
+      // 🔔 push notification on first publish (if chosen, or automatically for breaking news)
+      async ({ doc, req, context }) => {
+        if (context?.skipPush || doc._status !== 'published' || doc.pushSentAt) return doc
+        if (doc.publishedAt && Date.parse(doc.publishedAt) > Date.now() + 60_000) return doc // scheduled for later
+        let want = Boolean(doc.sendPush)
+        if (!want && doc.isBreaking) {
+          const g: any = await req.payload.findGlobal({ slug: 'push-settings', overrideAccess: true, depth: 0 }).catch(() => null)
+          want = g?.autoBreaking !== false
+        }
+        if (!want) return doc
+        try {
+          const catId = typeof doc.category === 'object' ? doc.category?.id : doc.category
+          const cat: any = catId ? await req.payload.findByID({ collection: 'categories', id: catId, depth: 0, overrideAccess: true }).catch(() => null) : null
+          const path = `/${cat?.slug || 'news'}/${doc.slug}`
+          const hero = typeof doc.heroImage === 'object' ? doc.heroImage : null
+          const site = (process.env.SITE_URL || '').replace(/\/$/, '')
+          await queuePush(req.payload, {
+            audience: 'all',
+            title: `${doc.isBreaking ? '🔴 ' : ''}${doc.title}`,
+            body: doc.excerpt || undefined,
+            url: path,
+            urlEn: `/en${path}`,
+            image: hero?.filename ? `${site}/img/800/${encodeURIComponent(hero.filename)}` : undefined,
+            tag: `a${doc.id}`,
+            article: doc.id,
+          })
+          // mark as sent straight in the database (a normal save would create a new version)
+          const db = (req.payload.db as any).drizzle
+          const now = new Date().toISOString()
+          await db.run(sql`UPDATE articles SET push_sent_at = ${now} WHERE id = ${doc.id}`)
+          await db.run(sql`UPDATE _articles_v SET version_push_sent_at = ${now} WHERE parent_id = ${doc.id} AND latest = 1`)
+          await kickPush(req.payload)
+        } catch (err) {
+          req.payload.logger.error({ err, msg: 'push queue failed' })
+        }
+        return doc
+      },
+      // staff alert when a columnist / guest sends a story for review
+      async ({ doc, previousDoc, req }) => {
+        if (doc.reviewStatus === 'submitted' && previousDoc?.reviewStatus !== 'submitted') {
+          const who = typeof doc.author === 'object' ? doc.author?.name : ''
+          await alertStaff(req.payload, { title: `📤 Review: ${doc.title || 'Naya lekh'}`, body: who ? `${who} ne bheja` : undefined, url: `/admin/collections/articles/${doc.id}`, tag: `r${doc.id}` })
+        }
+        return doc
+      },
       autoTranslate(
         (doc, job) => {
           const d: any = { seo: { ...(doc.seo || {}) } }
@@ -372,6 +427,21 @@ export const Articles: CollectionConfig = {
           label: '🔥 Trending mein pin',
           access: { create: ({ req: { user } }) => canPublish(user), update: ({ req: { user } }) => canPublish(user) },
         },
+        {
+          name: 'sendPush',
+          type: 'checkbox',
+          defaultValue: false,
+          label: '🔔 Publish hote hi sabko push notification bhejein',
+          admin: { description: 'Breaking khabar par apne aap jaata hai (Push & Alerts settings). Ek khabar par ek hi baar.' },
+          access: { create: ({ req: { user } }) => canPublish(user), update: ({ req: { user } }) => canPublish(user) },
+        },
+        {
+          name: 'pushSentAt',
+          type: 'date',
+          label: 'Notification bheja gaya',
+          admin: { readOnly: true, condition: (d) => Boolean(d?.pushSentAt), date: { pickerAppearance: 'dayAndTime' } },
+          access: { create: () => false, update: () => false },
+        },
       ],
     },
     {
@@ -382,6 +452,14 @@ export const Articles: CollectionConfig = {
       admin: { position: 'sidebar' },
     },
     slugField('title'),
+    {
+      // Old URLs of this story (slug changed after publishing) → they redirect here
+      name: 'previousSlugs',
+      type: 'text',
+      hasMany: true,
+      label: 'Purane URL slug (apne aap)',
+      admin: { position: 'sidebar', readOnly: true, condition: (d) => Array.isArray(d?.previousSlugs) && d.previousSlugs.length > 0 },
+    },
     {
       name: 'author',
       type: 'relationship',

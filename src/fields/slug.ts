@@ -2,7 +2,7 @@ import type { Field, FieldHook } from 'payload'
 
 /** URL paths used by the site itself — a category or page cannot take these slugs. */
 export const RESERVED_SLUGS = [
-  'admin', 'api', 'preview', 'columns', 'opinion-columns', 'team', 'write-for-us', 'slider-preview', 'grievance', 'advertise', 'img', 'en', 'reels', 'web-stories', 'live', 'search', 'author', 'tag', 'trending',
+  'admin', 'api', 'preview', 'columns', 'opinion-columns', 'team', 'write-for-us', 'slider-preview', 'subscribe', 'unsubscribe', 'grievance', 'advertise', 'img', 'en', 'reels', 'web-stories', 'live', 'search', 'author', 'tag', 'trending',
   'latest', 'feed.xml', 'sitemap.xml', 'news-sitemap.xml', 'robots.txt', 'ads.txt',
   'manifest.webmanifest', 'favicon.ico', '_next',
 ]

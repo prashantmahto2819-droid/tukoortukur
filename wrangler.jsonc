@@ -9,6 +9,11 @@
     "binding": "ASSETS",
   },
   "observability": { "enabled": true },
+  // Every minute: send push notifications still waiting in the queue (see worker.ts)
+  "triggers": { "crons": ["* * * * *"] },
+  // Cloudflare Email Service (Workers Paid: 3,000 emails/month). Setup once in the dashboard:
+  // Email Service → Email Sending → Onboard Domain → tukoortukur.com
+  "send_email": [{ "name": "EMAIL" }],
   "vars": {
     // Apna domain milte hi yahan likhein (bina "/" ke end mein)
     "SITE_URL": "https://tukoortukur.com",

@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { isAdmin, isEditorOrAdmin } from '../access'
+import { mailHtml, sendMail } from '../lib/email'
 
 /**
  * Reader complaints under IT Rules 2021 (Rule 10): acknowledge within 24 hours,
@@ -63,6 +64,21 @@ export const Grievances: CollectionConfig = {
     { name: 'resolvedAt', type: 'date', admin: { position: 'sidebar' } },
   ],
   hooks: {
+    afterChange: [
+      async ({ doc, previousDoc, operation }) => {
+        // Decision made → the reader gets our reply by email (IT Rules: inform within 15 days)
+        const decided = ['resolved', 'rejected'].includes(doc.status) && previousDoc?.status !== doc.status
+        if (operation !== 'update' || !decided || !doc.email || !doc.response) return doc
+        const ok = doc.status === 'resolved'
+        await sendMail({
+          to: doc.email,
+          subject: `आपकी शिकायत ${doc.ticket} पर निर्णय | Tukoor Tukur`,
+          text: `नमस्ते ${doc.name},\n\nशिकायत ${doc.ticket}: ${ok ? 'हल कर दी गई है' : 'स्वीकार नहीं की गई'}।\n\n${doc.response}\n\nअगर आप संतुष्ट नहीं हैं तो इस निर्णय के ख़िलाफ़ अपील कर सकते हैं।\n— Grievance Officer, Tukoor Tukur`,
+          html: mailHtml(`शिकायत ${doc.ticket}: ${ok ? 'हल हो गई' : 'निर्णय'}`, [`नमस्ते ${doc.name},`, doc.response, 'अगर आप संतुष्ट नहीं हैं तो इस निर्णय के ख़िलाफ़ अपील कर सकते हैं।']),
+        })
+        return doc
+      },
+    ],
     beforeChange: [
       ({ data, originalDoc }) => {
         if (data.status === 'resolved' && !originalDoc?.resolvedAt && !data.resolvedAt) {

@@ -590,3 +590,13 @@ a.col-latest:hover { color: var(--blue); }
 .follow-strip strong { display: block; font-size: 17px; color: var(--blue-deep); }
 .follow-strip span { color: var(--ink-soft); font-size: 15px; }
 .follow-strip .links { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* push notifications */
+.icon-btn.bell svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn.bell.on { background: #fff1f1; color: var(--red); }
+.push-card { position: fixed; z-index: 70; right: 16px; bottom: 18px; max-width: 340px; background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--red); border-radius: 14px; padding: 14px 16px; box-shadow: 0 14px 40px rgba(6, 48, 107, 0.22); animation: push-in 0.35s ease; }
+.push-card p { margin: 0 0 10px; font-weight: 700; line-height: 1.45; }
+.push-card .acts { display: flex; gap: 8px; }
+@keyframes push-in { from { opacity: 0; transform: translateY(16px); } }
+@media (max-width: 760px) { .push-card { left: 12px; right: 12px; bottom: 76px; max-width: none; } }
+@media (max-width: 400px) { .head-actions .login-btn { display: none; } .head-actions { gap: 6px; } }

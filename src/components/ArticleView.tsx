@@ -227,28 +227,36 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
           title={a.title}
           labels={{ share: t(lang, 'share'), copyLink: t(lang, 'copyLink'), copied: t(lang, 'copied') }}
         />
-        {(settings?.whatsappChannel || settings?.youtube || settings?.instagram) && (
+        {(
           <aside className="follow-strip">
             <div>
               <strong>{t(lang, 'followTitle')}</strong>
               <span>{t(lang, 'followText')}</span>
             </div>
             <div className="links">
-              {settings.whatsappChannel && (
+              {settings?.whatsappChannel && (
                 <a className="btn btn-wa btn-sm" href={settings.whatsappChannel} target="_blank" rel="noopener noreferrer">
                   {t(lang, 'whatsapp')}
                 </a>
               )}
-              {settings.youtube && (
+              {settings?.youtube && (
                 <a className="btn btn-red btn-sm" href={settings.youtube} target="_blank" rel="noopener noreferrer">
                   YouTube
                 </a>
               )}
-              {settings.instagram && (
+              {settings?.instagram && (
                 <a className="btn btn-ghost btn-sm" href={settings.instagram} target="_blank" rel="noopener noreferrer">
                   Instagram
                 </a>
               )}
+              {settings?.googleNews && (
+                <a className="btn btn-ghost btn-sm" href={settings.googleNews} target="_blank" rel="noopener noreferrer">
+                  {t(lang, 'googleNews')}
+                </a>
+              )}
+              <Link className="btn btn-sm" href={lp(lang, '/subscribe')}>
+                📩 {t(lang, 'subscribe')}
+              </Link>
             </div>
           </aside>
         )}

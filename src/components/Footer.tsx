@@ -27,6 +27,7 @@ export async function Footer() {
       ['whatsapp', s?.whatsappChannel],
       ['x', s?.x],
       ['telegram', s?.telegram],
+      ['googlenews', s?.googleNews],
     ] as [string, string | undefined][]
   ).filter(([, url]) => url) as [string, string][]
 
@@ -42,7 +43,7 @@ export async function Footer() {
                     <span className="ic" style={{ background: SOCIAL[key].bg }} aria-hidden="true">
                       {SOCIAL[key].glyph}
                     </span>
-                    {key === 'whatsapp' ? t(lang, 'whatsapp') : handleOf(url)}
+                    {key === 'whatsapp' ? t(lang, 'whatsapp') : key === 'googlenews' ? 'Google News' : handleOf(url)}
                   </a>
                 </li>
               ))}
@@ -119,6 +120,9 @@ export async function Footer() {
                 </li>
                 <li>
                   <a href="/feed.xml">RSS Feed</a>
+                </li>
+                <li>
+                  <Link href={lp(lang, '/subscribe')}>📩 {t(lang, 'subscribe')}</Link>
                 </li>
                 <li>
                   <CookieSettingsLink label={lang === 'en' ? 'Cookie settings' : 'कुकी सेटिंग'} />

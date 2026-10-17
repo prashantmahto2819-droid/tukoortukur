@@ -74,6 +74,10 @@ export async function Dashboard(props: ServerProps) {
     catCount,
     pages,
     columnsCount,
+    pushSubs,
+    staffSubs,
+    subscribers,
+    lastPush,
   ] = await Promise.all([
     count('articles', { and: [{ _status: { equals: 'published' } }, { publishedAt: { greater_than_equal: today } }] }),
     count('articles', { _status: { equals: 'published' } }),
@@ -153,6 +157,17 @@ export async function Dashboard(props: ServerProps) {
         )
       : Promise.resolve([] as Any[]),
     count('columns', {}),
+    isMgr ? count('push-subscriptions', {}) : Promise.resolve(0),
+    isMgr ? count('push-subscriptions', { user: { exists: true } }) : Promise.resolve(0),
+    isMgr ? count('subscribers', { status: { equals: 'active' } }) : Promise.resolve(0),
+    isMgr
+      ? safe(
+          payload
+            .find({ collection: 'push-jobs', where: { audience: { equals: 'all' } }, sort: '-createdAt', limit: 1, depth: 0, overrideAccess: true })
+            .then((r) => (r.docs[0] as Any) || null),
+          null as Any | null,
+        )
+      : Promise.resolve(null as Any | null),
   ])
 
   const s = settings || {}
@@ -395,6 +410,41 @@ export async function Dashboard(props: ServerProps) {
                 </li>
               ))}
             </ul>
+          </section>
+        )}
+
+        {isMgr && (
+          <section className="tt-card" id="audience">
+            <h3>📣 Pathak (Audience)</h3>
+            <ul className="tt-list">
+              <li>
+                <a href="/admin/collections/push-subscriptions">🔔 Push notification chalu: {n(pushSubs)}</a>
+                <small>Staff devices (alerts): {n(staffSubs)} — site par login karke 🔔 dabane se staff alert milte hain</small>
+              </li>
+              <li>
+                <a href="/admin/collections/subscribers">📩 Email / WhatsApp subscribers: {n(subscribers)}</a>
+                <small>
+                  {isAdmin ? <a href="/api/subscribers/export">CSV download</a> : 'CSV: sirf Admin'} — WhatsApp broadcast / email ke liye
+                </small>
+              </li>
+              {lastPush && (
+                <li>
+                  <a href={`/admin/collections/push-jobs/${lastPush.id}`}>Aakhri notification: {titleOf(lastPush)}</a>
+                  <small>
+                    {lastPush.status === 'done' ? '✅' : '📤'} {n(lastPush.sent)} tak pahuncha · {ago(lastPush.createdAt)}
+                  </small>
+                </li>
+              )}
+            </ul>
+            {typeof searchParams?.push === 'string' && <p className="tt-ok">✔ Test notification bheja — apne phone/browser par dekhein.</p>}
+            <form method="post" action="/api/push-subscriptions/test" style={{ marginTop: 10 }}>
+              <button type="submit" className="tt-btn">
+                🔔 Test notification (staff devices)
+              </button>{' '}
+              <a className="tt-btn" href="/admin/globals/push-settings">
+                Push & Alerts settings
+              </a>
+            </form>
           </section>
         )}
 
