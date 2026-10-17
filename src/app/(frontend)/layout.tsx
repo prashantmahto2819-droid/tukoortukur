@@ -8,6 +8,7 @@ import { AdSlot, MobileStickyAd } from '@/components/AdSlot'
 import { JsonLd } from '@/components/JsonLd'
 import { CookieConsent } from '@/components/client/CookieConsent'
 import { BackToTop } from '@/components/client/BackToTop'
+import { BottomNav } from '@/components/BottomNav'
 import { getSettings } from '@/lib/queries'
 import { getLang, getPath, lp, t } from '@/lib/i18n'
 import { absUrl, mediaOf, siteUrl } from '@/lib/utils'
@@ -34,7 +35,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(siteUrl()),
     title: { default: `${name} — ${s?.tagline || fallbackTag}`, template: `%s | ${name}` },
-    description: s?.homeSeoDescription,
+    description:
+      s?.homeSeoDescription ||
+      (lang === 'en'
+        ? 'Latest news from India and the world — breaking news, sports, entertainment, viral videos, web stories and live updates.'
+        : 'देश-दुनिया की ताज़ा ख़बरें — ब्रेकिंग न्यूज़, खेल, मनोरंजन, वायरल वीडियो, वेब स्टोरी और लाइव अपडेट, सबसे पहले।'),
     applicationName: name,
     icons: { icon: '/icon-192.png', apple: '/apple-icon.png' },
     alternates: {
@@ -42,8 +47,8 @@ export async function generateMetadata(): Promise<Metadata> {
       languages: { 'hi-IN': lp('hi', path), 'en-IN': lp('en', path), 'x-default': lp('hi', path) },
       types: { 'application/rss+xml': [{ url: '/feed.xml', title: `${name} RSS` }] },
     },
-    openGraph: { siteName: name, locale: lang === 'en' ? 'en_IN' : 'hi_IN', type: 'website', images: share ? [share.url] : undefined },
-    twitter: { card: 'summary_large_image' },
+    openGraph: { siteName: name, locale: lang === 'en' ? 'en_IN' : 'hi_IN', type: 'website', images: [share?.url || '/og-default.png'] },
+    twitter: { card: 'summary_large_image', images: [share?.url || '/og-default.png'] },
     robots: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 },
     verification: s?.googleSiteVerification ? { google: s.googleSiteVerification } : undefined,
   }
@@ -72,6 +77,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </div>
         <main id="main">{children}</main>
         <BackToTop label={t(lang, 'backToTop')} />
+        <BottomNav />
         <div className="wrap">
           <AdSlot pos="footer" />
         </div>

@@ -91,7 +91,7 @@ export async function Sidebar({
       )}
 
       {stories.length > 0 && (
-        <section className="box">
+        <section className="box mini-stories-box">
           <SectionHead title={t(lang, 'webStoriesTitle')} icon="📸" href="/web-stories" />
           <div className="mini-stories">
             {stories.slice(0, 6).map((st) => {
@@ -107,7 +107,7 @@ export async function Sidebar({
         </section>
       )}
 
-      <section className="box">
+      <section className="box cats-box">
         <SectionHead title={t(lang, 'categories')} icon="🗂️" />
         <div className="cat-cloud">
           {cats.map((c) => (

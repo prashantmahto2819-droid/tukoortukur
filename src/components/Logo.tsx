@@ -2,7 +2,7 @@ import Link from 'next/link'
 
 /** Brand logo image. An uploaded logo (Admin → Site Settings → Logo) replaces /logo.png. */
 export function Logo({
-  src = '/logo.png',
+  src = '/logo.webp',
   en = 'Tukoor Tukur',
   href = '/',
   priority = false,

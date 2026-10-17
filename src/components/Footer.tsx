@@ -78,7 +78,7 @@ export async function Footer() {
               )}
             </div>
             <div>
-              <h4>{t(lang, 'categories')}</h4>
+              <h2 className="foot-h">{t(lang, 'categories')}</h2>
               <ul className="links" style={{ gridTemplateColumns: '1fr 1fr' }}>
                 {cats.map((c) => (
                   <li key={c.id}>
@@ -88,7 +88,7 @@ export async function Footer() {
               </ul>
             </div>
             <div>
-              <h4>{t(lang, 'info')}</h4>
+              <h2 className="foot-h">{t(lang, 'info')}</h2>
               <ul className="links">
                 {pages.map((p) => (
                   <li key={p.id}>

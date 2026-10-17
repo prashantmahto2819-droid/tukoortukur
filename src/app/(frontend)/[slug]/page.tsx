@@ -1,3 +1,4 @@
+import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -13,6 +14,16 @@ import { getPayload } from '@/lib/payload'
 import { alternatesFor, getLang, lp, t } from '@/lib/i18n'
 import { getAllCategories, getCategoryBySlug, getChildCategories, listByCategory, listStories } from '@/lib/queries'
 import { absUrl } from '@/lib/utils'
+
+/** First ~155 characters of a page's text, for its Google description. */
+const pagePlain = (content: any) => {
+  try {
+    const txt = convertLexicalToPlaintext({ data: content }).replace(/\s+/g, ' ').trim()
+    return txt.length > 158 ? `${txt.slice(0, 155).replace(/\s+\S*$/, '')}…` : txt || undefined
+  } catch {
+    return undefined
+  }
+}
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ page?: string }> }
 
@@ -46,14 +57,14 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
       description,
       alternates: n > 1 ? { ...alt, canonical: `${alt.canonical}?page=${n}` } : alt,
       robots: cat.seo?.noIndex ? { index: false } : undefined,
-      openGraph: { title, description, url: absUrl(lp(lang, `/${slug}`)) },
+      openGraph: { title, description, url: absUrl(lp(lang, `/${slug}`)), images: ['/og-default.png'] },
     }
   }
   const p = await getPage(slug)
   if (p)
     return {
       title: p.seo?.metaTitle || p.title,
-      description: p.seo?.metaDescription,
+      description: p.seo?.metaDescription || pagePlain(p.content),
       alternates: alternatesFor(lang, `/${slug}`),
       robots: p.seo?.noIndex ? { index: false, follow: true } : undefined,
     }
