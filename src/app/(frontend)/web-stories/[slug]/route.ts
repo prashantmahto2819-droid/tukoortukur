@@ -117,7 +117,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   <amp-story standalone
     title="${e(s.title)}"
     publisher="${e(siteName)}"
-    publisher-logo-src="${e(logoUrl)}"
+    publisher-logo-src="${e(absUrl('/icon-512.png'))}"
     poster-portrait-src="${e(cover ? absUrl(cover.url) : logoUrl)}">
     <amp-story-page id="cover">
       <amp-story-grid-layer template="fill">

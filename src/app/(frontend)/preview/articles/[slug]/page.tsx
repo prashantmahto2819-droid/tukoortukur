@@ -11,7 +11,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ slug: 
   const { slug } = await params
   const payload = await getPayload()
   const { user } = await payload.auth({ headers: await headers() })
-  if (!user) redirect(`/admin/login?redirect=${encodeURIComponent(`/preview/articles/${slug}`)}`)
+  if (!user || ((user as any).status ?? 'active') !== 'active') redirect(`/admin/login?redirect=${encodeURIComponent(`/preview/articles/${slug}`)}`)
   const a = await getArticle(slug, true)
   if (!a) notFound()
   return <ArticleView a={a} preview />

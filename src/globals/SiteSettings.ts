@@ -83,6 +83,8 @@ export const SiteSettings: GlobalConfig = {
             {
               name: 'notifyEmail',
               type: 'email',
+              // internal address — never in the public API
+              access: { read: ({ req: { user } }: any) => user?.role === 'admin' },
               label: 'Nayi shikayat ki soochna kis email par (optional)',
             },
           ],

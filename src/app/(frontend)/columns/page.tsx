@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import { ColumnCard, RowCard, SectionHead } from '@/components/Cards'
 import { Sidebar } from '@/components/Sidebar'
 import { SliderSlot } from '@/components/SliderSlot'
@@ -9,14 +10,21 @@ import { listColumns, listOpinion } from '@/lib/queries'
 
 type Props = { searchParams: Promise<{ page?: string }> }
 
-export async function generateMetadata(): Promise<Metadata> {
-  const lang = await getLang()
-  return { title: t(lang, 'columnsTitle'), description: t(lang, 'columnsIntro'), alternates: alternatesFor(lang, '/columns') }
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const [lang, sp] = await Promise.all([getLang(), searchParams])
+  const n = Math.max(1, Number(sp.page) || 1)
+  const alt = alternatesFor(lang, '/columns')
+  return {
+    title: n > 1 ? `${t(lang, 'columnsTitle')} — ${t(lang, 'page')} ${n}` : t(lang, 'columnsTitle'),
+    description: t(lang, 'columnsIntro'),
+    alternates: n > 1 ? { ...alt, canonical: `${alt.canonical}?page=${n}` } : alt,
+  }
 }
 
 export default async function ColumnsPage({ searchParams }: Props) {
   const page = Math.max(1, Number((await searchParams).page) || 1)
   const [lang, cols, list] = await Promise.all([getLang(), listColumns(40), listOpinion(15, page)])
+  if (page > 1 && !list.docs.length) notFound()
   return (
     <div className="wrap grid-main">
       <div>

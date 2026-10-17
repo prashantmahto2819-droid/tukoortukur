@@ -131,6 +131,18 @@ const dict = {
   team: { hi: 'हमारी टीम', en: 'Our team' },
   more: { hi: 'और', en: 'More' },
   login: { hi: 'लॉगिन', en: 'Login' },
+  homeH1: { hi: 'टुकूर टुकुर — ताज़ा हिंदी ख़बरें, ब्रेकिंग न्यूज़ और वायरल वीडियो', en: 'Tukoor Tukur — latest news, breaking stories and viral videos' },
+  latestTitle: { hi: 'ताज़ा ख़बरें — हर पल की अपडेट', en: 'Latest News — every update' },
+  latestIntro: { hi: 'देश, राज्य, खेल, मनोरंजन — सभी ख़बरें सबसे नई पहले।', en: 'India, states, sports, entertainment — all stories, newest first.' },
+  liveTitle: { hi: 'लाइव अपडेट', en: 'Live Updates' },
+  liveIntro: { hi: 'बड़ी घटनाओं की पल-पल की जानकारी।', en: 'Minute-by-minute coverage of big events.' },
+  ended: { hi: 'समाप्त', en: 'Ended' },
+  allLive: { hi: 'सभी लाइव', en: 'All live' },
+  teamIntro: { hi: 'टुकूर टुकुर की संपादकीय टीम — जो हर ख़बर को जाँचकर आप तक पहुँचाती है।', en: 'The Tukoor Tukur newsroom — the people who check every story before it reaches you.' },
+  nextStory: { hi: 'अगली ख़बर', en: 'Next story' },
+  smaller: { hi: 'अक्षर छोटे करें', en: 'Smaller text' },
+  bigger: { hi: 'अक्षर बड़े करें', en: 'Bigger text' },
+  backToTop: { hi: 'ऊपर जाएँ', en: 'Back to top' },
   staffLogin: { hi: 'टीम लॉगिन (Admin)', en: 'Team login (Admin)' },
 } as const
 
@@ -167,6 +179,14 @@ export const timeAgo = (iso: string | null | undefined, lang: Lang) => {
 }
 
 /** Metadata `alternates` for a page that exists in both languages (path without /en). */
+/** True when a text is mostly Devanagari (an English page still showing the Hindi fallback). */
+export const looksHindi = (s?: string | null) => {
+  if (!s) return false
+  const deva = (s.match(/[\u0900-\u097F]/g) || []).length
+  const letters = (s.match(/[A-Za-z\u0900-\u097F]/g) || []).length || 1
+  return deva / letters > 0.3
+}
+
 export const alternatesFor = (lang: Lang, path: string) => ({
   canonical: lp(lang, path),
   languages: { 'hi-IN': lp('hi', path), 'en-IN': lp('en', path), 'x-default': lp('hi', path) },

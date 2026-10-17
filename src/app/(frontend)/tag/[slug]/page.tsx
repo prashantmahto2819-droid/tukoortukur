@@ -17,13 +17,15 @@ const getTag = cache(async (slug: string) => {
   return (res.docs[0] as any) || null
 })
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const [tag, lang] = await Promise.all([getTag((await params).slug), getLang()])
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const [tag, lang, sp] = await Promise.all([getTag((await params).slug), getLang(), searchParams])
   if (!tag) return {}
+  const n = Math.max(1, Number(sp.page) || 1)
+  const alt = alternatesFor(lang, `/tag/${tag.slug}`)
   return {
-    title: `${tag.name} — ${t(lang, 'latest')}`,
+    title: `${tag.name} — ${t(lang, 'latest')}${n > 1 ? ` — ${t(lang, 'page')} ${n}` : ''}`,
     description: lang === 'en' ? `All the latest news and updates on ${tag.name}.` : `${tag.name} से जुड़ी सभी ताज़ा ख़बरें और अपडेट।`,
-    alternates: alternatesFor(lang, `/tag/${tag.slug}`),
+    alternates: n > 1 ? { ...alt, canonical: `${alt.canonical}?page=${n}` } : alt,
   }
 }
 
@@ -31,7 +33,8 @@ export default async function TagPage({ params, searchParams }: Props) {
   const [tag, lang] = await Promise.all([getTag((await params).slug), getLang()])
   if (!tag) notFound()
   const page = Math.max(1, Number((await searchParams).page) || 1)
-  const list = await listArticles({ where: { tags: { contains: tag.id } }, page, limit: 15 })
+  const list = await listArticles({ where: { tags: { in: [tag.id] } }, page, limit: 15 })
+  if (page > 1 && !list.docs.length) notFound()
   return (
     <div className="wrap grid-main">
       <div>

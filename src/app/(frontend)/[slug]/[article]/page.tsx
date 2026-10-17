@@ -4,7 +4,7 @@ import { cache } from 'react'
 import { ArticleView } from '@/components/ArticleView'
 import { getArticle } from '@/lib/queries'
 import { absUrl, articlePath, catOf, mediaOf } from '@/lib/utils'
-import { alternatesFor, getLang } from '@/lib/i18n'
+import { alternatesFor, getLang, looksHindi, lp } from '@/lib/i18n'
 
 type Props = { params: Promise<{ slug: string; article: string }> }
 
@@ -18,12 +18,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = a.seo?.metaDescription || a.excerpt
   const img = mediaOf(a.seo?.ogImage) || mediaOf(a.heroImage)
   const author = typeof a.author === 'object' ? a.author : null
+  // English page whose translation isn't ready yet shows Hindi text → point Google to the
+  // Hindi original and keep this copy out of the index (no duplicate content).
+  const untranslated = lang === 'en' && looksHindi(a.title)
   return {
     title,
     description,
-    alternates: alternatesFor(lang, articlePath(a)),
+    alternates: untranslated ? { canonical: lp('hi', articlePath(a)) } : alternatesFor(lang, articlePath(a)),
     keywords: a.seo?.focusKeyword ? [a.seo.focusKeyword] : undefined,
-    robots: a.seo?.noIndex ? { index: false, follow: true } : undefined,
+    robots: a.seo?.noIndex || untranslated ? { index: false, follow: true } : undefined,
     openGraph: {
       type: 'article',
       title,
@@ -45,7 +48,7 @@ export default async function ArticlePage({ params }: Props) {
   const [a, lang] = await Promise.all([load(article), getLang()])
   if (!a) notFound()
   // Category changed or wrong URL → send to the one canonical URL (good for SEO)
-  const correct = catOf(a.category)?.slug
-  if (correct && correct !== slug) permanentRedirect(articlePath(a, lang))
+  const correct = catOf(a.category)?.slug || 'news'
+  if (correct !== slug) permanentRedirect(articlePath(a, lang))
   return <ArticleView a={a} />
 }

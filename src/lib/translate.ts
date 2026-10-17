@@ -137,10 +137,23 @@ export class Job {
     return clone
   }
 
-  async run(from: Lang, to: Lang) {
-    if (!this.texts.length) return
+  /** Translates and writes results back. Returns false when nothing was really translated. */
+  async run(from: Lang, to: Lang): Promise<boolean> {
+    // Nothing to translate (e.g. category with a known English name) → the built data is fine
+    if (!this.texts.length) return true
     const res = await translateMany(this.texts, from, to)
+    const changed = res.filter((v, i) => v && v !== this.texts[i]).length
+    // AI unavailable/failed → we got the original text back. Saving it would publish Hindi
+    // text as the "English" version (duplicate content for Google), so skip instead.
+    if (changed === 0) return false
+    if (to === 'en') {
+      const joined = res.join(' ')
+      const deva = (joined.match(/[\u0900-\u097F]/g) || []).length
+      const letters = (joined.match(/[A-Za-z\u0900-\u097F]/g) || []).length || 1
+      if (deva / letters > 0.3) return false
+    }
     res.forEach((v, i) => this.setters[i](v))
+    return true
   }
 }
 
@@ -220,7 +233,11 @@ export const autoTranslate =
 
         const job = new Job()
         const data = build(doc, job)
-        await job.run(from, to)
+        const ok = await job.run(from, to)
+        if (!ok) {
+          req.payload.logger.warn({ msg: `auto-translate skipped: no translation produced (${collection.slug} ${doc.id})` })
+          return
+        }
         await req.payload.update({
           collection: collection.slug as any,
           id: doc.id,

@@ -1,5 +1,6 @@
 import type { CollectionConfig, FieldAccess } from 'payload'
-import { ROLE_OPTIONS, anyone, hasRole, isActiveUser, isAdmin, isAdminField } from '../access'
+import type { Where } from 'payload'
+import { ROLE_OPTIONS, hasRole, isActiveUser, isAdmin, isAdminField } from '../access'
 import { slugField } from '../fields/slug'
 
 /** Private staff details: visible only to admin/editor and to the person themself. */
@@ -30,7 +31,9 @@ export const Users: CollectionConfig = {
   access: {
     // Only verified, active staff can open the admin panel
     admin: ({ req: { user } }) => isActiveUser(user),
-    read: anyone, // author pages are public; private fields have their own access below
+    // Public (author pages) sees only active staff; private fields have their own access below
+    read: ({ req: { user } }) =>
+      isActiveUser(user) ? true : ({ or: [{ status: { equals: 'active' } }, { status: { exists: false } }] } as Where),
     create: isAdmin,
     delete: isAdmin,
     update: ({ req: { user } }) => {
@@ -72,7 +75,7 @@ export const Users: CollectionConfig = {
       required: true,
       unique: true,
       label: 'Login email',
-      access: { read: ({ req: { user } }) => Boolean(user) },
+      access: { read: selfOrManager },
     },
     { name: 'name', type: 'text', required: true, label: 'Poora naam' },
     {
@@ -220,7 +223,7 @@ export const Users: CollectionConfig = {
       required: true,
       defaultValue: 'author',
       saveToJWT: true,
-      access: { update: isAdminField },
+      access: { read: ({ req: { user } }) => Boolean(user), update: isAdminField },
       admin: { position: 'sidebar' },
       options: ROLE_OPTIONS,
     },
@@ -230,7 +233,7 @@ export const Users: CollectionConfig = {
       // No database default: accounts made before this field existed stay active (null = active)
       saveToJWT: true,
       label: 'Account status',
-      access: { update: isAdminField },
+      access: { read: ({ req: { user } }) => Boolean(user), update: isAdminField },
       admin: {
         position: 'sidebar',
         description: 'Naya account Pending rehta hai. Pending / Suspended account admin panel nahi khol sakta.',

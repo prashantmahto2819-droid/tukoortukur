@@ -7,6 +7,7 @@ import { Footer } from '@/components/Footer'
 import { AdSlot, MobileStickyAd } from '@/components/AdSlot'
 import { JsonLd } from '@/components/JsonLd'
 import { CookieConsent } from '@/components/client/CookieConsent'
+import { BackToTop } from '@/components/client/BackToTop'
 import { getSettings } from '@/lib/queries'
 import { getLang, getPath, lp, t } from '@/lib/i18n'
 import { absUrl, mediaOf, siteUrl } from '@/lib/utils'
@@ -70,6 +71,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <AdSlot pos="header" />
         </div>
         <main id="main">{children}</main>
+        <BackToTop label={t(lang, 'backToTop')} />
         <div className="wrap">
           <AdSlot pos="footer" />
         </div>
@@ -90,6 +92,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               url: absUrl('/'),
               logo: absUrl(logo?.url || '/logo-full.png'),
               sameAs,
+              publishingPrinciples: absUrl('/editorial-policy'),
+              ethicsPolicy: absUrl('/editorial-policy'),
+              correctionsPolicy: absUrl('/editorial-policy'),
+              actionableFeedbackPolicy: absUrl('/grievance'),
+              diversityPolicy: absUrl('/editorial-policy'),
+              masthead: absUrl('/team'),
             },
             {
               '@context': 'https://schema.org',

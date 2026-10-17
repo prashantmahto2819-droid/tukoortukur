@@ -17,7 +17,8 @@ const getAuthor = cache(async (slug: string) => {
   const payload = await getPayload()
   const res = await payload.find({
     collection: 'users',
-    where: { slug: { equals: slug } },
+    // Only working (active) staff get a public page
+    where: { and: [{ slug: { equals: slug } }, { or: [{ status: { equals: 'active' } }, { status: { exists: false } }] }] },
     limit: 1,
     depth: 1,
     select: { name: true, slug: true, photo: true, bio: true, designation: true, social: true, beats: true },
@@ -25,13 +26,15 @@ const getAuthor = cache(async (slug: string) => {
   return (res.docs[0] as any) || null
 })
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const [a, lang] = await Promise.all([getAuthor((await params).slug), getLang()])
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const [a, lang, sp] = await Promise.all([getAuthor((await params).slug), getLang(), searchParams])
   if (!a) return {}
+  const n = Math.max(1, Number(sp.page) || 1)
+  const alt = alternatesFor(lang, `/author/${a.slug}`)
   return {
-    title: `${a.name} — ${a.designation || t(lang, 'author')}`,
+    title: `${a.name} — ${a.designation || t(lang, 'author')}${n > 1 ? ` — ${t(lang, 'page')} ${n}` : ''}`,
     description: a.bio || (lang === 'en' ? `All stories by ${a.name}.` : `${a.name} की लिखी सभी ख़बरें।`),
-    alternates: alternatesFor(lang, `/author/${a.slug}`),
+    alternates: n > 1 ? { ...alt, canonical: `${alt.canonical}?page=${n}` } : alt,
   }
 }
 
@@ -40,6 +43,7 @@ export default async function AuthorPage({ params, searchParams }: Props) {
   if (!author) notFound()
   const page = Math.max(1, Number((await searchParams).page) || 1)
   const list = await listArticles({ where: { author: { equals: author.id } }, page, limit: 15 })
+  if (page > 1 && !list.docs.length) notFound()
   const photo = mediaOf(author.photo)
   const sameAs = Object.values(author.social || {}).filter((v) => typeof v === 'string' && v)
 

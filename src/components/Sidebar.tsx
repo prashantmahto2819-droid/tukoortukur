@@ -19,7 +19,7 @@ export async function Sidebar({
   showTrending?: boolean
 }) {
   const [trending, s, lang, latest, stories, cats] = await Promise.all([
-    getTrending(8),
+    showTrending ? getTrending(8) : Promise.resolve([] as any[]),
     getSettings(),
     getLang(),
     showLatest ? getLatest(6) : Promise.resolve({ docs: [] as any[] }),
@@ -70,7 +70,7 @@ export async function Sidebar({
 
       {latest.docs.length > 0 && (
         <section className="box">
-          <SectionHead title={t(lang, 'latest')} icon="⚡" />
+          <SectionHead title={t(lang, 'latest')} icon="⚡" href="/latest" />
           <ul className="mini-list">
             {latest.docs.map((a: any) => {
               const img = mediaOf(a.heroImage)

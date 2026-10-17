@@ -5,9 +5,10 @@ import { JsonLd } from './JsonLd'
 import { RichText } from './RichText'
 import { Sidebar } from './Sidebar'
 import { ShareBar } from './client/ShareBar'
+import { ReadingTools } from './client/ReadingTools'
 import { ViewTracker } from './client/ViewTracker'
 import { SliderSlot } from './SliderSlot'
-import { getAllCategories, getRelated, getSettings } from '@/lib/queries'
+import { getAllCategories, getRelated, getSettings, listArticles } from '@/lib/queries'
 import { formatDate, getLang, lp, t } from '@/lib/i18n'
 import { absUrl, articlePath, catOf, imgSrc, imgSrcSet, mediaOf, youtubeId } from '@/lib/utils'
 
@@ -21,7 +22,18 @@ const splitContent = (content: any) => {
 }
 
 export async function ArticleView({ a, preview = false }: { a: any; preview?: boolean }) {
-  const [settings, related, cats, lang] = await Promise.all([getSettings(), getRelated(a), getAllCategories(), getLang()])
+  const catId = typeof a.category === 'object' ? a.category?.id : a.category
+  const [settings, related, cats, lang, older] = await Promise.all([
+    getSettings(),
+    getRelated(a),
+    getAllCategories(),
+    getLang(),
+    // "Next story": the previous (older) story in the same category, else the latest overall
+    a.publishedAt && catId
+      ? listArticles({ where: { and: [{ category: { equals: catId } }, { publishedAt: { less_than: a.publishedAt } }] }, limit: 1 })
+      : Promise.resolve({ docs: [] as any[] }),
+  ])
+  const next = older.docs[0] || related[0] || null
   const cat = catOf(a.category)
   const parentId = cat ? (typeof (cat as any).parent === 'object' ? (cat as any).parent?.id : (cat as any).parent) : null
   const parent = parentId ? cats.find((c) => c.id === parentId) : null
@@ -75,6 +87,7 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
           </p>
         )}
         <h1>{a.title}</h1>
+        <ReadingTools labels={{ smaller: t(lang, 'smaller'), bigger: t(lang, 'bigger') }} />
         {a.excerpt && <p className="dek">{a.excerpt}</p>}
 
         <div className="byline">
@@ -217,11 +230,21 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
         <AdSlot pos="inArticle2" categoryId={(cat as any)?.id} />
         <SliderSlot place="article-bottom" categoryId={(cat as any)?.id} />
 
+        {next && (
+          <Link href={articlePath(next, lang)} className="next-story">
+            <span className="lbl">{t(lang, 'nextStory')} →</span>
+            <span className="row">
+              {mediaOf(next.heroImage) && <img src={imgSrc(next.heroImage, 320)} alt="" width={160} height={90} loading="lazy" />}
+              <strong>{next.title}</strong>
+            </span>
+          </Link>
+        )}
+
         {related.length > 0 && (
           <section>
             <SectionHead title={t(lang, 'alsoRead')} color={cat?.color} />
             <div className="cards">
-              {related.map((r: any) => (
+              {related.filter((r: any) => r.id !== next?.id).map((r: any) => (
                 <Card key={r.id} a={r} showCat={false} />
               ))}
             </div>

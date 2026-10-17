@@ -83,6 +83,7 @@ export default async function HomePage() {
   return (
     <>
       <div className="wrap">
+        <h1 className="sr-only">{t(lang, 'homeH1')}</h1>
         <StoryCircles stories={stories} />
         {live.length > 0 && (
           <div className="live-strip">
@@ -95,6 +96,9 @@ export default async function HomePage() {
                 {l.title}
               </Link>
             ))}
+            <Link href={lp(lang, '/live')} className="live-all">
+              {t(lang, 'allLive')} →
+            </Link>
           </div>
         )}
         <SliderSlot place="home-top" priority />
@@ -115,7 +119,7 @@ export default async function HomePage() {
 
           {latestRest.length > 0 && (
             <section>
-              <SectionHead title={t(lang, 'latest')} icon="⚡" />
+              <SectionHead title={t(lang, 'latest')} icon="⚡" href="/latest" />
               <div>
                 {latestRest.map((a, i) => (
                   <div key={a.id}>

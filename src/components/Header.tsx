@@ -10,7 +10,7 @@ export async function Header() {
   return (
     <header className="site-header">
       <div className="wrap head-row">
-        <Logo src={mediaOf(settings?.logo)?.url} en={settings?.siteName || undefined} href={lp(lang, '/')} />
+        <Logo src={mediaOf(settings?.logo)?.url} en={settings?.siteName || undefined} href={lp(lang, '/')} priority />
         <div className="head-actions">
           <nav className="lang-switch" aria-label="Language / भाषा">
             <a href={lp('hi', path)} hrefLang="hi" lang="hi" aria-current={lang === 'hi'}>

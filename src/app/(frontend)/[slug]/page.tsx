@@ -50,7 +50,13 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     }
   }
   const p = await getPage(slug)
-  if (p) return { title: p.seo?.metaTitle || p.title, description: p.seo?.metaDescription, alternates: alternatesFor(lang, `/${slug}`) }
+  if (p)
+    return {
+      title: p.seo?.metaTitle || p.title,
+      description: p.seo?.metaDescription,
+      alternates: alternatesFor(lang, `/${slug}`),
+      robots: p.seo?.noIndex ? { index: false, follow: true } : undefined,
+    }
   return {}
 }
 
@@ -80,6 +86,7 @@ export default async function SlugPage({ params, searchParams }: Props) {
     getChildCategories(cat.id),
     pageNum === 1 ? listStories(8, { category: { equals: cat.id } }) : Promise.resolve([]),
   ])
+  if (pageNum > 1 && !list.docs.length) notFound()
   const [first, ...rest] = list.docs
   const style = { ['--sec' as any]: cat.color || undefined } as any
 
