@@ -227,6 +227,31 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
           title={a.title}
           labels={{ share: t(lang, 'share'), copyLink: t(lang, 'copyLink'), copied: t(lang, 'copied') }}
         />
+        {(settings?.whatsappChannel || settings?.youtube || settings?.instagram) && (
+          <aside className="follow-strip">
+            <div>
+              <strong>{t(lang, 'followTitle')}</strong>
+              <span>{t(lang, 'followText')}</span>
+            </div>
+            <div className="links">
+              {settings.whatsappChannel && (
+                <a className="btn btn-wa btn-sm" href={settings.whatsappChannel} target="_blank" rel="noopener noreferrer">
+                  {t(lang, 'whatsapp')}
+                </a>
+              )}
+              {settings.youtube && (
+                <a className="btn btn-red btn-sm" href={settings.youtube} target="_blank" rel="noopener noreferrer">
+                  YouTube
+                </a>
+              )}
+              {settings.instagram && (
+                <a className="btn btn-ghost btn-sm" href={settings.instagram} target="_blank" rel="noopener noreferrer">
+                  Instagram
+                </a>
+              )}
+            </div>
+          </aside>
+        )}
         <AdSlot pos="inArticle2" categoryId={(cat as any)?.id} />
         <SliderSlot place="article-bottom" categoryId={(cat as any)?.id} />
 

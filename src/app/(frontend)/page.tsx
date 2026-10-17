@@ -12,7 +12,8 @@ import {
   TrendingStrip,
 } from '@/components/Cards'
 import { Sidebar } from '@/components/Sidebar'
-import { SliderSlot } from '@/components/SliderSlot'
+import { SliderSlot, resolvePlaced } from '@/components/SliderSlot'
+import { articlePath } from '@/lib/utils'
 import { getLang, lp, t } from '@/lib/i18n'
 import {
   getAllCategories,
@@ -44,11 +45,16 @@ export default async function HomePage() {
     getLang(),
   ])
 
+  // Stories already in the hero slider are not repeated in the lead / top list below it
+  const hero = await resolvePlaced('home-top')
+  const inSlider = new Set((hero?.slides || []).map((x) => x.href).filter(Boolean))
+  const fresh = (a: any) => !inSlider.has(articlePath(a, lang))
+  const pool = [...featured.docs.filter(fresh), ...latest.docs.filter(fresh)]
   // Lead = newest featured story, else newest story
-  const lead = featured.docs[0] || latest.docs[0]
+  const lead = pool[0] || featured.docs[0] || latest.docs[0]
   const shown = new Set([lead?.id])
-  const topSide = [...featured.docs.slice(1), ...latest.docs].filter((a) => !shown.has(a.id) && shown.add(a.id)).slice(0, 5)
-  const latestRest = latest.docs.filter((a) => !shown.has(a.id)).slice(0, 8)
+  const topSide = pool.filter((a) => !shown.has(a.id) && shown.add(a.id)).slice(0, 5)
+  const latestRest = latest.docs.filter((a) => !shown.has(a.id) && fresh(a)).slice(0, 8)
 
   // Category blocks: top-level categories marked "show on home", each with its sub-categories' news
   const homeCats = cats.filter((c) => c.showOnHome && !c.parent).slice(0, 10)

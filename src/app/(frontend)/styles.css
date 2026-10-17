@@ -584,3 +584,9 @@ a.col-latest:hover { color: var(--blue); }
 .linklike { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; }
 .linklike:hover { text-decoration: underline; }
 
+
+/* follow strip at the end of a story */
+.follow-strip { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 22px 0; padding: 16px 18px; border-radius: var(--radius); background: linear-gradient(135deg, #eef6ff, #fff5f5); border: 1px solid var(--line); }
+.follow-strip strong { display: block; font-size: 17px; color: var(--blue-deep); }
+.follow-strip span { color: var(--ink-soft); font-size: 15px; }
+.follow-strip .links { display: flex; gap: 8px; flex-wrap: wrap; }

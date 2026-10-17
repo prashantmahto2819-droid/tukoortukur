@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!l) return {}
   const img = mediaOf(l.heroImage)
   return {
-    title: `${l.isLive ? 'LIVE: ' : ''}${l.title}`,
+    title: `${l.isLive && !/live/i.test(l.title) ? 'LIVE: ' : ''}${l.title}`,
     description: l.summary,
     alternates: alternatesFor(lang, `/live/${l.slug}`),
     openGraph: { siteName: 'Tukoor Tukur', locale: lang === 'en' ? 'en_IN' : 'hi_IN', type: 'article', title: l.title, description: l.summary, images: img ? [absUrl(img.url)] : undefined },

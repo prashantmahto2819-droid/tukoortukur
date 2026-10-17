@@ -69,6 +69,16 @@ export const Categories: CollectionConfig = {
             })
             ids[c.slug] = doc.id
             created++
+            // English menu name straight away (translation runs in the background otherwise)
+            await req.payload.update({
+              collection: 'categories',
+              id: doc.id,
+              locale: 'en',
+              data: { name: c.nameEn } as any,
+              depth: 0,
+              req,
+              context: { skipTranslate: true },
+            })
           }
         }
         // Categories that are not in the standard list go after the standard ones

@@ -36,8 +36,8 @@ const live = (s: any, lang: string) => {
   return true
 }
 
-/** Shows the first matching slider for a place on the site (nothing if none). */
-export async function SliderSlot({ place, categoryId, priority = false }: { place: Place; categoryId?: number | string; priority?: boolean }) {
+/** The ready-to-show slider for a place (null if none) — also used by the homepage to avoid repeating its stories. */
+export const resolvePlaced = cache(async (place: Place, categoryId?: number | string) => {
   const [list, lang] = await Promise.all([getPlacedSliders(), getLang()])
   const s = list.find((x) => {
     if (!Array.isArray(x.placements) || !x.placements.includes(place) || !live(x, lang)) return false
@@ -50,7 +50,13 @@ export async function SliderSlot({ place, categoryId, priority = false }: { plac
   if (!s) return null
   const payload = await getPayload()
   const data = await resolveSlider(payload, s, lang)
-  if (!data?.slides.length) return null
+  return data?.slides.length ? data : null
+})
+
+/** Shows the first matching slider for a place on the site (nothing if none). */
+export async function SliderSlot({ place, categoryId, priority = false }: { place: Place; categoryId?: number | string; priority?: boolean }) {
+  const data = await resolvePlaced(place, categoryId)
+  if (!data) return null
   return (
     <div className={`slider-slot slider-slot--${place}`}>
       <Slider data={data} priority={priority} />
