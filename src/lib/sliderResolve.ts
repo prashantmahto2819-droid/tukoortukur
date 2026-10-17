@@ -97,8 +97,9 @@ export async function resolveSlider(
 
       if (r?.kind === 'article') {
         const a = articles.get(String(idOf(r.article)))
-        // Public pages only link to published stories; the studio preview shows drafts too
-        if (!a || (!opts.preview && a._status !== 'published')) return
+        // Public pages only link to stories that are published and whose publish time has come
+        const notYet = a?.publishedAt && new Date(a.publishedAt).getTime() > Date.now()
+        if (!a || (!opts.preview && (a._status !== 'published' || notYet))) return
         const base = fromArticle(a, lang, key)
         const img = m(r.image)
         slides.push({
@@ -130,7 +131,10 @@ export async function resolveSlider(
     })
   } else {
     const count = Math.min(10, Math.max(2, Number(s.count) || 5))
-    const and: Any[] = [{ _status: { equals: 'published' } }]
+    const and: Any[] = [
+      { _status: { equals: 'published' } },
+      { or: [{ publishedAt: { less_than_equal: new Date().toISOString() } }, { publishedAt: { exists: false } }] },
+    ]
     let sort = '-publishedAt'
     if (source === 'featured') and.push({ isFeatured: { equals: true } })
     if (source === 'trending') {

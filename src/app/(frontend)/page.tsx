@@ -68,8 +68,8 @@ export default async function HomePage() {
         <h1>{t(lang, 'welcome')}</h1>
         <p>{t(lang, 'welcomeText')}</p>
         <p style={{ marginTop: 18 }}>
-          <a href="/admin" className="btn">
-            {t(lang, 'openAdmin')}
+          <a href={lp(lang, '/columns')} className="btn">
+            {t(lang, 'columnsTitle')}
           </a>
         </p>
       </div>

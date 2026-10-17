@@ -39,6 +39,20 @@ export const publishedOrStaff: Access = ({ req: { user } }) => {
   return { _status: { equals: 'published' } } as Where
 }
 
+/** Like publishedOrStaff, but a story scheduled for later stays hidden until its time. */
+export const publishedNowOrStaff: Access = ({ req: { user } }) => {
+  if (isActiveUser(user)) return true
+  return {
+    and: [
+      { _status: { equals: 'published' } },
+      { or: [{ publishedAt: { less_than_equal: new Date().toISOString() } }, { publishedAt: { exists: false } }] },
+    ],
+  } as Where
+}
+
+/** Old versions / drafts history: only active staff. */
+export const staffOnly: Access = ({ req: { user } }) => isActiveUser(user)
+
 /** Admin/editor can edit everything; everyone else only their own content. */
 export const editorOrOwnContent: Access = ({ req: { user } }) => {
   if (!isActiveUser(user)) return false

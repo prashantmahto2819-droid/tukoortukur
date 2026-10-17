@@ -1,6 +1,6 @@
 import { cache } from 'react'
 import { getPayload } from '@/lib/payload'
-import { getSettings } from '@/lib/queries'
+import { getSettings, memo } from '@/lib/queries'
 import { getLang, t } from '@/lib/i18n'
 import { fitsSize, PLACEMENTS, RESERVE, type PlacementKey } from '@/lib/adSizes'
 import { mediaOf } from '@/lib/utils'
@@ -8,18 +8,23 @@ import { AdPush } from './client/AdPush'
 import { AdView } from './client/AdView'
 import { StickyAd } from './client/StickyAd'
 
-/** All running direct ads, fetched once per page render. */
+/** All running direct ads — one query per minute per server (not per page view). */
 const getLiveAds = cache(async () => {
-  const payload = await getPayload()
-  const res = await payload.find({
-    collection: 'ads',
-    where: { active: { equals: true } },
-    limit: 200,
-    depth: 1,
-    overrideAccess: true,
+  const docs = await memo('ads:active', 60, async () => {
+    const payload = await getPayload()
+    const res = await payload.find({
+      collection: 'ads',
+      where: { active: { equals: true } },
+      limit: 200,
+      depth: 1,
+      overrideAccess: true,
+      // only what the banner needs (not the private notes/advertiser contact)
+      select: { placements: true, desktopImage: true, mobileImage: true, url: true, altText: true, language: true, categories: true, startDate: true, endDate: true, weight: true, name: true },
+    })
+    return res.docs as any[]
   })
   const now = Date.now()
-  return (res.docs as any[]).filter(
+  return docs.filter(
     (a) => (!a.startDate || new Date(a.startDate).getTime() <= now) && (!a.endDate || new Date(a.endDate).getTime() >= now),
   )
 })

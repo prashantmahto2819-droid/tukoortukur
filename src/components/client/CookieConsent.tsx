@@ -23,6 +23,10 @@ export function CookieConsent({
     } catch {}
     if (saved === 'granted') update('granted')
     else if (!saved) setShow(true)
+    // "Cookie settings" link in the footer re-opens this box
+    const open = () => setShow(true)
+    window.addEventListener('tt-open-consent', open)
+    return () => window.removeEventListener('tt-open-consent', open)
   }, [])
 
   const update = (v: 'granted' | 'denied') => {

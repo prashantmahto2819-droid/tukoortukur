@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import { getPayload } from '@/lib/payload'
 import { getLang } from '@/lib/i18n'
+import { memo } from '@/lib/queries'
 import { resolveSlider } from '@/lib/sliderResolve'
 import { Slider } from './client/Slider'
 
@@ -8,17 +9,20 @@ type Place = 'home-top' | 'home-middle' | 'category-top' | 'article-bottom' | 'c
 
 /** All published sliders that have a site placement — one query per page view. */
 const getPlacedSliders = cache(async () => {
-  const payload = await getPayload()
+  const lang = await getLang()
   try {
-    const res = await payload.find({
-      collection: 'sliders',
-      where: { and: [{ _status: { equals: 'published' } }, { placements: { exists: true } }] },
-      sort: 'order',
-      limit: 50,
-      depth: 0,
-      locale: await getLang(),
+    return await memo(`sliders:placed:${lang}`, 60, async () => {
+      const payload = await getPayload()
+      const res = await payload.find({
+        collection: 'sliders',
+        where: { and: [{ _status: { equals: 'published' } }, { placements: { exists: true } }] },
+        sort: 'order',
+        limit: 50,
+        depth: 0,
+        locale: lang,
+      })
+      return res.docs as any[]
     })
-    return res.docs as any[]
   } catch {
     return []
   }

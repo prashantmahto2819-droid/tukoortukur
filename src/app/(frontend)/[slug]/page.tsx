@@ -57,7 +57,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
       description,
       alternates: n > 1 ? { ...alt, canonical: `${alt.canonical}?page=${n}` } : alt,
       robots: cat.seo?.noIndex ? { index: false } : undefined,
-      openGraph: { title, description, url: absUrl(lp(lang, `/${slug}`)), images: ['/og-default.png'] },
+      openGraph: { siteName: 'Tukoor Tukur', locale: lang === 'en' ? 'en_IN' : 'hi_IN', type: 'website', title, description, url: absUrl(lp(lang, `/${slug}`)), images: ['/og-default.png'] },
+      twitter: { card: 'summary_large_image', title, description, images: ['/og-default.png'] },
     }
   }
   const p = await getPage(slug)

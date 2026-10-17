@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { canPublish, editorOrOwnContent, publishedOrStaff } from '../access'
+import { canPublish, editorOrOwnContent, publishedOrStaff, staffOnly } from '../access'
 import { slugField } from '../fields/slug'
 import { populatePublishedAt, setAuthor } from '../hooks/common'
 import { autoTranslate, autoTranslatedField, plainRow } from '../lib/translate'
@@ -14,7 +14,7 @@ export const WebStories: CollectionConfig = {
     group: 'Content',
     description: '5–15 slides best hain. Har photo 9:16 (720×1280) ho aur slide par text kam ho.',
   },
-  access: { read: publishedOrStaff, create: ({ req: { user } }) => canPublish(user), update: editorOrOwnContent, delete: editorOrOwnContent },
+  access: { read: publishedOrStaff, readVersions: staffOnly, create: ({ req: { user } }) => canPublish(user), update: editorOrOwnContent, delete: editorOrOwnContent },
   defaultSort: '-publishedAt',
   versions: { drafts: { schedulePublish: true }, maxPerDoc: 5 },
   hooks: {

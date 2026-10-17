@@ -18,7 +18,8 @@ export const Media: CollectionConfig = {
   access: {
     read: anyone,
     create: isLoggedIn,
-    update: isLoggedIn,
+    // changing an existing file (site logo, a colleague's photo) is for editors/admin only
+    update: isEditorOrAdmin,
     delete: isEditorOrAdmin,
   },
   fields: [

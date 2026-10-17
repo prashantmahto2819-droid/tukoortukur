@@ -4,9 +4,12 @@ import { getLang, getPath, lp, t } from '@/lib/i18n'
 import { articlePath, mediaOf } from '@/lib/utils'
 import { PlayIcon, SearchIcon, UserIcon } from './Icons'
 import { Logo } from './Logo'
+import { TickerPause } from './client/TickerPause'
 
 export async function Header() {
   const [settings, cats, lang, path] = await Promise.all([getSettings(), getMenuCategories(), getLang(), getPath()])
+  // first part of the URL (e.g. "sports" for /sports or /sports/some-story) → highlight that menu item
+  const section = path.split('/')[1] || ''
   return (
     <header className="site-header">
       <div className="wrap head-row">
@@ -36,21 +39,31 @@ export async function Header() {
       <nav className="cat-nav" aria-label={t(lang, 'categories')}>
         <ul>
           <li>
-            <Link href={lp(lang, '/')}>{t(lang, 'home')}</Link>
+            <Link href={lp(lang, '/')} aria-current={path === '/' ? 'page' : undefined}>
+              {t(lang, 'home')}
+            </Link>
           </li>
           {cats.map((c) => (
             <li key={c.id}>
-              <Link href={lp(lang, `/${c.slug}`)}>{c.name}</Link>
+              <Link href={lp(lang, `/${c.slug}`)} aria-current={section === c.slug ? 'page' : undefined}>
+                {c.name}
+              </Link>
             </li>
           ))}
           <li>
-            <Link href={lp(lang, '/columns')}>{t(lang, 'columns')}</Link>
+            <Link href={lp(lang, '/columns')} aria-current={section === 'columns' ? 'page' : undefined}>
+              {t(lang, 'columns')}
+            </Link>
           </li>
           <li>
-            <Link href={lp(lang, '/web-stories')}>{t(lang, 'webStories')}</Link>
+            <Link href={lp(lang, '/web-stories')} aria-current={section === 'web-stories' ? 'page' : undefined}>
+              {t(lang, 'webStories')}
+            </Link>
           </li>
           <li>
-            <Link href={lp(lang, '/reels')}>{t(lang, 'reels')}</Link>
+            <Link href={lp(lang, '/reels')} aria-current={section === 'reels' ? 'page' : undefined}>
+              {t(lang, 'reels')}
+            </Link>
           </li>
         </ul>
       </nav>
@@ -62,7 +75,11 @@ export async function Ticker() {
   const [settings, breaking, lang] = await Promise.all([getSettings(), getBreaking(), getLang()])
   const items: { text: string; href?: string }[] = [
     ...breaking.map((a: any) => ({ text: a.title, href: articlePath(a, lang) })),
-    ...((settings?.tickerItems as any[]) || []).map((x) => ({ text: x.text, href: x.link || undefined })),
+    // links typed in Site Settings like "/sports" get the /en prefix on the English site
+    ...((settings?.tickerItems as any[]) || []).map((x) => ({
+      text: x.text,
+      href: x.link ? (x.link.startsWith('/') && !x.link.startsWith('//') ? lp(lang, x.link) : x.link) : undefined,
+    })),
   ]
   if (!items.length) return null
   const dur = `${Math.max(25, items.length * 9)}s`
@@ -73,6 +90,7 @@ export async function Ticker() {
           <span className="dot" aria-hidden="true" />
           {t(lang, 'breaking')}
         </span>
+        <TickerPause labels={{ pause: lang === 'en' ? 'Pause' : 'रोकें', play: lang === 'en' ? 'Play' : 'चलाएँ' }} />
         <div className="ticker-track">
           <div className="ticker-move" style={{ ['--dur' as any]: dur }}>
             {items.map((it, i) =>

@@ -91,7 +91,7 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
         {a.excerpt && <p className="dek">{a.excerpt}</p>}
 
         <div className="byline">
-          {authorPhoto && <img src={authorPhoto.url} alt="" />}
+          {authorPhoto && <img src={imgSrc(author.photo, 160) || authorPhoto.url} alt="" width={44} height={44} />}
           <div>
             {author ? (
               <Link href={lp(lang, `/author/${author.slug}`)} className="who">
@@ -196,7 +196,7 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
 
         {a.articleType && a.articleType !== 'news' && (
           <aside className="writer-box">
-            {authorPhoto && <img src={authorPhoto.url} alt="" width={72} height={72} />}
+            {authorPhoto && <img src={imgSrc(author.photo, 160) || authorPhoto.url} alt="" width={72} height={72} loading="lazy" />}
             <div>
               {author && (
                 <Link href={lp(lang, `/author/${author.slug}`)} className="who">

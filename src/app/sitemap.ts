@@ -32,7 +32,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       limit: 1000, // D1 caps bound values per query; older news stays discoverable via category pages
       sort: '-publishedAt',
       depth: 1,
-      select: { slug: true, category: true, updatedAt: true },
+      select: { slug: true, category: true, updatedAt: true, tags: true },
       pagination: false,
     }),
     // English versions that really exist (not the Hindi fallback)
@@ -59,6 +59,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     (articlesEn.docs as any[]).filter((a) => typeof a.title === 'string' && !/[ऀ-ॿ]{4,}/.test(a.title)).map((a) => a.slug),
   )
 
+  const usedTags = new Set<string>()
+  for (const a of articles.docs as any[]) for (const t of a.tags || []) usedTags.add(String(typeof t === 'object' ? t?.id : t))
+
   return [
     ...both('/', { changeFrequency: 'always', priority: 1 }),
     ...both('/latest', { changeFrequency: 'always', priority: 0.9 }),
@@ -80,7 +83,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(stories.docs as any[]).flatMap((s) => hiOnly(`/web-stories/${s.slug}`, { lastModified: s.updatedAt })),
     ...(reels.docs as any[]).flatMap((r) => hiOnly(`/reels/${r.slug}`, { lastModified: r.updatedAt })),
     ...(cols.docs as any[]).flatMap((c) => both(`/columns/${c.slug}`, { lastModified: c.updatedAt, priority: 0.5 })),
-    ...(tags.docs as any[]).flatMap((t) => hiOnly(`/tag/${t.slug}`, { priority: 0.4 })),
+    // only tags that actually have stories (empty tag pages are thin content)
+    ...(tags.docs as any[]).filter((t) => usedTags.has(String(t.id))).flatMap((t) => hiOnly(`/tag/${t.slug}`, { priority: 0.4 })),
     ...team.filter((u: any) => u.slug).flatMap((u: any) => hiOnly(`/author/${u.slug}`, { priority: 0.4 })),
     ...(pages.docs as any[]).flatMap((p) => both(`/${p.slug}`, { lastModified: p.updatedAt, priority: 0.3 })),
   ]

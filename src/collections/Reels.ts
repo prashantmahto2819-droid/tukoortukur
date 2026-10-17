@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
+import { countThisView } from '../lib/viewGuard'
 import { sql } from '@payloadcms/db-d1-sqlite'
-import { canPublish, editorOrOwnContent, publishedOrStaff } from '../access'
+import { canPublish, editorOrOwnContent, publishedOrStaff, staffOnly } from '../access'
 import { slugField } from '../fields/slug'
 import { populatePublishedAt, setAuthor } from '../hooks/common'
 import { autoTranslate, autoTranslatedField } from '../lib/translate'
@@ -19,7 +20,7 @@ export const Reels: CollectionConfig = {
     defaultColumns: ['title', 'source', 'category', '_status', 'publishedAt', 'views'],
     group: 'Content',
   },
-  access: { read: publishedOrStaff, create: ({ req: { user } }) => canPublish(user), update: editorOrOwnContent, delete: editorOrOwnContent },
+  access: { read: publishedOrStaff, readVersions: staffOnly, create: ({ req: { user } }) => canPublish(user), update: editorOrOwnContent, delete: editorOrOwnContent },
   defaultSort: '-publishedAt',
   versions: { drafts: { schedulePublish: true }, maxPerDoc: 5 },
   hooks: {
@@ -43,6 +44,7 @@ export const Reels: CollectionConfig = {
       handler: async (req) => {
         const id = Number(req.routeParams?.id)
         if (!Number.isInteger(id) || id <= 0) return Response.json({ ok: false }, { status: 400 })
+        if (!countThisView(req as any, `reels:${id}`)) return Response.json({ ok: true })
         try {
           const db = (req.payload.db as any).drizzle
           await db.run(sql`UPDATE reels SET views = COALESCE(views, 0) + 1 WHERE id = ${id}`)

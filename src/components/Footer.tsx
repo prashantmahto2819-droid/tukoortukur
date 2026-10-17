@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { CookieSettingsLink } from './client/CookieSettingsLink'
 import { getFooterPages, getMenuCategories, getSettings } from '@/lib/queries'
 import { getLang, lp, t } from '@/lib/i18n'
 import { mediaOf } from '@/lib/utils'
@@ -118,6 +119,9 @@ export async function Footer() {
                 </li>
                 <li>
                   <a href="/feed.xml">RSS Feed</a>
+                </li>
+                <li>
+                  <CookieSettingsLink label={lang === 'en' ? 'Cookie settings' : 'कुकी सेटिंग'} />
                 </li>
                 <li>
                   <a href="/admin/login" rel="nofollow">

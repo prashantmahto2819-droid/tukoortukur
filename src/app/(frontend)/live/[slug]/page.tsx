@@ -9,7 +9,7 @@ import { Sidebar } from '@/components/Sidebar'
 import { AutoRefresh } from '@/components/client/AutoRefresh'
 import { ShareBar } from '@/components/client/ShareBar'
 import { getPayload } from '@/lib/payload'
-import { absUrl, catOf, mediaOf } from '@/lib/utils'
+import { absUrl, catOf, imgSrc, imgSrcSet, mediaOf } from '@/lib/utils'
 import { alternatesFor, formatDate, formatTime, getLang, lp, t } from '@/lib/i18n'
 
 type Props = { params: Promise<{ slug: string }> }
@@ -37,7 +37,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${l.isLive ? 'LIVE: ' : ''}${l.title}`,
     description: l.summary,
     alternates: alternatesFor(lang, `/live/${l.slug}`),
-    openGraph: { title: l.title, description: l.summary, images: img ? [absUrl(img.url)] : undefined },
+    openGraph: { siteName: 'Tukoor Tukur', locale: lang === 'en' ? 'en_IN' : 'hi_IN', type: 'article', title: l.title, description: l.summary, images: img ? [absUrl(img.url)] : undefined },
+    twitter: { card: 'summary_large_image', title: l.title, description: l.summary, images: img ? [absUrl(img.url)] : undefined },
   }
 }
 
@@ -74,7 +75,7 @@ export default async function LivePage({ params }: Props) {
         </div>
         {hero && (
           <div className="thumb" style={{ marginBottom: 20 }}>
-            <img src={hero.url} alt={hero.alt} fetchPriority="high" />
+            <img src={imgSrc(l.heroImage, 1200) || hero.url} srcSet={imgSrcSet(l.heroImage, [480, 800, 1200])} sizes="(min-width: 1000px) 820px, 100vw" alt={hero.alt} width={hero.width} height={hero.height} fetchPriority="high" />
           </div>
         )}
         <ShareBar
@@ -91,7 +92,7 @@ export default async function LivePage({ params }: Props) {
                 <time dateTime={u.time}>{formatTime(u.time, lang)}</time>
                 {u.headline && <h2>{u.headline}</h2>}
                 <RichText data={u.body} />
-                {img && <img src={img.url} alt={img.alt} loading="lazy" style={{ borderRadius: 8, marginTop: 8 }} />}
+                {img && <img src={imgSrc(u.image, 800) || img.url} alt={img.alt} width={img.width} height={img.height} loading="lazy" style={{ borderRadius: 8, marginTop: 8, height: 'auto' }} />}
                 {i === 2 && <AdSlot pos="inArticle" />}
               </li>
             )

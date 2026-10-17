@@ -1,8 +1,9 @@
+import { countThisView } from '../lib/viewGuard'
 import { APIError, type CollectionConfig } from 'payload'
 import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
 import { sql } from '@payloadcms/db-d1-sqlite'
-import { canPublish, editorOrOwnContent, hasRole, isLoggedIn, needsReview, publishedOrStaff } from '../access'
+import { canPublish, editorOrOwnContent, hasRole, isLoggedIn, needsReview, publishedNowOrStaff, staffOnly } from '../access'
 import { EmbedBlock } from '../blocks/Embed'
 import { SliderBlock } from '../blocks/Slider'
 import { seoField } from '../fields/seo'
@@ -21,7 +22,8 @@ export const Articles: CollectionConfig = {
     preview: (doc: any) => (doc?.slug ? `/preview/articles/${doc.slug}` : null),
   },
   access: {
-    read: publishedOrStaff,
+    read: publishedNowOrStaff,
+    readVersions: staffOnly,
     create: isLoggedIn,
     update: editorOrOwnContent,
     delete: editorOrOwnContent,
@@ -67,7 +69,8 @@ export const Articles: CollectionConfig = {
         if (!user) return data
         if (needsReview(user)) {
           // Columnist / guest: work goes live only after an editor approves it
-          if (data._status === 'published' && originalDoc?._status !== 'published') {
+          // also blocks "Publish changes" on a story that is already live
+          if (data._status === 'published') {
             throw new APIError(
               'Aap seedhe publish nahi kar sakte. Sidebar mein Review = "📤 Editor ko bhejein" chunkar "Save Draft" dabayein — Editor jaanchkar publish karenge.',
               403,
@@ -144,6 +147,7 @@ export const Articles: CollectionConfig = {
       handler: async (req) => {
         const id = Number(req.routeParams?.id)
         if (!Number.isInteger(id) || id <= 0) return Response.json({ ok: false }, { status: 400 })
+        if (!countThisView(req as any, `articles:${id}`)) return Response.json({ ok: true })
         try {
           const db = (req.payload.db as any).drizzle
           await db.run(sql`UPDATE articles SET views = COALESCE(views, 0) + 1 WHERE id = ${id}`)
@@ -352,21 +356,21 @@ export const Articles: CollectionConfig = {
           type: 'checkbox',
           defaultValue: false,
           label: '🔴 Breaking (ticker, 24 ghante)',
-          access: { update: ({ req: { user } }) => canPublish(user) },
+          access: { create: ({ req: { user } }) => canPublish(user), update: ({ req: { user } }) => canPublish(user) },
         },
         {
           name: 'isFeatured',
           type: 'checkbox',
           defaultValue: false,
           label: '⭐ Homepage top story',
-          access: { update: ({ req: { user } }) => canPublish(user) },
+          access: { create: ({ req: { user } }) => canPublish(user), update: ({ req: { user } }) => canPublish(user) },
         },
         {
           name: 'isTrending',
           type: 'checkbox',
           defaultValue: false,
           label: '🔥 Trending mein pin',
-          access: { update: ({ req: { user } }) => canPublish(user) },
+          access: { create: ({ req: { user } }) => canPublish(user), update: ({ req: { user } }) => canPublish(user) },
         },
       ],
     },
@@ -383,7 +387,10 @@ export const Articles: CollectionConfig = {
       type: 'relationship',
       relationTo: 'users',
       label: 'Lekhak',
-      access: { update: ({ req: { user } }) => hasRole(user, 'admin', 'editor') },
+      access: {
+        create: ({ req: { user } }) => hasRole(user, 'admin', 'editor'),
+        update: ({ req: { user } }) => hasRole(user, 'admin', 'editor'),
+      },
       admin: { position: 'sidebar', description: 'Khaali = jo likh raha hai wahi.' },
     },
     {

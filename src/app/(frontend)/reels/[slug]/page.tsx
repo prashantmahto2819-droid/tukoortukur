@@ -31,7 +31,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: r.title,
     description: r.caption || r.title,
     alternates: alternatesFor(lang, `/reels/${r.slug}`),
-    openGraph: { type: 'video.other', title: r.title, images: item?.poster ? [absUrl(item.poster)] : undefined },
+    openGraph: { siteName: 'Tukoor Tukur', locale: lang === 'en' ? 'en_IN' : 'hi_IN', type: 'video.other', title: r.title, images: item?.poster ? [absUrl(item.poster)] : undefined },
+    twitter: { card: 'summary_large_image', title: r.title, images: item?.poster ? [absUrl(item.poster)] : undefined },
   }
 }
 

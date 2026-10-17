@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
-import { canPublish, editorOrOwnContent, publishedOrStaff } from '../access'
+import { canPublish, editorOrOwnContent, publishedOrStaff, staffOnly } from '../access'
 import { slugField } from '../fields/slug'
 import { populatePublishedAt, setAuthor } from '../hooks/common'
 import { autoTranslate, autoTranslatedField, plainRow } from '../lib/translate'
@@ -15,7 +15,7 @@ export const LiveBlogs: CollectionConfig = {
     group: 'Content',
     description: 'Naya update sabse UPAR jodein. Page har 30 second mein apne aap refresh hota hai.',
   },
-  access: { read: publishedOrStaff, create: ({ req: { user } }) => canPublish(user), update: editorOrOwnContent, delete: editorOrOwnContent },
+  access: { read: publishedOrStaff, readVersions: staffOnly, create: ({ req: { user } }) => canPublish(user), update: editorOrOwnContent, delete: editorOrOwnContent },
   defaultSort: '-updatedAt',
   versions: { drafts: true, maxPerDoc: 5 },
   hooks: {

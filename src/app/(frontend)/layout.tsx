@@ -10,7 +10,7 @@ import { CookieConsent } from '@/components/client/CookieConsent'
 import { BackToTop } from '@/components/client/BackToTop'
 import { BottomNav } from '@/components/BottomNav'
 import { getSettings } from '@/lib/queries'
-import { getLang, getPath, lp, t } from '@/lib/i18n'
+import { looksHindi, getLang, getPath, lp, t } from '@/lib/i18n'
 import { absUrl, mediaOf, siteUrl } from '@/lib/utils'
 import './styles.css'
 
@@ -34,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const fallbackTag = lang === 'en' ? 'Every story, watched closely' : 'हर ख़बर पर नज़र'
   return {
     metadataBase: new URL(siteUrl()),
-    title: { default: `${name} — ${s?.tagline || fallbackTag}`, template: `%s | ${name}` },
+    title: { default: `${name} — ${s?.tagline && !(lang === 'en' && looksHindi(s.tagline)) ? s.tagline : fallbackTag}`, template: `%s | ${name}` },
     description:
       s?.homeSeoDescription ||
       (lang === 'en'

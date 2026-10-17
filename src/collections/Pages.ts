@@ -2,7 +2,7 @@ import type { CollectionConfig } from 'payload'
 import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { EmbedBlock } from '../blocks/Embed'
 import { SliderBlock } from '../blocks/Slider'
-import { anyone, isEditorOrAdmin } from '../access'
+import { anyone, isEditorOrAdmin, staffOnly } from '../access'
 import { seoField } from '../fields/seo'
 import { slugField } from '../fields/slug'
 import { autoTranslate, autoTranslatedField } from '../lib/translate'
@@ -12,7 +12,7 @@ export const Pages: CollectionConfig = {
   slug: 'pages',
   labels: { singular: 'Page', plural: 'Pages (About, Privacy…)' },
   admin: { useAsTitle: 'title', defaultColumns: ['title', 'slug', 'showInFooter'], group: 'Settings' },
-  access: { read: anyone, create: isEditorOrAdmin, update: isEditorOrAdmin, delete: isEditorOrAdmin },
+  access: { read: anyone, readVersions: staffOnly, create: isEditorOrAdmin, update: isEditorOrAdmin, delete: isEditorOrAdmin },
   hooks: {
     afterChange: [
       autoTranslate((doc, job) => {

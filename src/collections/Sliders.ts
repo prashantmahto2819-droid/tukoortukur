@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { isActiveUser, isEditorOrAdmin, publishedOrStaff } from '../access'
+import { isActiveUser, isEditorOrAdmin, publishedOrStaff, staffOnly } from '../access'
 import { resolveSlider } from '../lib/sliderResolve'
 
 export const SLIDER_PLACES = [
@@ -41,7 +41,7 @@ export const Sliders: CollectionConfig = {
     },
     preview: (doc: any) => (doc?.id ? `/slider-preview/${doc.id}` : null),
   },
-  access: { read: publishedOrStaff, create: isEditorOrAdmin, update: isEditorOrAdmin, delete: isEditorOrAdmin },
+  access: { read: publishedOrStaff, readVersions: staffOnly, create: isEditorOrAdmin, update: isEditorOrAdmin, delete: isEditorOrAdmin },
   versions: { drafts: { autosave: { interval: 1500 } }, maxPerDoc: 15 },
   defaultSort: 'order',
   endpoints: [

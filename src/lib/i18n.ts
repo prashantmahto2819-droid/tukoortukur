@@ -70,10 +70,10 @@ const dict = {
   emptyAuthor: { hi: 'अभी कोई ख़बर नहीं।', en: 'No stories yet.' },
   noStories: { hi: 'अभी कोई स्टोरी नहीं है।', en: 'No stories yet.' },
   noReels: { hi: 'अभी कोई रील नहीं है।', en: 'No reels yet.' },
-  welcome: { hi: 'स्वागत है!', en: 'Welcome!' },
+  welcome: { hi: 'टुकूर टुकुर में आपका स्वागत है!', en: 'Welcome to Tukoor Tukur!' },
   welcomeText: {
-    hi: 'अभी कोई ख़बर प्रकाशित नहीं हुई है। Admin panel में जाकर पहली ख़बर लिखें।',
-    en: 'No stories published yet. Open the admin panel to write the first one.',
+    hi: 'ताज़ा ख़बरें बस आने ही वाली हैं। तब तक हमारे स्तंभ पढ़िए या सोशल मीडिया पर जुड़िए।',
+    en: 'Fresh stories are on their way. Meanwhile, read our columns or follow us on social media.',
   },
   openAdmin: { hi: 'Admin panel खोलें', en: 'Open admin panel' },
   notFound: { hi: 'यह पेज नहीं मिला', en: 'Page not found' },

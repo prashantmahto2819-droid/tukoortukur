@@ -7,7 +7,7 @@ import { JsonLd } from '@/components/JsonLd'
 import { Sidebar } from '@/components/Sidebar'
 import { getPayload } from '@/lib/payload'
 import { listArticles } from '@/lib/queries'
-import { absUrl, mediaOf } from '@/lib/utils'
+import { absUrl, imgSrc, mediaOf } from '@/lib/utils'
 import { ArrowIcon } from '@/components/Icons'
 import { alternatesFor, getLang, lp, t } from '@/lib/i18n'
 
@@ -51,7 +51,7 @@ export default async function AuthorPage({ params, searchParams }: Props) {
     <div className="wrap grid-main">
       <div>
         <div className="author-head">
-          {photo && <img src={photo.url} alt={author.name} />}
+          {photo && <img src={imgSrc(author.photo, 320) || photo.url} alt={author.name} width={96} height={96} />}
           <div>
             <h1 style={{ fontSize: 28 }}>{author.name}</h1>
             {author.designation && <p style={{ margin: 0, fontWeight: 600 }}>{author.designation}</p>}

@@ -2,13 +2,31 @@ import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { cache } from 'react'
 import { ArticleView } from '@/components/ArticleView'
-import { getArticle } from '@/lib/queries'
+import { getArticle, memo } from '@/lib/queries'
+import { getPayload } from '@/lib/payload'
 import { absUrl, articlePath, catOf, mediaOf } from '@/lib/utils'
 import { alternatesFor, getLang, looksHindi, lp } from '@/lib/i18n'
 
 type Props = { params: Promise<{ slug: string; article: string }> }
 
 const load = cache((slug: string) => getArticle(slug))
+
+/** Does a real English version exist (not just the Hindi fallback)? */
+const hasEnglish = (id: number | string) =>
+  memo(`en-ok:${id}`, 300, async () => {
+    const payload = await getPayload()
+    const r = await payload.find({
+      collection: 'articles',
+      where: { id: { equals: id } },
+      locale: 'en',
+      fallbackLocale: false as any,
+      limit: 1,
+      depth: 0,
+      select: { title: true },
+    })
+    const title = (r.docs[0] as any)?.title
+    return typeof title === 'string' && title.trim() !== '' && !looksHindi(title)
+  }).catch(() => true)
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { article } = await params
@@ -24,10 +42,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: untranslated ? { canonical: lp('hi', articlePath(a)) } : alternatesFor(lang, articlePath(a)),
+    // hreflang only when the other language really exists
+    alternates: untranslated || (lang === 'hi' && !(await hasEnglish(a.id))) ? { canonical: lp(lang === 'en' ? 'hi' : lang, articlePath(a)) } : alternatesFor(lang, articlePath(a)),
     keywords: a.seo?.focusKeyword ? [a.seo.focusKeyword] : undefined,
     robots: a.seo?.noIndex || untranslated ? { index: false, follow: true } : undefined,
     openGraph: {
+      siteName: 'Tukoor Tukur',
       type: 'article',
       title,
       description,
@@ -39,7 +59,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       section: catOf(a.category)?.name,
       authors: author ? [author.name] : undefined,
     },
-    twitter: { card: 'summary_large_image', title, description },
+    twitter: { card: 'summary_large_image', title, description, images: img ? [absUrl(img.url)] : undefined },
   }
 }
 

@@ -131,7 +131,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
     ${ctaPage}
     ${
       ga
-        ? `<amp-analytics type="gtag" data-credentials="include"><script type="application/json">{"vars":{"gtag_id":"${ga}","config":{"${ga}":{"groups":"default"}}}}</script></amp-analytics>`
+        ? `<amp-analytics type="gtag" data-credentials="omit"><script type="application/json">{"vars":{"gtag_id":"${ga}","config":{"${ga}":{"groups":"default","anonymize_ip":true,"allow_google_signals":false,"allow_ad_personalization_signals":false}}}}</script></amp-analytics>`
         : ''
     }
   </amp-story>
