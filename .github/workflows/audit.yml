@@ -1,0 +1,53 @@
+name: Site audit
+on:
+  push:
+    branches: ['diag/audit']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      PAYLOAD_SECRET: diag-secret-123
+      NODE_OPTIONS: --max-old-space-size=6000
+      CLOUDFLARE_ENV: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Tools
+        run: |
+          mkdir -p /tmp/pw && cp scripts/audit/*.mjs /tmp/pw/ && cd /tmp/pw && npm init -y > /dev/null
+          npm i playwright@1.56.1 lighthouse@12.8.2 > /dev/null 2>&1; npx playwright install --with-deps chromium > /dev/null 2>&1
+      - name: Live crawl + Lighthouse
+        run: |
+          mkdir -p out/lh out/shots
+          node /tmp/pw/crawl.mjs https://tukoortukur.com out/live.json 300 > out/live.log 2>&1 || true
+          CHROME=$(ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome | head -1); echo "chrome $CHROME" >> out/live.log
+          for u in / /sports /about /columns; do n=$(echo $u | tr '/' '_'); for f in mobile desktop; do
+            P=""; [ $f = desktop ] && P="--preset=desktop"
+            timeout 240 /tmp/pw/node_modules/.bin/lighthouse "https://tukoortukur.com$u" --chrome-path="$CHROME" --chrome-flags="--headless=new --no-sandbox" $P --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=out/lh/live$n-$f.json --quiet || true
+          done; done
+      - run: pnpm install --frozen-lockfile > out/ci.log 2>&1
+      - name: Local seeded site
+        run: |
+          timeout 300 pnpm payload migrate < /dev/null >> out/ci.log 2>&1 || echo MIGRATE_FAILED >> out/ci.log
+          timeout 300 pnpm seed < /dev/null >> out/ci.log 2>&1 || echo SEED_FAILED >> out/ci.log
+          (npx next dev --webpack -p 3000 > out/dev.log 2>&1 &)
+          for i in $(seq 1 90); do curl -s -o /dev/null http://localhost:3000/admin/login && break; sleep 2; done
+          curl -s -X POST http://localhost:3000/api/users/first-register -H 'Content-Type: application/json' -d '{"email":"a@b.co","password":"Passw0rd!x","name":"Admin"}' > /dev/null
+          node /tmp/pw/seed-shoot.mjs http://localhost:3000 out/shots > out/local-shots.log 2>&1 || true
+          node /tmp/pw/crawl.mjs http://localhost:3000 out/local.json 220 > out/local.log 2>&1 || true
+      - name: Save
+        if: always()
+        run: |
+          pkill -f "next dev" || true; sleep 2
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -rf /tmp/l; cp -r out /tmp/l
+          git checkout -q --orphan ci-logs; git rm -rfq . >/dev/null 2>&1 || true; git clean -fdxq || true
+          cp -r /tmp/l/* . ; echo "audit ${GITHUB_SHA}" > meta.txt
+          git add -A ; git commit -qm "audit ${GITHUB_SHA}"; git push -f origin ci-logs
