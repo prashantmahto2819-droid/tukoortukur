@@ -15,7 +15,7 @@ jobs:
       - name: Edge cache + status checks
         run: |
           B=https://tukoortukur.com
-          for p in / / /latest /latest /en /admin/login /this-does-not-exist /api/articles/versions; do
+          for p in / /subscribe /unsubscribe /sitemap.xml /sitemaps/main.xml /sitemaps/articles-1.xml /sw.js /api/push-subscriptions/key /admin/login /this-does-not-exist; do
             echo "$p $(curl -s -o /dev/null -D - -w 'code=%{http_code} ttfb=%{time_starttransfer}' "$B$p" | grep -i -E 'x-tt-cache|code=' | tr '\r\n' '  ')" >> live.log
             sleep 1
           done
