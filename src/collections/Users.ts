@@ -43,14 +43,9 @@ export const Users: CollectionConfig = {
     },
   },
   hooks: {
-    // Login sessions are private: only the person themself (or an admin) may see them
-    afterRead: [
-      ({ doc, req }) => {
-        const u: any = req.user
-        if (doc && !(u && (u.role === 'admin' || String(u.id) === String(doc.id)))) delete (doc as any).sessions
-        return doc
-      },
-    ],
+    // NOTE: never strip `sessions` in an afterRead hook — Payload's login check reads the user
+    // through the Local API and needs them (it logged everyone out). The built-in sessions
+    // field is already readable only by the account owner.
     beforeChange: [
       async ({ data, originalDoc, operation, req }) => {
         // The very first account must be an active admin, otherwise nobody can manage the site
