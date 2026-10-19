@@ -183,13 +183,14 @@ async function attachOrCreate(c: RunCtx, src: Any, item: Any, entry: FeedEntry) 
         bestScore = r.score
       }
     }
-    if (!partner && !isCG(text) && src.region !== 'cg' && !trendHits.length) {
+    if (!partner && !isCG(text) && !trendHits.length) {
       orphans.unshift({ id: item.id, title: item.title, vec: item.vec, sourceId: src.id })
       return false
     }
   }
   const risk = sensitivity(text)
-  const region = isCG(text) ? 'cg' : src.region
+  // a Chhattisgarh newspaper also prints national news: only official CG sources are CG by default
+  const region = isCG(text) ? 'cg' : !official && src.region === 'cg' ? 'national' : src.region
   const catSlug = src.defaultCategorySlug || guessCategory(text, region)
   const st: Any = {
     title: item.title,
@@ -299,6 +300,7 @@ export async function readSource(payload: Payload, src: Any, opts: { store: bool
   const fresh = keyed.filter((k) => !have.has(k.key))
   if (!fresh.length) return { entries, discovered, fresh: 0 }
 
+  const baseline = src.feedType === 'page' && !src.lastOkAt && !(src.itemsTotal > 0)
   const vecs = await embedTitles(c.ai, fresh.map((f) => f.e.title))
   const official = OFFICIAL.has(src.rights)
   if (src.kind !== 'trends') await loadTrends(c)
@@ -332,6 +334,8 @@ export async function readSource(payload: Payload, src: Any, opts: { store: bool
       c.trends?.push({ title: e.title, vec: vecs[i] })
       continue
     }
+    // list pages have no dates: the first read only notes what is already there (no old cards)
+    if (baseline) continue
     if (src.kind === 'factcheck') {
       await markFactcheck(c, item)
       continue

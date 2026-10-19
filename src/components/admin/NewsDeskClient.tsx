@@ -279,7 +279,7 @@ function Cards(p: {
         <div className="td-empty-big">
           <h3>शुरुआत: खबरों के स्रोत जोड़ें</h3>
           <p>
-            एक क्लिक में भरोसेमंद सूची जुड़ जाएगी: PIB, RBI, SEBI, छत्तीसगढ़ जनसंपर्क, CGPSC/व्यापम, UN, WHO, NASA, खेल संस्थाएँ, Google Trends,
+            एक क्लिक में भरोसेमंद सूची जुड़ जाएगी: PIB, RBI, SEBI, ISRO, छत्तीसगढ़ जनसंपर्क, CGPSC/व्यापम, WHO, NASA, Google Trends,
             और बड़े अखबार (सिर्फ़ हेडलाइन-टिप के लिए)।
           </p>
           {p.role === 'admin' ? (

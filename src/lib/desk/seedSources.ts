@@ -44,7 +44,6 @@ export const SEED_SOURCES: SeedSource[] = [
   { name: 'व्यापम छत्तीसगढ़ — सूचनाएँ', kind: 'govt', region: 'cg', rights: 'open', url: 'https://vyapamcg.cgstate.gov.in/', feedType: 'page', linkPattern: '\\.pdf|notice|exam', lang: 'hi', creditLine: 'स्रोत: छत्तीसगढ़ व्यावसायिक परीक्षा मंडल', category: 'jobs-education', intervalMin: 60 },
 
   // ---------- International (open / press) ----------
-  { name: 'UN News — हिंदी', kind: 'intl', region: 'world', rights: 'open', url: 'https://news.un.org/feed/subscribe/hi/news/all/rss.xml', lang: 'hi', creditLine: 'स्रोत: UN News', category: 'world' },
   { name: 'WHO — News', kind: 'intl', region: 'world', rights: 'press', url: 'https://www.who.int/rss-feeds/news-english.xml', lang: 'en', creditLine: 'स्रोत: विश्व स्वास्थ्य संगठन (WHO)', category: 'health' },
   { name: 'NASA — News releases', kind: 'intl', region: 'world', rights: 'open', url: 'https://www.nasa.gov/news-release/feed/', lang: 'en', creditLine: 'स्रोत: NASA', category: 'science' },
 
@@ -53,12 +52,10 @@ export const SEED_SOURCES: SeedSource[] = [
 
   // ---------- Newspapers & channels: headline + link only (tips) ----------
   { name: 'The Times of India', kind: 'signal', region: 'national', rights: 'signal', url: 'https://timesofindia.indiatimes.com/rssfeedstopstories.cms', lang: 'en' },
-  { name: 'The Times of India — Raipur', kind: 'signal', region: 'cg', rights: 'signal', url: 'https://timesofindia.indiatimes.com/rssfeeds/7098551.cms', lang: 'en' },
   { name: 'Hindustan Times — India', kind: 'signal', region: 'national', rights: 'signal', url: 'https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml', lang: 'en' },
   { name: 'The Hindu — National', kind: 'signal', region: 'national', rights: 'signal', url: 'https://www.thehindu.com/news/national/feeder/default.rss', lang: 'en' },
   { name: 'The Economic Times', kind: 'signal', region: 'national', rights: 'signal', url: 'https://economictimes.indiatimes.com/rssfeedstopstories.cms', lang: 'en', category: 'business' },
   { name: 'दैनिक भास्कर — देश', kind: 'signal', region: 'national', rights: 'signal', url: 'https://www.bhaskar.com/rss-v1--category-1061.xml', lang: 'hi' },
-  { name: 'हिंदुस्तान — देश', kind: 'signal', region: 'national', rights: 'signal', url: 'https://api.livehindustan.com/feeds/rss/national/rssfeed.xml', lang: 'hi' },
   { name: 'अमर उजाला', kind: 'signal', region: 'national', rights: 'signal', url: 'https://www.amarujala.com/rss/breaking-news.xml', lang: 'hi' },
   { name: 'हरिभूमि', kind: 'signal', region: 'cg', rights: 'signal', url: 'https://www.haribhoomi.com/feed', lang: 'hi' },
   { name: 'नवभारत (छत्तीसगढ़)', kind: 'signal', region: 'cg', rights: 'signal', url: 'https://navabharat.news/feed/', lang: 'hi' },
