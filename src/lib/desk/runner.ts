@@ -183,14 +183,14 @@ async function attachOrCreate(c: RunCtx, src: Any, item: Any, entry: FeedEntry) 
         bestScore = r.score
       }
     }
-    if (!partner && !isCG(text) && !trendHits.length) {
+    if (!partner && !isCG(item.title) && !trendHits.length) {
       orphans.unshift({ id: item.id, title: item.title, vec: item.vec, sourceId: src.id })
       return false
     }
   }
   const risk = sensitivity(text)
   // a Chhattisgarh newspaper also prints national news: only official CG sources are CG by default
-  const region = isCG(text) ? 'cg' : !official && src.region === 'cg' ? 'national' : src.region
+  const region = isCG(official ? text : item.title) ? 'cg' : !official && src.region === 'cg' ? 'national' : src.region
   const catSlug = src.defaultCategorySlug || guessCategory(text, region)
   const st: Any = {
     title: item.title,
