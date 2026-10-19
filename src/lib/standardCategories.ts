@@ -18,6 +18,7 @@ export type StdCat = {
 export const STANDARD_CATEGORIES: StdCat[] = [
   { name: 'देश', nameEn: 'India', slug: 'india', icon: '🇮🇳', color: '#F97316', menu: true, home: true },
   { name: 'राज्य', nameEn: 'States', slug: 'states', icon: '🗺️', color: '#EA580C', menu: true, home: true },
+  { name: 'छत्तीसगढ़', nameEn: 'Chhattisgarh', slug: 'chhattisgarh', icon: '📍', color: '#EA580C', parent: 'states' },
   { name: 'बिहार', nameEn: 'Bihar', slug: 'bihar', icon: '📍', color: '#EA580C', parent: 'states' },
   { name: 'उत्तर प्रदेश', nameEn: 'Uttar Pradesh', slug: 'uttar-pradesh', icon: '📍', color: '#EA580C', parent: 'states' },
   { name: 'झारखंड', nameEn: 'Jharkhand', slug: 'jharkhand', icon: '📍', color: '#EA580C', parent: 'states' },

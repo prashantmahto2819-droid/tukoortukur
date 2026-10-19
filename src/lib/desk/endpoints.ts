@@ -1,0 +1,487 @@
+/**
+ * REST endpoints behind the AI News Desk page (/admin/news-desk), mounted on the news-stories
+ * collection: /api/news-stories/<path>. Editors/Admin do everything; a Reporter can see the desk
+ * and work on the cards assigned to them.
+ */
+import type { Endpoint, PayloadRequest } from 'payload'
+import { hasRole, isActiveUser } from '../../access'
+import { getSettings, keyStatus, usageSummary } from './ai'
+import { approveStory, bumpSources, saveOfficialImage, type ApproveInput } from './approve'
+import { draftStory, reporterBrief } from './draft'
+import { readSource, runDesk } from './runner'
+import { SEED_SOURCES } from './seedSources'
+
+type Any = Record<string, any>
+const H = 3600_000
+
+const json = (data: unknown, status = 200) => Response.json(data, { status })
+const fail = (err: unknown, status = 400) => json({ error: String((err as any)?.message || err).slice(0, 400) }, status)
+
+const isMgr = (req: PayloadRequest) => isActiveUser(req.user) && hasRole(req.user, 'admin', 'editor')
+const isStaff = (req: PayloadRequest) => isActiveUser(req.user) && hasRole(req.user, 'admin', 'editor', 'author')
+
+async function body(req: PayloadRequest): Promise<Any> {
+  try {
+    return (await (req as any).json?.()) || {}
+  } catch {
+    return {}
+  }
+}
+
+export async function deskToken(): Promise<string> {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`tt-desk-run:${process.env.PAYLOAD_SECRET || ''}`))
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** May this user work on this card? Managers: any. Reporter: only cards assigned to them. */
+async function canWork(req: PayloadRequest, id: string | number) {
+  if (isMgr(req)) return true
+  if (!isStaff(req)) return false
+  const st: Any = await req.payload.findByID({ collection: 'news-stories' as any, id, depth: 0, overrideAccess: true }).catch(() => null)
+  const who = st && (typeof st.assignedTo === 'object' ? st.assignedTo?.id : st.assignedTo)
+  return Boolean(who && String(who) === String(req.user!.id))
+}
+
+const VIEWS: Record<string, (uid: any) => Any> = {
+  inbox: () => ({ status: { in: ['new', 'assigned', 'drafted'] } }),
+  breaking: () => ({ and: [{ isBreaking: { equals: true } }, { status: { in: ['new', 'assigned', 'drafted'] } }] }),
+  cg: () => ({ and: [{ region: { equals: 'cg' } }, { status: { in: ['new', 'assigned', 'drafted'] } }] }),
+  national: () => ({ and: [{ region: { equals: 'national' } }, { status: { in: ['new', 'assigned', 'drafted'] } }] }),
+  world: () => ({ and: [{ region: { equals: 'world' } }, { status: { in: ['new', 'assigned', 'drafted'] } }] }),
+  sports: () => ({ and: [{ region: { equals: 'sports' } }, { status: { in: ['new', 'assigned', 'drafted'] } }] }),
+  trending: () => ({ and: [{ trendHits: { exists: true } }, { trendHits: { not_equals: '' } }, { status: { in: ['new', 'assigned', 'drafted'] } }] }),
+  official: () => ({ and: [{ officialCount: { greater_than: 0 } }, { status: { in: ['new', 'assigned', 'drafted'] } }] }),
+  drafted: () => ({ status: { equals: 'drafted' } }),
+  mine: (uid) => ({ and: [{ assignedTo: { equals: uid } }, { status: { in: ['assigned', 'drafted', 'new'] } }] }),
+  approved: () => ({ status: { equals: 'approved' } }),
+  rejected: () => ({ status: { equals: 'rejected' } }),
+}
+
+const CARD_FIELDS = {
+  title: true, status: true, region: true, category: true, score: true, sourceCount: true, officialCount: true, signalCount: true,
+  firstSeenAt: true, lastSeenAt: true, isBreaking: true, needsVerification: true, sensitive: true, sensitiveReasons: true,
+  duplicateOf: true, factcheckHit: true, trendHits: true, officialImageUrl: true, officialImageCredit: true,
+  headline: true, excerpt: true, body: true, highlights: true, location: true, tags: true, seoTitle: true, metaDescription: true,
+  focusKeyword: true, keywords: true, slugEn: true, socialWhatsapp: true, socialX: true, unmatched: true, brief: true,
+  imagePrompts: true, model: true, draftedAt: true, costUsd: true, image: true, article: true, assignedTo: true, rejectReason: true, rejectNote: true,
+} as any
+
+async function cardItems(req: PayloadRequest, ids: (number | string)[]) {
+  if (!ids.length) return new Map<string, Any[]>()
+  const res = await req.payload.find({
+    collection: 'news-items' as any,
+    where: { story: { in: ids } },
+    sort: '-publishedAt',
+    limit: 400,
+    depth: 1,
+    overrideAccess: true,
+    select: { title: true, link: true, rights: true, publishedAt: true, story: true, source: true, summary: true } as any,
+  })
+  const map = new Map<string, Any[]>()
+  for (const it of res.docs as Any[]) {
+    const sid = String(typeof it.story === 'object' ? it.story?.id : it.story)
+    const src = (it.source as Any) || {}
+    const row = { id: it.id, title: it.title, link: it.link, rights: it.rights, publishedAt: it.publishedAt, source: src.name, kind: src.kind, summary: it.rights === 'signal' ? undefined : it.summary }
+    map.set(sid, [...(map.get(sid) || []), row])
+  }
+  return map
+}
+
+async function aiFolder(req: PayloadRequest) {
+  try {
+    const found = await req.payload.find({ collection: 'payload-folders' as any, where: { name: { equals: 'AI चित्रण' } }, limit: 1, depth: 0, overrideAccess: true })
+    if (found.docs[0]) return found.docs[0].id
+    for (const data of [{ name: 'AI चित्रण', folderType: ['media'] }, { name: 'AI चित्रण' }]) {
+      try {
+        const f = await req.payload.create({ collection: 'payload-folders' as any, data: data as any, overrideAccess: true })
+        return f.id
+      } catch {
+        /* try the simpler shape */
+      }
+    }
+  } catch {
+    /* folders not available */
+  }
+  return null
+}
+
+const mediaCard = (m: Any) =>
+  m && typeof m === 'object'
+    ? { id: m.id, alt: m.alt, credit: m.credit, aiGenerated: m.aiGenerated, url: m.url, thumb: m.filename && !/\.(gif|svg)$/i.test(m.filename) ? `/img/320/${encodeURIComponent(m.filename)}` : m.url }
+    : null
+
+export const deskEndpoints: Endpoint[] = [
+  {
+    path: '/desk',
+    method: 'get',
+    handler: async (req) => {
+      if (!isStaff(req)) return fail('Login karein', 401)
+      const q = new URL(req.url || 'http://x').searchParams
+      const view = VIEWS[q.get('view') || 'inbox'] ? q.get('view') || 'inbox' : 'inbox'
+      const hours = Math.min(168, Math.max(6, Number(q.get('hours')) || 48))
+      const page = Math.max(1, Number(q.get('page')) || 1)
+      const text = (q.get('q') || '').trim()
+      const and: Any[] = [VIEWS[view](req.user!.id)]
+      if (!['approved', 'rejected', 'mine'].includes(view)) and.push({ lastSeenAt: { greater_than: new Date(Date.now() - hours * H).toISOString() } })
+      if (text) and.push({ or: [{ title: { like: text } }, { headline: { like: text } }] })
+      if (!isMgr(req) && view !== 'mine') and.push({ assignedTo: { equals: req.user!.id } })
+      const one = q.get('story')
+      const where = one ? { id: { equals: one } } : { and }
+      const res = await req.payload.find({
+        collection: 'news-stories' as any,
+        where,
+        sort: view === 'approved' || view === 'rejected' ? '-reviewedAt' : '-score',
+        limit: 20,
+        page,
+        depth: 1,
+        overrideAccess: true,
+        select: CARD_FIELDS,
+      })
+      const items = await cardItems(req, res.docs.map((d: any) => d.id))
+      const stories = (res.docs as Any[]).map((d) => ({
+        ...d,
+        category: typeof d.category === 'object' ? d.category?.id : d.category,
+        image: mediaCard(d.image),
+        article: d.article && typeof d.article === 'object' ? { id: d.article.id, title: d.article.title, slug: d.article.slug, status: d.article._status } : d.article,
+        duplicateOf: d.duplicateOf && typeof d.duplicateOf === 'object' ? { id: d.duplicateOf.id, title: d.duplicateOf.title } : d.duplicateOf,
+        assignedTo: d.assignedTo && typeof d.assignedTo === 'object' ? { id: d.assignedTo.id, name: d.assignedTo.name } : d.assignedTo,
+        items: items.get(String(d.id)) || [],
+      }))
+
+      const since = new Date(Date.now() - 24 * H).toISOString()
+      const open = { status: { in: ['new', 'assigned', 'drafted'] } }
+      const count = (where: Any) => req.payload.count({ collection: 'news-stories' as any, where, overrideAccess: true }).then((r) => r.totalDocs).catch(() => 0)
+      const [inbox, breaking, cg, drafted, mine, approvedToday, trending] = await Promise.all([
+        count({ and: [open, { lastSeenAt: { greater_than: since } }] }),
+        count({ and: [open, { isBreaking: { equals: true } }, { lastSeenAt: { greater_than: since } }] }),
+        count({ and: [open, { region: { equals: 'cg' } }, { lastSeenAt: { greater_than: since } }] }),
+        count({ status: { equals: 'drafted' } }),
+        count({ and: [{ assignedTo: { equals: req.user!.id } }, { status: { in: ['assigned', 'drafted', 'new'] } }] }),
+        count({ and: [{ status: { equals: 'approved' } }, { reviewedAt: { greater_than: since } }] }),
+        count({ and: [open, { trendHits: { exists: true } }, { trendHits: { not_equals: '' } }, { lastSeenAt: { greater_than: since } }] }),
+      ])
+      const s = await getSettings(req.payload)
+      const [cats, staff, usage, keys, folder, sourceCount] = await Promise.all([
+        req.payload.find({ collection: 'categories', limit: 200, depth: 0, overrideAccess: true, sort: 'order', select: { name: true, slug: true, parent: true } as any }).then((r) => r.docs),
+        isMgr(req)
+          ? req.payload
+              .find({ collection: 'users', where: { or: [{ status: { equals: 'active' } }, { status: { exists: false } }] }, limit: 100, depth: 0, overrideAccess: true, select: { name: true, role: true } as any })
+              .then((r) => r.docs)
+          : Promise.resolve([]),
+        usageSummary(req.payload, s),
+        keyStatus(),
+        aiFolder(req),
+        req.payload.count({ collection: 'news-sources' as any, overrideAccess: true }).then((r) => r.totalDocs),
+      ])
+      return json({
+        view,
+        page,
+        totalPages: res.totalPages,
+        total: res.totalDocs,
+        stories,
+        counts: { inbox, breaking, cg, drafted, mine, approvedToday, trending },
+        categories: cats,
+        staff,
+        folder,
+        sourceCount,
+        me: { id: req.user!.id, role: (req.user as Any).role, name: (req.user as Any).name },
+        settings: {
+          enabled: s.enabled,
+          autoFetch: s.autoFetch,
+          provider: s.provider,
+          model: s.provider === 'gemini' ? s.geminiModel : s.provider === 'openai' ? s.openaiModel : s.workersModel,
+          strongModel: s.geminiStrongModel,
+          fallback: s.fallbackToWorkers,
+          keys,
+          usdInr: s.usdInr,
+          todayDrafts: usage.todayDrafts,
+          dailyLimit: s.dailyDraftLimit,
+          monthUsd: usage.monthUsd,
+          monthBudget: s.monthlyBudgetUsd,
+        },
+      })
+    },
+  },
+  {
+    path: '/:id/draft',
+    method: 'post',
+    handler: async (req) => {
+      const id = req.routeParams?.id as string
+      if (!(await canWork(req, id))) return fail('Anumati nahi', 403)
+      const b = await body(req)
+      try {
+        await draftStory(req.payload, id, { userId: req.user!.id, strong: Boolean(b.strong) })
+        return json({ ok: true })
+      } catch (err) {
+        return fail(err)
+      }
+    },
+  },
+  {
+    path: '/:id/brief',
+    method: 'post',
+    handler: async (req) => {
+      const id = req.routeParams?.id as string
+      if (!(await canWork(req, id))) return fail('Anumati nahi', 403)
+      try {
+        await reporterBrief(req.payload, id, req.user!.id)
+        return json({ ok: true })
+      } catch (err) {
+        return fail(err)
+      }
+    },
+  },
+  {
+    // save edits made on the card (without approving)
+    path: '/:id/save',
+    method: 'post',
+    handler: async (req) => {
+      const id = req.routeParams?.id as string
+      if (!(await canWork(req, id))) return fail('Anumati nahi', 403)
+      const b = await body(req)
+      const allowed = ['headline', 'excerpt', 'body', 'highlights', 'location', 'tags', 'seoTitle', 'metaDescription', 'focusKeyword', 'keywords', 'slugEn', 'socialWhatsapp', 'socialX', 'category', 'image']
+      const data: Any = {}
+      for (const k of allowed) if (k in b) data[k] = b[k] === '' ? null : b[k]
+      try {
+        await req.payload.update({ collection: 'news-stories' as any, id, data, depth: 0, overrideAccess: true })
+        return json({ ok: true })
+      } catch (err) {
+        return fail(err)
+      }
+    },
+  },
+  {
+    path: '/:id/approve',
+    method: 'post',
+    handler: async (req) => {
+      const id = req.routeParams?.id as string
+      const b = (await body(req)) as ApproveInput
+      // Reporters may only turn their assigned card into a draft article (an editor publishes it)
+      if (!isMgr(req)) {
+        if (!(await canWork(req, id))) return fail('Anumati nahi', 403)
+        b.mode = 'draft'
+      }
+      try {
+        const art: Any = await approveStory(req, id, b)
+        return json({ ok: true, article: { id: art.id, slug: art.slug, status: art._status }, edit: `/admin/collections/articles/${art.id}` })
+      } catch (err) {
+        return fail(err)
+      }
+    },
+  },
+  {
+    path: '/:id/reject',
+    method: 'post',
+    handler: async (req) => {
+      if (!isMgr(req)) return fail('Sirf Editor/Admin', 403)
+      const id = req.routeParams?.id as string
+      const b = await body(req)
+      const reason = ['duplicate', 'minor', 'unverified', 'risky', 'offbeat', 'other'].includes(b.reason) ? b.reason : 'other'
+      try {
+        await req.payload.update({
+          collection: 'news-stories' as any,
+          id,
+          data: { status: 'rejected', rejectReason: reason, rejectNote: String(b.note || '').slice(0, 200), reviewedBy: req.user!.id, reviewedAt: new Date().toISOString() } as any,
+          depth: 0,
+          overrideAccess: true,
+        })
+        if (['minor', 'unverified', 'offbeat'].includes(reason)) {
+          const items = (await req.payload.find({ collection: 'news-items' as any, where: { story: { equals: id } }, limit: 30, depth: 1, overrideAccess: true })).docs
+          await bumpSources(req.payload, items as Any[], 'rejectedCount')
+        }
+        return json({ ok: true })
+      } catch (err) {
+        return fail(err)
+      }
+    },
+  },
+  {
+    path: '/:id/restore',
+    method: 'post',
+    handler: async (req) => {
+      if (!isMgr(req)) return fail('Sirf Editor/Admin', 403)
+      const id = req.routeParams?.id as string
+      const st: Any = await req.payload.findByID({ collection: 'news-stories' as any, id, depth: 0, overrideAccess: true })
+      await req.payload.update({ collection: 'news-stories' as any, id, data: { status: st.headline ? 'drafted' : 'new', lastSeenAt: new Date().toISOString() } as any, depth: 0, overrideAccess: true })
+      return json({ ok: true })
+    },
+  },
+  {
+    path: '/:id/assign',
+    method: 'post',
+    handler: async (req) => {
+      if (!isMgr(req)) return fail('Sirf Editor/Admin', 403)
+      const id = req.routeParams?.id as string
+      const b = await body(req)
+      const uid = b.userId || null
+      try {
+        const st: Any = await req.payload.findByID({ collection: 'news-stories' as any, id, depth: 0, overrideAccess: true })
+        await req.payload.update({
+          collection: 'news-stories' as any,
+          id,
+          data: { assignedTo: uid, status: uid ? (st.status === 'new' ? 'assigned' : st.status) : st.status === 'assigned' ? 'new' : st.status } as any,
+          depth: 0,
+          overrideAccess: true,
+        })
+        return json({ ok: true })
+      } catch (err) {
+        return fail(err)
+      }
+    },
+  },
+  {
+    path: '/:id/official-image',
+    method: 'post',
+    handler: async (req) => {
+      const id = req.routeParams?.id as string
+      if (!(await canWork(req, id))) return fail('Anumati nahi', 403)
+      try {
+        const m = await saveOfficialImage(req, id)
+        return json({ ok: true, media: mediaCard(m) })
+      } catch (err) {
+        return fail(err)
+      }
+    },
+  },
+  {
+    path: '/:id/set-image',
+    method: 'post',
+    handler: async (req) => {
+      const id = req.routeParams?.id as string
+      if (!(await canWork(req, id))) return fail('Anumati nahi', 403)
+      const b = await body(req)
+      try {
+        await req.payload.update({ collection: 'news-stories' as any, id, data: { image: b.mediaId || null } as any, depth: 0, overrideAccess: true })
+        const m = b.mediaId ? await req.payload.findByID({ collection: 'media', id: b.mediaId, depth: 0, overrideAccess: true }) : null
+        return json({ ok: true, media: mediaCard(m) })
+      } catch (err) {
+        return fail(err)
+      }
+    },
+  },
+  {
+    path: '/media-search',
+    method: 'get',
+    handler: async (req) => {
+      if (!isStaff(req)) return fail('Login karein', 401)
+      const q = (new URL(req.url || 'http://x').searchParams.get('q') || '').trim()
+      const where: Any = q ? { or: [{ alt: { like: q } }, { caption: { like: q } }, { filename: { like: q } }, { credit: { like: q } }] } : { mimeType: { like: 'image' } }
+      const res = await req.payload.find({ collection: 'media', where, sort: '-createdAt', limit: 18, depth: 0, overrideAccess: true })
+      return json({ media: res.docs.filter((m: Any) => String(m.mimeType || '').startsWith('image')).map(mediaCard) })
+    },
+  },
+  {
+    // cron (internal token) or staff "refresh now"
+    path: '/run',
+    method: 'post',
+    handler: async (req) => {
+      const internal = req.headers.get('x-tt-internal') === (await deskToken())
+      if (!internal && !isMgr(req)) return fail('Anumati nahi', 403)
+      try {
+        const r = await runDesk(req.payload, { force: !internal })
+        return json({ ok: true, ...r })
+      } catch (err) {
+        req.payload.logger.error({ err, msg: 'desk run failed' })
+        return fail(err, 500)
+      }
+    },
+  },
+  {
+    path: '/sources',
+    method: 'get',
+    handler: async (req) => {
+      if (!isMgr(req)) return fail('Sirf Editor/Admin', 403)
+      const res = await req.payload.find({ collection: 'news-sources' as any, limit: 300, depth: 0, sort: 'name', overrideAccess: true })
+      return json({ sources: res.docs })
+    },
+  },
+  {
+    path: '/sources/seed',
+    method: 'post',
+    handler: async (req) => {
+      if (!hasRole(req.user, 'admin') || !isActiveUser(req.user)) return fail('Sirf Admin', 403)
+      const have = await req.payload.find({ collection: 'news-sources' as any, limit: 500, depth: 0, overrideAccess: true, select: { url: true, name: true, discoveredFrom: true } as any })
+      const known = new Set(have.docs.flatMap((d: Any) => [d.url, d.discoveredFrom, d.name]).filter(Boolean))
+      const cats = await req.payload.find({ collection: 'categories', limit: 200, depth: 0, overrideAccess: true, select: { slug: true } as any })
+      const catId = new Map(cats.docs.map((c: Any) => [c.slug, c.id]))
+      let added = 0
+      for (const s of SEED_SOURCES) {
+        if (known.has(s.url) || known.has(s.name)) continue
+        await req.payload.create({
+          collection: 'news-sources' as any,
+          overrideAccess: true,
+          data: {
+            name: s.name,
+            kind: s.kind,
+            region: s.region,
+            rights: s.rights,
+            url: s.url,
+            feedType: s.feedType || 'rss',
+            linkPattern: s.linkPattern,
+            lang: s.lang,
+            creditLine: s.creditLine,
+            defaultCategory: s.category ? catId.get(s.category) || (s.category === 'chhattisgarh' ? catId.get('states') : undefined) : undefined,
+            intervalMin: s.intervalMin || 15,
+            active: true,
+          } as any,
+        })
+        added++
+      }
+      return json({ ok: true, added })
+    },
+  },
+  {
+    path: '/sources/:sid/test',
+    method: 'post',
+    handler: async (req) => {
+      if (!isMgr(req)) return fail('Sirf Editor/Admin', 403)
+      const src: Any = await req.payload.findByID({ collection: 'news-sources' as any, id: req.routeParams?.sid as string, depth: 0, overrideAccess: true })
+      try {
+        const r = await readSource(req.payload, src, { store: false })
+        return json({ ok: true, count: r.entries.length, discovered: r.discovered, sample: r.entries.slice(0, 6).map((e) => ({ title: e.title, link: e.link, published: e.published, image: Boolean(e.image) })) })
+      } catch (err) {
+        return fail(err)
+      }
+    },
+  },
+  {
+    path: '/sources/:sid/fetch',
+    method: 'post',
+    handler: async (req) => {
+      if (!isMgr(req)) return fail('Sirf Editor/Admin', 403)
+      try {
+        const r = await runDesk(req.payload, { force: true, sourceId: req.routeParams?.sid as string })
+        return json({ ok: true, ...r })
+      } catch (err) {
+        return fail(err)
+      }
+    },
+  },
+  {
+    path: '/sources/:sid/toggle',
+    method: 'post',
+    handler: async (req) => {
+      if (!isMgr(req)) return fail('Sirf Editor/Admin', 403)
+      const b = await body(req)
+      await req.payload.update({ collection: 'news-sources' as any, id: req.routeParams?.sid as string, data: { active: Boolean(b.active), ...(b.active ? { failCount: 0 } : {}) } as any, depth: 0, overrideAccess: true })
+      return json({ ok: true })
+    },
+  },
+  {
+    path: '/usage',
+    method: 'get',
+    handler: async (req) => {
+      if (!isMgr(req)) return fail('Sirf Editor/Admin', 403)
+      const s = await getSettings(req.payload)
+      const [u, keys, recent] = await Promise.all([
+        usageSummary(req.payload, s),
+        keyStatus(),
+        req.payload
+          .find({ collection: 'ai-usage' as any, sort: '-createdAt', limit: 15, depth: 0, overrideAccess: true })
+          .then((r) => r.docs)
+          .catch(() => []),
+      ])
+      return json({ ...u, keys, recent, provider: s.provider, model: s.provider === 'gemini' ? s.geminiModel : s.provider === 'openai' ? s.openaiModel : s.workersModel, fallback: s.fallbackToWorkers })
+    },
+  },
+]

@@ -170,6 +170,33 @@ export async function Dashboard(props: ServerProps) {
       : Promise.resolve(null as Any | null),
   ])
 
+  const deskOn = isMgr || role === 'author'
+  const openDesk = { status: { in: ['new', 'assigned', 'drafted'] } }
+  const since24 = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
+  const [deskNew, deskBreaking, deskMine, deskTop] = deskOn
+    ? await Promise.all([
+        count('news-stories', { and: [openDesk, { lastSeenAt: { greater_than: since24 } }] }),
+        count('news-stories', { and: [openDesk, { isBreaking: { equals: true } }, { lastSeenAt: { greater_than: since24 } }] }),
+        count('news-stories', { and: [{ assignedTo: { equals: u.id } }, openDesk] }),
+        isMgr
+          ? safe(
+              payload
+                .find({
+                  collection: 'news-stories' as any,
+                  where: { and: [openDesk, { lastSeenAt: { greater_than: since24 } }] },
+                  sort: '-score',
+                  limit: 5,
+                  depth: 0,
+                  overrideAccess: true,
+                  select: { title: true, headline: true, sourceCount: true, officialCount: true, isBreaking: true, lastSeenAt: true } as any,
+                })
+                .then((r) => r.docs as Any[]),
+              [] as Any[],
+            )
+          : Promise.resolve([] as Any[]),
+      ])
+    : [0, 0, 0, [] as Any[]]
+
   const s = settings || {}
   const checklist = isAdmin
     ? [
@@ -272,6 +299,41 @@ export async function Dashboard(props: ServerProps) {
       )}
 
       <div className="tt-grid">
+        {deskOn && (
+          <section className="tt-card tt-tip">
+            <h3>🤖 AI News Desk</h3>
+            <p className="tt-muted">
+              24 ghante mein <b>{n(deskNew as number)}</b> naye sujhav
+              {(deskBreaking as number) > 0 && (
+                <>
+                  {' '}
+                  · <b style={{ color: 'var(--tt-red)' }}>🔴 {n(deskBreaking as number)} sambhavit breaking</b>
+                </>
+              )}
+              {(deskMine as number) > 0 && <> · 👤 aapko saunpe: {n(deskMine as number)}</>}
+            </p>
+            {(deskTop as Any[]).length > 0 && (
+              <ul className="tt-list" style={{ marginTop: 10 }}>
+                {(deskTop as Any[]).map((d) => (
+                  <li key={d.id}>
+                    <a href={`/admin/news-desk?story=${d.id}`}>
+                      {d.isBreaking ? '🔴 ' : ''}
+                      {d.headline || d.title}
+                    </a>
+                    <small>
+                      {d.sourceCount} srot · {d.officialCount} adhikarik · {ago(d.lastSeenAt)}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p style={{ marginTop: 10 }}>
+              <a className="tt-btn tt-btn-primary" href="/admin/news-desk">
+                AI News Desk kholein →
+              </a>
+            </p>
+          </section>
+        )}
         {isMgr && (
           <section className="tt-card">
             <h3>📤 Review ke liye ({reviewQueue.length})</h3>

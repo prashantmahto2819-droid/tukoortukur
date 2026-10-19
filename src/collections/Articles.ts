@@ -292,6 +292,13 @@ export const Articles: CollectionConfig = {
                 { name: 'sourceUrl', type: 'text', label: 'Source link', admin: { width: '33%' } },
               ],
             },
+            {
+              name: 'aiAssisted',
+              type: 'checkbox',
+              defaultValue: false,
+              label: '🤖 AI sahayta se taiyaar (khabar ke neeche paardarshita line dikhegi)',
+              admin: { description: 'AI News Desk se bani khabar par apne aap lagta hai.' },
+            },
           ],
         },
         {

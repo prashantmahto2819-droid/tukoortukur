@@ -1,0 +1,419 @@
+/**
+ * The desk's heartbeat (cron, every minute): read the sources that are due, store new headlines,
+ * group them into story cards, flag risks, spot breaking news, and send the morning digest.
+ * Works within Workers limits: a few sources per run, every request with a timeout.
+ */
+import type { Payload } from 'payload'
+import { sql } from '@payloadcms/db-d1-sqlite'
+import { alertStaff } from '../push/server'
+import { mailHtml, sendMail } from '../email'
+import { getAI, getSettings, istDay, type DeskSettings } from './ai'
+import { embedTitles, similar, tokens, jaccard, type Comparable } from './cluster'
+import { discoverFeed, fetchText, isFeed, linkKey, parseFeed, parseLinks, robotsAllows, type FeedEntry } from './feeds'
+import { guessCategory, isCG, sensitivity } from './flags'
+import { autoDrafts } from './draft'
+
+type Any = Record<string, any>
+const OFFICIAL = new Set(['open', 'press', 'licensed'])
+const H = 3600_000
+
+const backoff = (fails: number) => (fails >= 3 ? Math.min(2 ** (fails - 2), 16) : 1)
+
+type RunCtx = {
+  payload: Payload
+  s: DeskSettings
+  ai: any
+  stories: (Comparable & Any)[] | null
+  recentArticles: { id: any; tok: Set<string> }[] | null
+  trends: (Comparable & { title: string })[] | null
+  catIds: Map<string, number | string> | null
+  stats: { sources: number; newItems: number; newStories: number; errors: string[] }
+}
+
+async function loadStories(c: RunCtx) {
+  if (c.stories) return c.stories
+  const since = new Date(Date.now() - 36 * H).toISOString()
+  const res = await c.payload.find({
+    collection: 'news-stories' as any,
+    where: { lastSeenAt: { greater_than: since } },
+    sort: '-lastSeenAt',
+    limit: 400,
+    depth: 0,
+    overrideAccess: true,
+    select: { title: true, vec: true, sourceIds: true, sourceCount: true, officialCount: true, signalCount: true, firstSeenAt: true, isBreaking: true, breakingAlertedAt: true, region: true, status: true, needsVerification: true, sensitive: true, sensitiveReasons: true, trendHits: true } as any,
+  })
+  c.stories = res.docs as any[]
+  return c.stories
+}
+
+async function loadTrends(c: RunCtx) {
+  if (c.trends) return c.trends
+  const since = new Date(Date.now() - 30 * H).toISOString()
+  const src = await c.payload.find({ collection: 'news-sources' as any, where: { kind: { equals: 'trends' } }, limit: 10, depth: 0, overrideAccess: true, select: { id: true } as any })
+  const ids = src.docs.map((d: any) => d.id)
+  if (!ids.length) return (c.trends = [])
+  const res = await c.payload.find({
+    collection: 'news-items' as any,
+    where: { and: [{ source: { in: ids } }, { createdAt: { greater_than: since } }] },
+    limit: 100,
+    depth: 0,
+    overrideAccess: true,
+    select: { title: true, vec: true } as any,
+  })
+  c.trends = res.docs as any[]
+  return c.trends
+}
+
+/** Trending searches that match a headline (word overlap or vectors). */
+function trendMatches(c: RunCtx, item: Comparable) {
+  const hits: string[] = []
+  const words = tokens(item.title)
+  for (const t of c.trends || []) {
+    const tw = tokens(t.title)
+    const allIn = tw.size > 0 && [...tw].every((w) => words.has(w))
+    const sim = similar(item, t, { cosine: Math.max(0.7, c.s.clusterCosine - 0.08), words: 2 })
+    if (allIn || (t.vec && item.vec && sim.match)) hits.push(t.title)
+  }
+  return [...new Set(hits)].slice(0, 4)
+}
+
+async function categoryId(c: RunCtx, slug: string) {
+  if (!c.catIds) {
+    const res = await c.payload.find({ collection: 'categories', limit: 200, depth: 0, overrideAccess: true, select: { slug: true } as any })
+    c.catIds = new Map(res.docs.map((d: any) => [d.slug, d.id]))
+  }
+  return c.catIds.get(slug) ?? (slug === 'chhattisgarh' ? c.catIds.get('states') : undefined) ?? c.catIds.get('india') ?? null
+}
+
+async function dupArticle(c: RunCtx, title: string) {
+  if (!c.recentArticles) {
+    const res = await c.payload.find({
+      collection: 'articles',
+      where: { publishedAt: { greater_than: new Date(Date.now() - 72 * H).toISOString() } },
+      limit: 300,
+      depth: 0,
+      overrideAccess: true,
+      select: { title: true } as any,
+    })
+    c.recentArticles = res.docs.map((d: any) => ({ id: d.id, tok: tokens(String(d.title || '')) }))
+  }
+  const t = tokens(title)
+  const hit = c.recentArticles.find((a) => jaccard(a.tok, t) >= 0.5)
+  return hit ? hit.id : null
+}
+
+function scoreOf(st: Any, srcRate = 0.5) {
+  let s = (st.officialCount || 0) * 3 + (st.sourceCount || 0) * 2
+  if (st.isBreaking) s += 10
+  if (st.region === 'cg') s += 4
+  if (st.trendHits) s += 6
+  if (st.needsVerification) s -= 2
+  return Math.round(s * (0.5 + srcRate) * 10) / 10
+}
+
+const rateOf = (src: Any) => ((src.approvedCount || 0) + 1) / ((src.approvedCount || 0) + (src.rejectedCount || 0) + 2)
+
+async function attachOrCreate(c: RunCtx, src: Any, item: Any, entry: FeedEntry) {
+  const stories = await loadStories(c)
+  const th = { cosine: c.s.clusterCosine, words: c.s.clusterWords }
+  const me: Comparable = { title: item.title, vec: item.vec }
+  let best: { st: Any; score: number } | null = null
+  for (const st of stories) {
+    if (st.status === 'expired') continue
+    const r = similar(me, st, th)
+    if (r.match && (!best || r.score > best.score)) best = { st, score: r.score }
+  }
+  const official = OFFICIAL.has(src.rights)
+  const now = new Date().toISOString()
+  const trendHits = trendMatches(c, me)
+
+  if (best) {
+    const st = best.st
+    const ids: string[] = JSON.parse(st.sourceIds || '[]')
+    const isNewSource = !ids.includes(String(src.id))
+    if (isNewSource) ids.push(String(src.id))
+    const data: Any = {
+      sourceIds: JSON.stringify(ids),
+      sourceCount: ids.length,
+      officialCount: (st.officialCount || 0) + (official && isNewSource ? 1 : 0),
+      signalCount: (st.signalCount || 0) + (!official && isNewSource ? 1 : 0),
+      lastSeenAt: now,
+    }
+    if (official && st.needsVerification) {
+      // first official source: its headline, region and category take over
+      data.needsVerification = false
+      data.title = item.title
+      data.region = isCG(item.title) ? 'cg' : src.region
+      const catSlug = src.defaultCategorySlug || guessCategory(`${item.title} ${entry.summary || ''}`, src.region)
+      data.category = await categoryId(c, catSlug)
+      if (entry.image && src.rights === 'open') {
+        data.officialImageUrl = entry.image
+        data.officialImageCredit = src.creditLine || src.name
+      }
+    }
+    if (trendHits.length) data.trendHits = [...new Set([...(st.trendHits ? String(st.trendHits).split(' · ') : []), ...trendHits])].slice(0, 5).join(' · ')
+    const fresh = Date.now() - Date.parse(st.firstSeenAt || now) < 2 * H
+    if (!st.isBreaking && data.sourceCount >= 3 && fresh) data.isBreaking = true
+    const merged = { ...st, ...data }
+    data.score = scoreOf(merged, rateOf(src))
+    await c.payload.update({ collection: 'news-stories' as any, id: st.id, data, depth: 0, overrideAccess: true, context: { desk: true } })
+    Object.assign(st, data)
+    await c.payload.update({ collection: 'news-items' as any, id: item.id, data: { story: st.id } as any, depth: 0, overrideAccess: true })
+    if (data.isBreaking && !st.breakingAlertedAt && ['new', 'assigned'].includes(st.status)) {
+      st.breakingAlertedAt = now
+      await c.payload.update({ collection: 'news-stories' as any, id: st.id, data: { breakingAlertedAt: now } as any, depth: 0, overrideAccess: true })
+      await alertStaff(c.payload, { title: `🔴 संभावित ब्रेकिंग: ${merged.title}`.slice(0, 120), body: `${data.sourceCount} स्रोत · AI News Desk`, url: `/admin/news-desk?story=${st.id}`, tag: `desk${st.id}` })
+    }
+    return false
+  }
+
+  const text = `${item.title} ${entry.summary || ''}`
+  const risk = sensitivity(text)
+  const region = isCG(text) ? 'cg' : src.region
+  const catSlug = src.defaultCategorySlug || guessCategory(text, region)
+  const st: Any = {
+    title: item.title,
+    status: 'new',
+    region,
+    category: await categoryId(c, catSlug),
+    sourceIds: JSON.stringify([String(src.id)]),
+    sourceCount: 1,
+    officialCount: official ? 1 : 0,
+    signalCount: official ? 0 : 1,
+    firstSeenAt: now,
+    lastSeenAt: now,
+    needsVerification: !official,
+    sensitive: risk.sensitive,
+    sensitiveReasons: risk.reasons.join(' | ') || undefined,
+    trendHits: trendHits.join(' · ') || undefined,
+    duplicateOf: await dupArticle(c, item.title),
+    vec: item.vec || undefined,
+    officialImageUrl: official && src.rights === 'open' && entry.image ? entry.image : undefined,
+    officialImageCredit: official && src.rights === 'open' && entry.image ? src.creditLine || src.name : undefined,
+  }
+  st.score = scoreOf(st, rateOf(src))
+  const doc: any = await c.payload.create({ collection: 'news-stories' as any, data: st, depth: 0, overrideAccess: true, context: { desk: true } })
+  await c.payload.update({ collection: 'news-items' as any, id: item.id, data: { story: doc.id } as any, depth: 0, overrideAccess: true })
+  c.stories!.unshift({ ...st, id: doc.id })
+  return true
+}
+
+/** Fact-check items mark matching stories (and are not stories themselves). */
+async function markFactcheck(c: RunCtx, item: Any) {
+  const stories = await loadStories(c)
+  for (const st of stories) {
+    if (similar({ title: item.title, vec: item.vec }, st, { cosine: c.s.clusterCosine - 0.05, words: c.s.clusterWords }).match) {
+      await c.payload.update({ collection: 'news-stories' as any, id: st.id, data: { factcheckHit: item.title.slice(0, 200) } as any, depth: 0, overrideAccess: true })
+    }
+  }
+}
+
+async function authHeaders(src: Any): Promise<Record<string, string>> {
+  if (!src.authSecret) return {}
+  try {
+    const { getCloudflareContext } = await import('@opennextjs/cloudflare')
+    const { env } = await getCloudflareContext({ async: true })
+    const v = (env as any)[src.authSecret] || (process.env as any)[src.authSecret]
+    return v ? { authorization: String(v) } : {}
+  } catch {
+    return {}
+  }
+}
+
+/** Reads one source. Returns entries (for the "test" button) and how many were new. */
+export async function readSource(payload: Payload, src: Any, opts: { store: boolean; ctx?: RunCtx }) {
+  if (!(await robotsAllows(src.url))) throw new Error('robots.txt is URL ko padhne se mana karta hai')
+  const headers = await authHeaders(src)
+  let { text, url } = await fetchText(src.url, { headers })
+  let discovered: string | null = null
+  let entries: FeedEntry[]
+  if (src.feedType === 'page') entries = parseLinks(text, url, src.linkPattern)
+  else {
+    if (!isFeed(text)) {
+      discovered = discoverFeed(text, url)
+      if (!discovered) throw new Error('Is page par RSS feed nahi mila — "Web page" chunkar link pattern dein, ya sahi feed URL daalein')
+      if (!(await robotsAllows(discovered))) throw new Error('robots.txt feed padhne se mana karta hai')
+      ;({ text, url } = await fetchText(discovered, { headers }))
+      if (!isFeed(text)) throw new Error('Feed ka format samajh nahi aaya')
+    }
+    entries = parseFeed(text, url)
+  }
+  if (!opts.store) return { entries, discovered, fresh: 0 }
+
+  const c = opts.ctx!
+  const cutoff = Date.now() - 48 * H
+  entries = entries.filter((e) => !e.published || Date.parse(e.published) > cutoff).slice(0, src.kind === 'trends' ? 25 : 20)
+  const keyed = await Promise.all(entries.map(async (e) => ({ e, key: await linkKey(e.link) })))
+  const existing = keyed.length
+    ? await payload.find({ collection: 'news-items' as any, where: { key: { in: keyed.map((k) => k.key) } }, limit: keyed.length, depth: 0, overrideAccess: true, select: { key: true } as any })
+    : { docs: [] }
+  const have = new Set(existing.docs.map((d: any) => d.key))
+  const fresh = keyed.filter((k) => !have.has(k.key))
+  if (!fresh.length) return { entries, discovered, fresh: 0 }
+
+  const vecs = await embedTitles(c.ai, fresh.map((f) => f.e.title))
+  const official = OFFICIAL.has(src.rights)
+  if (src.kind !== 'trends') await loadTrends(c)
+  let created = 0
+  for (const [i, { e, key }] of fresh.entries()) {
+    let item: any
+    try {
+      item = await payload.create({
+        collection: 'news-items' as any,
+        overrideAccess: true,
+        depth: 0,
+        data: {
+          key,
+          source: src.id,
+          title: e.title,
+          link: e.link,
+          rights: src.rights,
+          // newspapers: headline + link only
+          summary: official ? e.summary : undefined,
+          imageUrl: official ? e.image : undefined,
+          publishedAt: e.published || new Date().toISOString(),
+          lang: src.lang,
+          vec: vecs[i] || undefined,
+        } as any,
+      })
+    } catch {
+      continue // stored by a parallel run
+    }
+    c.stats.newItems++
+    if (src.kind === 'trends') {
+      c.trends?.push({ title: e.title, vec: vecs[i] })
+      continue
+    }
+    if (src.kind === 'factcheck') {
+      await markFactcheck(c, item)
+      continue
+    }
+    if (await attachOrCreate(c, src, item, e)) {
+      c.stats.newStories++
+      created++
+    }
+  }
+  return { entries, discovered, fresh: fresh.length, created }
+}
+
+async function ingest(c: RunCtx, src: Any) {
+  const now = new Date().toISOString()
+  try {
+    const r = await readSource(c.payload, src, { store: true, ctx: c })
+    await c.payload.update({
+      collection: 'news-sources' as any,
+      id: src.id,
+      depth: 0,
+      overrideAccess: true,
+      data: {
+        lastFetchedAt: now,
+        lastOkAt: now,
+        lastError: '',
+        failCount: 0,
+        itemsTotal: (src.itemsTotal || 0) + (r.fresh || 0),
+        ...(r.discovered ? { url: r.discovered, discoveredFrom: src.url } : {}),
+      } as any,
+    })
+  } catch (err: any) {
+    const msg = String(err?.name === 'TimeoutError' ? 'Samay seema khatm (site dheemi / band)' : err?.message || err).slice(0, 200)
+    c.stats.errors.push(`${src.name}: ${msg}`)
+    await c.payload.update({
+      collection: 'news-sources' as any,
+      id: src.id,
+      depth: 0,
+      overrideAccess: true,
+      data: { lastFetchedAt: now, lastError: msg, failCount: (src.failCount || 0) + 1 } as any,
+    })
+  }
+}
+
+async function housekeeping(payload: Payload) {
+  const db = (payload.db as any).drizzle
+  const old = new Date(Date.now() - 72 * H).toISOString()
+  const month = new Date(Date.now() - 30 * 24 * H).toISOString()
+  try {
+    await db.run(sql`UPDATE news_stories SET status = 'expired' WHERE status IN ('new', 'assigned') AND last_seen_at < ${old}`)
+    await db.run(sql`UPDATE news_items SET story_id = NULL WHERE story_id IN (SELECT id FROM news_stories WHERE status IN ('expired', 'rejected') AND updated_at < ${month})`)
+    await db.run(sql`DELETE FROM news_stories WHERE status IN ('expired', 'rejected') AND updated_at < ${month}`)
+    await db.run(sql`DELETE FROM news_items WHERE created_at < ${month}`)
+  } catch (err) {
+    payload.logger.error({ err, msg: 'desk housekeeping failed' })
+  }
+}
+
+async function digest(payload: Payload, s: DeskSettings) {
+  const nowIst = new Date(Date.now() + 5.5 * H)
+  const today = istDay()
+  if (!s.digestEnabled || nowIst.getUTCHours() !== s.digestHour || s.lastDigestDate === today) return
+  await payload.updateGlobal({ slug: 'ai-desk' as any, data: { lastDigestDate: today } as any, overrideAccess: true, depth: 0 })
+  const res = await payload.find({
+    collection: 'news-stories' as any,
+    where: { and: [{ status: { in: ['new', 'assigned', 'drafted'] } }, { lastSeenAt: { greater_than: new Date(Date.now() - 24 * H).toISOString() } }] },
+    sort: '-score',
+    limit: 20,
+    depth: 0,
+    overrideAccess: true,
+    select: { title: true, sourceCount: true, officialCount: true, isBreaking: true, region: true, trendHits: true } as any,
+  })
+  if (!res.docs.length) return
+  const site = (process.env.SITE_URL || 'https://tukoortukur.com').replace(/\/$/, '')
+  const lines = res.docs.map((d: any, i: number) => `${i + 1}. ${d.isBreaking ? '🔴 ' : ''}${d.title} — ${d.sourceCount} स्रोत${d.officialCount ? `, ${d.officialCount} आधिकारिक` : ''}${d.trendHits ? ' · 🔥 ट्रेंड' : ''}`)
+  const to = s.digestEmails
+    .split(/[,\s]+/)
+    .map((e) => e.trim())
+    .filter(Boolean)
+    .slice(0, 10)
+  for (const addr of to) {
+    await sendMail({
+      to: addr,
+      subject: `आज के ${res.docs.length} खबर सुझाव — AI News Desk`,
+      text: `${lines.join('\n')}\n\n${site}/admin/news-desk`,
+      html: mailHtml(`आज के ${res.docs.length} सुझाव`, lines, { label: 'AI News Desk खोलें', href: `${site}/admin/news-desk` }),
+    })
+  }
+  await alertStaff(payload, { title: `☀️ आज के ${res.docs.length} खबर सुझाव तैयार`, body: res.docs[0] ? String((res.docs[0] as any).title).slice(0, 120) : undefined, url: '/admin/news-desk', tag: 'desk-digest' })
+}
+
+/** One run. force = staff pressed "refresh" (ignores intervals, reads more sources). */
+export async function runDesk(payload: Payload, opts: { force?: boolean; sourceId?: number | string } = {}) {
+  const s = await getSettings(payload)
+  const stats = { sources: 0, newItems: 0, newStories: 0, errors: [] as string[], remaining: 0 }
+  if (!s.enabled) return { ...stats, skipped: 'off' }
+  const c: RunCtx = { payload, s, ai: await getAI(), stories: null, recentArticles: null, trends: null, catIds: null, stats }
+
+  if (opts.force || s.autoFetch) {
+    const res = await payload.find({
+      collection: 'news-sources' as any,
+      where: opts.sourceId ? { id: { equals: opts.sourceId } } : { active: { equals: true } },
+      limit: 200,
+      depth: 1,
+      overrideAccess: true,
+    })
+    const now = Date.now()
+    const due = (res.docs as Any[])
+      .filter((src) => opts.sourceId || !src.lastFetchedAt || now - Date.parse(src.lastFetchedAt) >= (src.intervalMin || 15) * 60_000 * (opts.force ? 0 : backoff(src.failCount || 0)))
+      // trends first (they boost the stories read after them), then the longest-waiting
+      .sort((a, b) => (a.kind === 'trends' ? -1 : b.kind === 'trends' ? 1 : 0) || (Date.parse(a.lastFetchedAt || '1970') - Date.parse(b.lastFetchedAt || '1970')))
+    const take = due.slice(0, opts.force ? 6 : 4)
+    stats.remaining = due.length - take.length
+    for (const src of take) {
+      src.defaultCategorySlug = typeof src.defaultCategory === 'object' ? src.defaultCategory?.slug : undefined
+      stats.sources++
+      await ingest(c, src)
+    }
+  }
+  if (!opts.force && !opts.sourceId) {
+    try {
+      await autoDrafts(payload)
+    } catch (err) {
+      payload.logger.error({ err, msg: 'auto draft failed' })
+    }
+  }
+  if (new Date().getUTCMinutes() % 30 === 0) await housekeeping(payload)
+  try {
+    await digest(payload, s)
+  } catch (err) {
+    payload.logger.error({ err, msg: 'desk digest failed' })
+  }
+  return stats
+}

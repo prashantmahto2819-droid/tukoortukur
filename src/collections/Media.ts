@@ -7,7 +7,7 @@ export const Media: CollectionConfig = {
   labels: { singular: 'Photo / File', plural: 'Media Library' },
   admin: {
     group: 'Content',
-    defaultColumns: ['filename', 'alt', 'credit', 'filesize', 'updatedAt'],
+    defaultColumns: ['filename', 'alt', 'credit', 'aiGenerated', 'filesize', 'updatedAt'],
     listSearchableFields: ['filename', 'alt', 'caption', 'credit'],
     description:
       'Photos ko folders mein rakhein (jaise "Khel 2026", "Reporters", "Ads"). Har upload apne aap WebP mein compress hota hai (max 2000px).',
@@ -41,6 +41,13 @@ export const Media: CollectionConfig = {
       name: 'credit',
       type: 'text',
       admin: { description: 'Photo kahan se li: "Tukoor Tukur", "PTI", "Instagram/@xyz" — bina permission doosron ki photo na lagayein.' },
+    },
+    {
+      name: 'aiGenerated',
+      type: 'checkbox',
+      defaultValue: false,
+      label: '🤖 AI se bana chitra (site par "AI चित्रण" label dikhega)',
+      admin: { description: 'ChatGPT/Gemini/kisi bhi AI se banayi photo par zaroor tick karein — paathakon ka bharosa aur IT niyam.' },
     },
   ],
   upload: {

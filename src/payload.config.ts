@@ -24,6 +24,11 @@ import { Sliders } from './collections/Sliders'
 import { PushSubscriptions } from './collections/PushSubscriptions'
 import { PushJobs } from './collections/PushJobs'
 import { Subscribers } from './collections/Subscribers'
+import { NewsSources } from './collections/NewsSources'
+import { NewsItems } from './collections/NewsItems'
+import { NewsStories } from './collections/NewsStories'
+import { AiUsage } from './collections/AiUsage'
+import { AiDesk } from './globals/AiDesk'
 import { PushSettings } from './globals/PushSettings'
 import { SiteSettings } from './globals/SiteSettings'
 
@@ -76,10 +81,14 @@ export default buildConfig({
         Icon: '/components/admin/Brand#Icon',
       },
       beforeDashboard: ['/components/admin/Dashboard#Dashboard'],
+      beforeNavLinks: ['/components/admin/DeskNavLink#DeskNavLink'],
+      views: {
+        newsDesk: { Component: '/components/admin/NewsDesk#NewsDeskView', path: '/news-desk' },
+      },
     },
   },
-  collections: [Articles, Reels, WebStories, LiveBlogs, Categories, Tags, Media, Pages, Ads, Grievances, Users, Columns, Sliders, Subscribers, PushSubscriptions, PushJobs],
-  globals: [SiteSettings, PushSettings],
+  collections: [NewsStories, NewsSources, NewsItems, AiUsage, Articles, Reels, WebStories, LiveBlogs, Categories, Tags, Media, Pages, Ads, Grievances, Users, Columns, Sliders, Subscribers, PushSubscriptions, PushJobs],
+  globals: [SiteSettings, PushSettings, AiDesk],
   // Every news item exists in Hindi (default) and English. Missing English text falls back to Hindi.
   localization: {
     locales: [

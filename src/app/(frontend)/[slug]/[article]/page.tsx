@@ -44,7 +44,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     // hreflang only when the other language really exists
     alternates: untranslated || (lang === 'hi' && !(await hasEnglish(a.id))) ? { canonical: lp(lang === 'en' ? 'hi' : lang, articlePath(a)) } : alternatesFor(lang, articlePath(a)),
-    keywords: a.seo?.focusKeyword ? [a.seo.focusKeyword] : undefined,
+    keywords: (() => {
+      const k = [a.seo?.focusKeyword, ...(Array.isArray(a.tags) ? a.tags.map((x: any) => (typeof x === 'object' ? x?.name : null)) : [])].filter(Boolean) as string[]
+      return k.length ? k : undefined
+    })(),
     robots: a.seo?.noIndex || untranslated ? { index: false, follow: true } : undefined,
     openGraph: {
       siteName: 'Tukoor Tukur',

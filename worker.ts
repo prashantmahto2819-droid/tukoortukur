@@ -23,24 +23,38 @@ function cacheable(req: Request, url: URL): boolean {
   return true
 }
 
-/** Same token as src/lib/push/server.ts internalToken() — lets the cron call the push runner. */
-async function internalToken(secret: string) {
-  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`tt-push-run:${secret}`))
+/** Same tokens as src/lib/push/server.ts internalToken() and src/lib/desk/endpoints.ts deskToken(). */
+async function internalToken(secret: string, prefix = 'tt-push-run') {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${prefix}:${secret}`))
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 export default {
-  /** Cron trigger (every minute): send notifications still waiting in the queue. */
+  /** Cron trigger (every minute): send queued notifications, and let the AI News Desk read its sources. */
   async scheduled(_event: any, env: any, ctx: any) {
     const origin = (env.SITE_URL || 'https://tukoortukur.com').replace(/\/$/, '')
-    const req = new Request(`${origin}/api/push-subscriptions/run`, {
+    const secret = env.PAYLOAD_SECRET || ''
+    const push = new Request(`${origin}/api/push-subscriptions/run`, {
       method: 'POST',
-      headers: { 'x-tt-internal': await internalToken(env.PAYLOAD_SECRET || '') },
+      headers: { 'x-tt-internal': await internalToken(secret) },
     })
     ctx.waitUntil(
-      Promise.resolve(handler.fetch(req, env, ctx))
+      Promise.resolve(handler.fetch(push, env, ctx))
         .then((r: Response) => r.text())
         .catch((err: unknown) => console.error('PUSH_CRON_FAILED', String(err))),
+    )
+    const desk = new Request(`${origin}/api/news-stories/run`, {
+      method: 'POST',
+      headers: { 'x-tt-internal': await internalToken(secret, 'tt-desk-run') },
+    })
+    ctx.waitUntil(
+      Promise.resolve(handler.fetch(desk, env, ctx))
+        .then(async (r: Response) => {
+          const t = await r.text()
+          if (r.status >= 400) console.error('DESK_CRON_FAILED', r.status, t.slice(0, 300))
+          else if (/"newItems":[1-9]|"errors":\["/.test(t)) console.log('DESK_CRON', t.slice(0, 600))
+        })
+        .catch((err: unknown) => console.error('DESK_CRON_FAILED', String(err))),
     )
   },
 

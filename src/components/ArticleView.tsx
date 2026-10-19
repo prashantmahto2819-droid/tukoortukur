@@ -132,6 +132,7 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
           ) : (
             hero && (
               <div className="thumb">
+                {(a.heroImage as any)?.aiGenerated && <span className="ai-badge">{t(lang, 'aiImage')}</span>}
                 <img
                   src={imgSrc(a.heroImage, 1200) || hero.url}
                   srcSet={imgSrcSet(a.heroImage, [480, 800, 1200])}
@@ -144,10 +145,12 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
               </div>
             )
           )}
-          {hero && !yt && (hero.alt || hero.credit) && (
+          {hero && !yt && (hero.alt || hero.credit || (a.heroImage as any)?.aiGenerated) && (
             <figcaption>
               {(a.heroImage as any)?.caption || hero.alt}
-              {hero.credit && ` (${t(lang, 'photo')}: ${hero.credit})`}
+              {(a.heroImage as any)?.aiGenerated
+                ? ` (${t(lang, 'aiImageNote')})`
+                : hero.credit && ` (${t(lang, 'photo')}: ${hero.credit})`}
             </figcaption>
           )}
         </figure>
@@ -193,6 +196,7 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
             )}
           </p>
         )}
+        {a.aiAssisted && <p className="note ai-note">🤖 {t(lang, 'aiAssisted')}</p>}
 
         {a.articleType && a.articleType !== 'news' && (
           <aside className="writer-box">
@@ -299,7 +303,9 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
               dateModified: a.updatedAt || a.publishedAt,
               inLanguage: lang === 'en' ? 'en-IN' : 'hi-IN',
               articleSection: cat?.name,
-              keywords: Array.isArray(a.tags) ? a.tags.map((x: any) => x?.name).filter(Boolean).join(', ') : undefined,
+              keywords:
+                [a.seo?.focusKeyword, ...(Array.isArray(a.tags) ? a.tags.map((x: any) => x?.name) : [])].filter(Boolean).join(', ') || undefined,
+              ...(a.sourceUrl ? { isBasedOn: a.sourceUrl } : {}),
               author: author
                 ? [{ '@type': 'Person', name: author.name, url: absUrl(lp(lang, `/author/${author.slug}`)) }]
                 : [{ '@type': 'Organization', name: siteName }],
