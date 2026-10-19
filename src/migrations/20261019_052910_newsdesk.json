@@ -691,6 +691,13 @@
           "autoincrement": false,
           "default": "'hi'"
         },
+        "skip_pattern": {
+          "name": "skip_pattern",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "default_category_id": {
           "name": "default_category_id",
           "type": "integer",

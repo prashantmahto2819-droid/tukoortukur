@@ -208,7 +208,10 @@ async function callWorkers(env: any, model: string, inp: GenInput) {
   return { text, inTok, outTok }
 }
 
+const relId = (v: any) => (v == null || v === '' ? undefined : /^\d+$/.test(String(v)) ? Number(v) : v)
+
 export async function logUsage(payload: Payload, row: Record<string, any>) {
+  row = { ...row, story: relId(row.story), user: relId(row.user) }
   try {
     await payload.create({ collection: 'ai-usage' as any, overrideAccess: true, data: row as any })
   } catch (err) {

@@ -9,7 +9,7 @@ import { alertStaff } from '../push/server'
 import { mailHtml, sendMail } from '../email'
 import { getAI, getSettings, istDay, type DeskSettings } from './ai'
 import { embedTitles, similar, tokens, jaccard, type Comparable } from './cluster'
-import { discoverFeed, fetchText, isFeed, linkKey, parseFeed, parseLinks, robotsAllows, type FeedEntry } from './feeds'
+import { discoverFeed, fetchText, isFeed, linkKey, parseFeed, parseLinks, robotsBlock, type FeedEntry } from './feeds'
 import { guessCategory, isCG, sensitivity } from './flags'
 import { autoDrafts } from './draft'
 
@@ -27,6 +27,7 @@ type RunCtx = {
   recentArticles: { id: any; tok: Set<string> }[] | null
   trends: (Comparable & { title: string })[] | null
   catIds: Map<string, number | string> | null
+  orphans: (Comparable & Any)[] | null
   stats: { sources: number; newItems: number; newStories: number; errors: string[] }
 }
 
@@ -168,6 +169,25 @@ async function attachOrCreate(c: RunCtx, src: Any, item: Any, entry: FeedEntry) 
   }
 
   const text = `${item.title} ${entry.summary || ''}`
+  // A single newspaper headline is only a tip: it becomes a card when a second outlet reports
+  // the same event, when it is Chhattisgarh news, or when people are searching for it.
+  let partner: Any | null = null
+  if (!official) {
+    const orphans = await loadOrphans(c)
+    let bestScore = 0
+    for (const o of orphans) {
+      if (String(o.sourceId) === String(src.id)) continue
+      const r = similar(me, o, th)
+      if (r.match && r.score > bestScore) {
+        partner = o
+        bestScore = r.score
+      }
+    }
+    if (!partner && !isCG(text) && src.region !== 'cg' && !trendHits.length) {
+      orphans.unshift({ id: item.id, title: item.title, vec: item.vec, sourceId: src.id })
+      return false
+    }
+  }
   const risk = sensitivity(text)
   const region = isCG(text) ? 'cg' : src.region
   const catSlug = src.defaultCategorySlug || guessCategory(text, region)
@@ -176,10 +196,10 @@ async function attachOrCreate(c: RunCtx, src: Any, item: Any, entry: FeedEntry) 
     status: 'new',
     region,
     category: await categoryId(c, catSlug),
-    sourceIds: JSON.stringify([String(src.id)]),
-    sourceCount: 1,
+    sourceIds: JSON.stringify(partner ? [String(partner.sourceId), String(src.id)] : [String(src.id)]),
+    sourceCount: partner ? 2 : 1,
     officialCount: official ? 1 : 0,
-    signalCount: official ? 0 : 1,
+    signalCount: official ? 0 : partner ? 2 : 1,
     firstSeenAt: now,
     lastSeenAt: now,
     needsVerification: !official,
@@ -194,8 +214,28 @@ async function attachOrCreate(c: RunCtx, src: Any, item: Any, entry: FeedEntry) 
   st.score = scoreOf(st, rateOf(src))
   const doc: any = await c.payload.create({ collection: 'news-stories' as any, data: st, depth: 0, overrideAccess: true, context: { desk: true } })
   await c.payload.update({ collection: 'news-items' as any, id: item.id, data: { story: doc.id } as any, depth: 0, overrideAccess: true })
+  if (partner) {
+    await c.payload.update({ collection: 'news-items' as any, id: partner.id, data: { story: doc.id } as any, depth: 0, overrideAccess: true })
+    c.orphans = (c.orphans || []).filter((o) => o.id !== partner!.id)
+  }
   c.stories!.unshift({ ...st, id: doc.id })
   return true
+}
+
+/** Newspaper headlines from the last day that are not on any card yet. */
+async function loadOrphans(c: RunCtx) {
+  if (c.orphans) return c.orphans
+  const res = await c.payload.find({
+    collection: 'news-items' as any,
+    where: { and: [{ rights: { equals: 'signal' } }, { story: { exists: false } }, { createdAt: { greater_than: new Date(Date.now() - 24 * H).toISOString() } }] },
+    sort: '-createdAt',
+    limit: 800,
+    depth: 0,
+    overrideAccess: true,
+    select: { title: true, vec: true, source: true } as any,
+  })
+  c.orphans = (res.docs as Any[]).map((d) => ({ id: d.id, title: d.title, vec: d.vec, sourceId: typeof d.source === 'object' ? d.source?.id : d.source }))
+  return c.orphans
 }
 
 /** Fact-check items mark matching stories (and are not stories themselves). */
@@ -222,7 +262,8 @@ async function authHeaders(src: Any): Promise<Record<string, string>> {
 
 /** Reads one source. Returns entries (for the "test" button) and how many were new. */
 export async function readSource(payload: Payload, src: Any, opts: { store: boolean; ctx?: RunCtx }) {
-  if (!(await robotsAllows(src.url))) throw new Error('robots.txt is URL ko padhne se mana karta hai')
+  const blocked = await robotsBlock(src.url)
+  if (blocked) throw new Error(`robots.txt is URL ko padhne se mana karta hai (Disallow: ${blocked})`)
   const headers = await authHeaders(src)
   let { text, url } = await fetchText(src.url, { headers })
   let discovered: string | null = null
@@ -232,7 +273,8 @@ export async function readSource(payload: Payload, src: Any, opts: { store: bool
     if (!isFeed(text)) {
       discovered = discoverFeed(text, url)
       if (!discovered) throw new Error('Is page par RSS feed nahi mila — "Web page" chunkar link pattern dein, ya sahi feed URL daalein')
-      if (!(await robotsAllows(discovered))) throw new Error('robots.txt feed padhne se mana karta hai')
+      const b2 = await robotsBlock(discovered)
+      if (b2) throw new Error(`robots.txt feed padhne se mana karta hai (Disallow: ${b2})`)
       ;({ text, url } = await fetchText(discovered, { headers }))
       if (!isFeed(text)) throw new Error('Feed ka format samajh nahi aaya')
     }
@@ -242,7 +284,13 @@ export async function readSource(payload: Payload, src: Any, opts: { store: bool
 
   const c = opts.ctx!
   const cutoff = Date.now() - 48 * H
-  entries = entries.filter((e) => !e.published || Date.parse(e.published) > cutoff).slice(0, src.kind === 'trends' ? 25 : 20)
+  let skip: RegExp | null = null
+  try {
+    skip = src.skipPattern ? new RegExp(src.skipPattern, 'i') : null
+  } catch {
+    skip = null
+  }
+  entries = entries.filter((e) => (!e.published || Date.parse(e.published) > cutoff) && !(skip && skip.test(e.title))).slice(0, src.kind === 'trends' ? 25 : 20)
   const keyed = await Promise.all(entries.map(async (e) => ({ e, key: await linkKey(e.link) })))
   const existing = keyed.length
     ? await payload.find({ collection: 'news-items' as any, where: { key: { in: keyed.map((k) => k.key) } }, limit: keyed.length, depth: 0, overrideAccess: true, select: { key: true } as any })
@@ -267,7 +315,7 @@ export async function readSource(payload: Payload, src: Any, opts: { store: bool
           source: src.id,
           title: e.title,
           link: e.link,
-          rights: src.rights,
+          rights: src.kind === 'trends' ? 'trend' : src.kind === 'factcheck' ? 'factcheck' : src.rights,
           // newspapers: headline + link only
           summary: official ? e.summary : undefined,
           imageUrl: official ? e.image : undefined,
@@ -379,7 +427,7 @@ export async function runDesk(payload: Payload, opts: { force?: boolean; sourceI
   const s = await getSettings(payload)
   const stats = { sources: 0, newItems: 0, newStories: 0, errors: [] as string[], remaining: 0 }
   if (!s.enabled) return { ...stats, skipped: 'off' }
-  const c: RunCtx = { payload, s, ai: await getAI(), stories: null, recentArticles: null, trends: null, catIds: null, stats }
+  const c: RunCtx = { payload, s, ai: await getAI(), stories: null, recentArticles: null, trends: null, catIds: null, orphans: null, stats }
 
   if (opts.force || s.autoFetch) {
     const res = await payload.find({

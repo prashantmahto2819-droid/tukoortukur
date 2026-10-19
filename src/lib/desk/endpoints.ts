@@ -418,11 +418,12 @@ export const deskEndpoints: Endpoint[] = [
             url: s.url,
             feedType: s.feedType || 'rss',
             linkPattern: s.linkPattern,
+            skipPattern: s.skipPattern,
             lang: s.lang,
             creditLine: s.creditLine,
             defaultCategory: s.category ? catId.get(s.category) || (s.category === 'chhattisgarh' ? catId.get('states') : undefined) : undefined,
             intervalMin: s.intervalMin || 15,
-            active: true,
+            active: s.active !== false,
           } as any,
         })
         added++

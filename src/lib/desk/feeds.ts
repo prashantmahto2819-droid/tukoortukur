@@ -2,7 +2,8 @@
  * Reading sources politely: robots.txt is respected, every request has a timeout and a size cap,
  * and the desk identifies itself. Parsing is plain string work (no DOM in Workers).
  */
-export const UA = 'TukoorTukurNewsDesk/1.0 (+https://tukoortukur.com/about)'
+// Honest bot identity in the usual "compatible" form (some government firewalls block other shapes)
+export const UA = 'Mozilla/5.0 (compatible; TukoorTukurNewsDesk/1.0; +https://tukoortukur.com/about)'
 const MAX_BYTES = 2_500_000
 
 export type FeedEntry = { title: string; link: string; published?: string; summary?: string; image?: string }
@@ -42,12 +43,15 @@ const attr = (block: string, re: RegExp) => {
 }
 
 export async function fetchText(url: string, init: { headers?: Record<string, string>; timeout?: number } = {}) {
-  const res = await fetch(url, {
-    headers: { 'user-agent': UA, accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.9, */*;q=0.5', ...(init.headers || {}) },
-    redirect: 'follow',
-    signal: AbortSignal.timeout(init.timeout ?? 12_000),
-  })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  const go = (accept: string) =>
+    fetch(url, {
+      headers: { 'user-agent': UA, accept, 'accept-language': 'hi-IN,hi;q=0.9,en-IN;q=0.8,en;q=0.7', ...(init.headers || {}) },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(init.timeout ?? 20_000),
+    })
+  let res = await go('application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.9, */*;q=0.5')
+  if (res.status === 406) res = await go('*/*') // some servers reject a specific Accept list
+  if (!res.ok) throw new Error(`HTTP ${res.status}${res.status === 403 ? ' (site ne mana kiya — firewall)' : ''}`)
   const len = Number(res.headers.get('content-length') || 0)
   if (len > MAX_BYTES) throw new Error('bahut badi file')
   const text = await res.text()
@@ -93,12 +97,20 @@ const ruleMatch = (path: string, rule: string) => {
   return re.test(path)
 }
 
-export function robotsAllowsPath(rules: Rules | null, path: string) {
-  if (!rules) return true
-  let best = { len: -1, allow: true }
-  for (const r of rules.disallow) if (ruleMatch(path, r) && r.length > best.len) best = { len: r.length, allow: false }
-  for (const r of rules.allow) if (ruleMatch(path, r) && r.length >= best.len) best = { len: r.length, allow: true }
-  return best.allow
+export function robotsRule(rules: Rules | null, path: string): string | null {
+  if (!rules) return null
+  let best = { len: -1, allow: true, rule: '' }
+  for (const r of rules.disallow) if (ruleMatch(path, r) && r.length > best.len) best = { len: r.length, allow: false, rule: r }
+  for (const r of rules.allow) if (ruleMatch(path, r) && r.length >= best.len) best = { len: r.length, allow: true, rule: r }
+  return best.allow ? null : best.rule
+}
+export const robotsAllowsPath = (rules: Rules | null, path: string) => robotsRule(rules, path) === null
+
+/** null = allowed; otherwise the robots.txt rule that forbids the URL. */
+export async function robotsBlock(url: string): Promise<string | null> {
+  const u = new URL(url)
+  await robotsAllows(url)
+  return robotsRule(robotsCache.get(u.origin)?.rules ?? null, u.pathname + u.search)
 }
 
 export async function robotsAllows(url: string): Promise<boolean> {

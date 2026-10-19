@@ -100,6 +100,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	\`feed_type\` text DEFAULT 'rss',
   	\`link_pattern\` text,
   	\`lang\` text DEFAULT 'hi',
+  	\`skip_pattern\` text,
   	\`default_category_id\` integer,
   	\`credit_line\` text,
   	\`active\` integer DEFAULT true,

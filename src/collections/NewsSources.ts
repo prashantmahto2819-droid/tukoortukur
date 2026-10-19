@@ -125,6 +125,14 @@ export const NewsSources: CollectionConfig = {
       ],
     },
     {
+      name: 'skipPattern',
+      type: 'text',
+      label: 'In shabdon wali headline chhod dein',
+      admin: {
+        description: 'Kaam ki na hone wali roz ki suchnayein hatane ke liye, "|" se alag: jaise "Appeal No|Recovery Certificate|Money Market"',
+      },
+    },
+    {
       type: 'row',
       fields: [
         {
