@@ -1,0 +1,22 @@
+name: Feed probe
+on:
+  push:
+    branches: ['diag/probe']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: node probe.mjs > probe.log 2>&1 || true
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp probe.log /tmp/probe.log
+          git checkout -q --orphan ci-logs; git rm -rfq . >/dev/null 2>&1 || true; git clean -fdxq || true
+          cp /tmp/probe.log . ; echo "probe ${GITHUB_SHA}" > meta.txt
+          git add -A ; git commit -qm "probe ${GITHUB_SHA}"; git push -f origin ci-logs
