@@ -29,20 +29,6 @@ await api('POST', '/api/categories/setup-defaults')
   log('RELAY_GLOBAL', JSON.stringify(g?.targets?.map((t) => [t.label, t.kind, t.secretName])))
   const bad = await api('POST', '/api/globals/social-relay', { targets: [{ label: 'x', kind: 'telegram', secretName: '123456:abcdefTOKEN' }] }, true)
   log('RELAY_TOKEN_REJECTED (expect 400)', bad.status)
-  const cat = (await api('GET', '/api/categories?limit=1&depth=0', null, true)).j?.docs?.[0]
-  const a = await api('POST', '/api/articles', { title: 'Relay test khabar', slug: 'relay-test-khabar', excerpt: 'Auto-post test', category: cat?.id, _status: 'published', content: { root: { type: 'root', version: 1, direction: null, format: '', indent: 0, children: [{ type: 'paragraph', version: 1, direction: null, format: '', indent: 0, textFormat: 0, children: [{ type: 'text', version: 1, text: 'Test', format: 0, detail: 0, mode: 'normal', style: '' }] }] } } })
-  await new Promise((r) => setTimeout(r, 8000))
-  const lg = (await api('GET', '/api/globals/social-relay/log', null, true)).j
-  log('RELAY_LOG', JSON.stringify(lg).slice(0, 600))
-  const aid = a.j?.doc?.id
-  if (aid) {
-    await api('PATCH', `/api/articles/${aid}`, { excerpt: 'Edited later' }, true)
-    await new Promise((r) => setTimeout(r, 4000))
-    const lg2 = (await api('GET', '/api/globals/social-relay/log', null, true)).j
-    log('RELAY_AFTER_EDIT (expect same count)', lg2?.rows?.length, 'vs', lg?.rows?.length)
-    const rs = await api('POST', `/api/globals/social-relay/resend/${aid}`, null, true)
-    log('RELAY_RESEND', JSON.stringify(rs.j).slice(0, 300))
-  }
   const tid = g?.targets?.[0]?.id
   const tt = await api('POST', '/api/globals/social-relay/test', { targetId: tid }, true)
   log('RELAY_TEST', JSON.stringify(tt.j).slice(0, 300))
@@ -195,4 +181,18 @@ if (articlePath) {
   await shots(m, '09-mobile-article')
 }
 await b.close()
+// 📣 relay after the approve flow published an article
+{
+  const lg = (await api('GET', '/api/globals/social-relay/log', null, true)).j
+  log('RELAY_LOG', JSON.stringify(lg).slice(0, 700))
+  const aid = lg?.rows?.[0]?.article_id
+  if (aid) {
+    await api('PATCH', `/api/articles/${aid}`, { excerpt: 'Edited later' }, true)
+    await new Promise((r) => setTimeout(r, 4000))
+    const lg2 = (await api('GET', '/api/globals/social-relay/log', null, true)).j
+    log('RELAY_AFTER_EDIT (expect same)', lg2?.rows?.length, 'vs', lg?.rows?.length, lg2?.rows?.[0]?.at === lg?.rows?.[0]?.at)
+    const rs = await api('POST', `/api/globals/social-relay/resend/${aid}`, null, true)
+    log('RELAY_RESEND', JSON.stringify(rs.j).slice(0, 300))
+  }
+}
 log('DONE')
