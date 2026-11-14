@@ -184,3 +184,82 @@ export async function saveOfficialImage(req: PayloadRequest, storyId: number | s
   return media
 }
 
+
+/**
+ * Newspaper-only tip, confirmed by the editor through an official page (police press note,
+ * DPR, court order…): that page becomes an official source of the card, so an AI draft can be
+ * made from it. Newspaper sites are refused here — their text can't be used.
+ */
+export async function addOfficialLink(req: PayloadRequest, storyId: number | string, rawUrl: string) {
+  const { extractArticle, fetchText, linkKey, plain, robotsBlock } = await import('./feeds')
+  let url: URL
+  try {
+    url = new URL(String(rawUrl || '').trim())
+  } catch {
+    throw new Error('Poora link daalein (https:// se shuru)')
+  }
+  if (!/^https?:$/.test(url.protocol)) throw new Error('Sirf http(s) link')
+  const host = url.hostname.replace(/^www\./, '')
+  const signals = await req.payload.find({ collection: 'news-sources' as any, where: { rights: { equals: 'signal' } }, limit: 300, depth: 0, overrideAccess: true, select: { url: true } as any })
+  const newsHosts = new Set(signals.docs.map((d: any) => { try { return new URL(d.url).hostname.replace(/^www\./, '').split('.').slice(-2).join('.') } catch { return '' } }))
+  if (newsHosts.has(host.split('.').slice(-2).join('.'))) throw new Error('Ye akhbaar/channel ka link hai — iska text istemal nahi ho sakta. Sarkari ya adhikarik page ka link dein.')
+  const blocked = await robotsBlock(url.toString())
+  if (blocked) throw new Error(`Is site ka robots.txt padhne se mana karta hai (Disallow: ${blocked})`)
+  const page = await fetchText(url.toString(), { timeout: 20_000 })
+  const art = extractArticle(page.text, page.url)
+  if (art.text.replace(/\s+/g, '').length < 150) throw new Error('Is page par padhne layak khabar ka text nahi mila (PDF ya photo ho to uska text kisi page se dein)')
+  const title = plain((page.text.match(/<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)/i) || page.text.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || host).slice(0, 300)
+
+  // one "manual" source per website, so the credit line and approval stats work as usual
+  const name = `Adhikarik link: ${host}`
+  const found = await req.payload.find({ collection: 'news-sources' as any, where: { name: { equals: name } }, limit: 1, depth: 0, overrideAccess: true })
+  const src: any =
+    found.docs[0] ||
+    (await req.payload.create({
+      collection: 'news-sources' as any,
+      overrideAccess: true,
+      data: { name, kind: 'govt', region: 'national', rights: 'press', url: url.origin, feedType: 'page', lang: 'hi', creditLine: `स्रोत: ${host}`, active: false } as any,
+    }))
+  const key = await linkKey(url.toString())
+  const have = await req.payload.find({ collection: 'news-items' as any, where: { key: { equals: key } }, limit: 1, depth: 0, overrideAccess: true })
+  const data = { key, source: src.id, story: relId(storyId), title, link: url.toString(), rights: 'press', summary: (art.description || art.text).slice(0, 600), body: art.text.slice(0, 9000), imageUrl: art.image, publishedAt: new Date().toISOString(), lang: 'hi' }
+  if (have.docs[0]) await req.payload.update({ collection: 'news-items' as any, id: have.docs[0].id, data: { story: relId(storyId) } as any, overrideAccess: true, depth: 0 })
+  else await req.payload.create({ collection: 'news-items' as any, data: data as any, overrideAccess: true, depth: 0 })
+
+  const st: any = await req.payload.findByID({ collection: 'news-stories' as any, id: storyId, depth: 0, overrideAccess: true })
+  const ids: string[] = JSON.parse(st.sourceIds || '[]')
+  if (!ids.includes(String(src.id))) ids.push(String(src.id))
+  await req.payload.update({
+    collection: 'news-stories' as any,
+    id: storyId,
+    depth: 0,
+    overrideAccess: true,
+    data: { sourceIds: JSON.stringify(ids), sourceCount: ids.length, officialCount: (st.officialCount || 0) + 1, needsVerification: false } as any,
+  })
+  return { title }
+}
+
+/** Reporter will write it themselves: an empty draft article in the right category. */
+export async function blankDraft(req: PayloadRequest, storyId: number | string) {
+  const st: any = await req.payload.findByID({ collection: 'news-stories' as any, id: storyId, depth: 0, overrideAccess: true })
+  if (st.article) throw new Error('Is sujhav se khabar pehle hi ban chuki hai')
+  const owner = relId(typeof st.assignedTo === 'object' ? st.assignedTo?.id : st.assignedTo) ?? (req.user as any)?.id
+  const art: any = await req.payload.create({
+    collection: 'articles',
+    draft: true,
+    locale: 'hi',
+    overrideAccess: true,
+    req,
+    data: {
+      title: `[पुष्टि करके लिखें] ${String(st.title).slice(0, 140)}`,
+      slug: `draft-${Date.now().toString(36)}`,
+      category: relId(typeof st.category === 'object' ? st.category?.id : st.category),
+      author: owner,
+      articleType: 'news',
+      content: textToLexical([st.brief ? `रिपोर्टर नोट (प्रकाशन से पहले हटाएँ):\n${st.brief}` : 'यहाँ अपनी पुष्टि की हुई खबर लिखें।']),
+      _status: 'draft',
+    } as any,
+  })
+  await req.payload.update({ collection: 'news-stories' as any, id: storyId, data: { status: 'approved', article: art.id, reviewedBy: (req.user as any)?.id, reviewedAt: new Date().toISOString() } as any, depth: 0, overrideAccess: true })
+  return art
+}

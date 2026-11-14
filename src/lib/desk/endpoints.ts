@@ -6,7 +6,7 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 import { hasRole, isActiveUser } from '../../access'
 import { getSettings, keyStatus, usageSummary } from './ai'
-import { approveStory, bumpSources, relId, saveOfficialImage, type ApproveInput } from './approve'
+import { addOfficialLink, approveStory, blankDraft, bumpSources, relId, saveOfficialImage, type ApproveInput } from './approve'
 import { draftStory, reporterBrief } from './draft'
 import { readSource, runDesk } from './runner'
 import { SEED_SOURCES } from './seedSources'
@@ -290,6 +290,35 @@ export const deskEndpoints: Endpoint[] = [
           await bumpSources(req.payload, items as Any[], 'rejectedCount')
         }
         return json({ ok: true })
+      } catch (err) {
+        return fail(err)
+      }
+    },
+  },
+  {
+    path: '/:id/add-link',
+    method: 'post',
+    handler: async (req) => {
+      const id = req.routeParams?.id as string
+      if (!(await canWork(req, id))) return fail('Anumati nahi', 403)
+      const b = await body(req)
+      try {
+        const r = await addOfficialLink(req, id, b.url)
+        return json({ ok: true, ...r })
+      } catch (err) {
+        return fail(err)
+      }
+    },
+  },
+  {
+    path: '/:id/blank-draft',
+    method: 'post',
+    handler: async (req) => {
+      const id = req.routeParams?.id as string
+      if (!(await canWork(req, id))) return fail('Anumati nahi', 403)
+      try {
+        const art: Any = await blankDraft(req, id)
+        return json({ ok: true, edit: `/admin/collections/articles/${art.id}` })
       } catch (err) {
         return fail(err)
       }

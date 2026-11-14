@@ -658,6 +658,7 @@ function Work({ st, data, mgr, reload, flash, draft, busy }: { st: Any; data: An
                 {busy === 'draft' ? '⏳ AI लिख रहा है…' : '✍️ ड्राफ्ट बनाओ'}
               </button>
             )}
+            {!hasDraft && !st.officialCount && <TipActions st={st} flash={flash} reload={reload} />}
             {hasDraft && (
               <>
                 <label className="td-check">
@@ -694,6 +695,59 @@ function Work({ st, data, mgr, reload, flash, draft, busy }: { st: Any; data: An
           </section>
         )}
       </div>
+    </div>
+  )
+}
+
+/** Newspaper-only tip: confirm it through an official page, or let a reporter write it. */
+function TipActions({ st, flash, reload }: { st: Any; flash: (t: string, bad?: boolean) => void; reload: () => Promise<void> }) {
+  const [url, setUrl] = useState('')
+  const [busy, setBusy] = useState('')
+  const go = async (key: string, fn: () => Promise<any>) => {
+    setBusy(key)
+    try {
+      await fn()
+    } catch (e: any) {
+      flash(e.message, true)
+    }
+    setBusy('')
+  }
+  return (
+    <div className="td-tip-actions">
+      <p className="td-muted">यह सिर्फ़ अखबार की खबर है, इसलिए AI इससे नहीं लिखेगा। आगे बढ़ने के दो रास्ते:</p>
+      <b>1. पुष्टि का आधिकारिक लिंक जोड़ें</b>
+      <small className="td-muted">पुलिस / जनसंपर्क / कोर्ट / विभाग की वेबसाइट पर इसी खबर का पेज मिले तो उसका लिंक डालें — फिर “✍️ ड्राफ्ट बनाओ” खुल जाएगा। अखबार का लिंक नहीं चलेगा।</small>
+      <div className="td-row tight">
+        <input placeholder="https://… (सरकारी / आधिकारिक पेज)" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <button
+          className="tt-btn tt-btn-primary"
+          disabled={!!busy || !url.trim()}
+          onClick={() =>
+            go('link', async () => {
+              const r = await api(`/${st.id}/add-link`, { method: 'POST', body: { url } })
+              flash(`आधिकारिक स्रोत जुड़ा: ${r.title}. अब “✍️ ड्राफ्ट बनाओ” दबाएँ।`)
+              setUrl('')
+              await reload()
+            })
+          }
+        >
+          {busy === 'link' ? '⏳…' : '🔗 जोड़ें'}
+        </button>
+      </div>
+      <b>2. रिपोर्टर खुद लिखेगा</b>
+      <small className="td-muted">पुष्टि (फ़ोन / मौके से) के बाद अपनी खबर लिखने के लिए खाली ड्राफ्ट खुलेगा, ऊपर वाला रिपोर्टर ब्रीफ उसमें नोट के रूप में रहेगा।</small>
+      <button
+        className="tt-btn"
+        disabled={!!busy}
+        onClick={() =>
+          go('blank', async () => {
+            const r = await api(`/${st.id}/blank-draft`, { method: 'POST' })
+            window.location.href = r.edit
+          })
+        }
+      >
+        {busy === 'blank' ? '⏳…' : '📝 खाली ड्राफ्ट खोलें'}
+      </button>
     </div>
   )
 }
