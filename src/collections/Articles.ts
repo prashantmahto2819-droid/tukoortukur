@@ -1,4 +1,5 @@
 import { countThisView } from '../lib/viewGuard'
+import { relayInBackground } from '../lib/relay'
 import { APIError, type CollectionConfig } from 'payload'
 import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
@@ -162,6 +163,15 @@ export const Articles: CollectionConfig = {
         } catch (err) {
           req.payload.logger.error({ err, msg: 'push queue failed' })
         }
+        return doc
+      },
+      // 📣 link to official Telegram / WhatsApp channels & groups (Audience → Channel / Group auto-post).
+      // Each article goes to each channel only once (relay_log), so later edits don't re-post.
+      async ({ doc, previousDoc, req, context }) => {
+        if (context?.skipRelay || doc._status !== 'published') return doc
+        if (previousDoc?._status === 'published') return doc // only on the first publish, not on later edits
+        if (doc.publishedAt && Date.parse(doc.publishedAt) > Date.now() + 60_000) return doc // scheduled for later
+        await relayInBackground(req.payload, doc)
         return doc
       },
       // staff alert when a columnist / guest sends a story for review

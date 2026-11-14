@@ -1,0 +1,303 @@
+/**
+ * 📣 Auto-post a published article's link to official channels / groups.
+ *  - telegram: Telegram Bot API (bot must be admin of the channel / member of the group)
+ *  - whapi:    WhatsApp channel (@newsletter) or group (@g.us) through the Whapi.cloud relay API
+ *  - webhook:  POST JSON to any relay URL (Relay.app, Make, Zapier, n8n, own server…)
+ * Tokens / URLs come from Cloudflare secrets (only the secret's NAME is saved in the admin).
+ * Each article goes to each target once: a row in relay_log claims it before sending.
+ */
+import type { Endpoint, Payload } from 'payload'
+import { sql } from '@payloadcms/db-d1-sqlite'
+import { hasRole } from '../access'
+
+export const DEFAULT_TEMPLATE = '{breaking}*{title}*\n\n{excerpt}\n\n👉 पूरी खबर: {url}'
+
+type Target = {
+  id: string
+  label?: string
+  kind: 'telegram' | 'whapi' | 'webhook'
+  enabled?: boolean
+  chatId?: string
+  secretName?: string
+  categories?: string
+  breakingOnly?: boolean
+  withImage?: boolean
+  template?: string
+}
+
+export type RelayPost = {
+  articleId: number | string
+  title: string
+  excerpt?: string
+  url: string
+  image?: string
+  category?: string
+  categorySlug?: string
+  isBreaking?: boolean
+}
+
+async function getEnv(): Promise<Record<string, any>> {
+  try {
+    const { getCloudflareContext } = await import('@opennextjs/cloudflare')
+    const { env } = await getCloudflareContext({ async: true })
+    return { ...(process.env as any), ...(env as any) }
+  } catch {
+    return process.env as any
+  }
+}
+
+async function ensureLog(payload: Payload) {
+  const db = (payload.db as any).drizzle
+  await db.run(sql`CREATE TABLE IF NOT EXISTS relay_log (
+    article_id integer NOT NULL, target_id text NOT NULL, target_label text, status text,
+    error text, at text, PRIMARY KEY (article_id, target_id))`)
+  return db
+}
+
+export function renderText(t: Target, p: RelayPost) {
+  const tpl = (t.template || '').trim() || DEFAULT_TEMPLATE
+  return tpl
+    .replace(/\{breaking\}/g, p.isBreaking ? '🔴 ब्रेकिंग: ' : '')
+    .replace(/\{title\}/g, p.title || '')
+    .replace(/\{excerpt\}/g, p.excerpt || '')
+    .replace(/\{url\}/g, p.url)
+    .replace(/\{category\}/g, p.category || '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+/** *bold* (WhatsApp style) → Telegram HTML */
+const tgHtml = (s: string) => esc(s).replace(/\*([^*\n]+)\*/g, '<b>$1</b>')
+
+async function readErr(res: Response) {
+  const txt = await res.text().catch(() => '')
+  return `HTTP ${res.status} ${txt.slice(0, 200)}`
+}
+
+export async function sendTo(t: Target, p: RelayPost, env?: Record<string, any>) {
+  env = env || (await getEnv())
+  const secret = t.secretName ? env[t.secretName] : undefined
+  if (!secret) throw new Error(`Secret "${t.secretName}" Cloudflare mein nahi mila`)
+  const text = renderText(t, p)
+  const img = t.withImage !== false ? p.image : undefined
+  const signal = AbortSignal.timeout(15000)
+
+  if (t.kind === 'telegram') {
+    if (!t.chatId) throw new Error('Telegram chat ID khaali hai')
+    const base = `https://api.telegram.org/bot${secret}`
+    const html = tgHtml(text)
+    // photo captions are limited to 1024 characters — longer posts go as a normal message
+    const usePhoto = img && html.length <= 1024
+    const res = await fetch(`${base}/${usePhoto ? 'sendPhoto' : 'sendMessage'}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(
+        usePhoto
+          ? { chat_id: t.chatId, photo: img, caption: html, parse_mode: 'HTML' }
+          : { chat_id: t.chatId, text: html, parse_mode: 'HTML', link_preview_options: { url: p.url, prefer_large_media: true } },
+      ),
+      signal,
+    })
+    const j: any = await res.json().catch(() => null)
+    if (!res.ok || !j?.ok) throw new Error(`Telegram: ${j?.description || res.status}`)
+    return
+  }
+
+  if (t.kind === 'whapi') {
+    if (!t.chatId) throw new Error('WhatsApp channel/group ID khaali hai')
+    const headers = { accept: 'application/json', authorization: `Bearer ${secret}`, 'content-type': 'application/json' }
+    const res = img
+      ? await fetch('https://gate.whapi.cloud/messages/image', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ to: t.chatId, media: img, caption: text }),
+          signal,
+        })
+      : await fetch('https://gate.whapi.cloud/messages/text', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ to: t.chatId, body: text }),
+          signal,
+        })
+    if (!res.ok) throw new Error(`WhatsApp (Whapi): ${await readErr(res)}`)
+    return
+  }
+
+  if (t.kind === 'webhook') {
+    if (!/^https:\/\//.test(String(secret))) throw new Error('Webhook secret mein https:// URL hona chahiye')
+    const res = await fetch(String(secret), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        event: 'article.published',
+        target: t.label,
+        chatId: t.chatId || undefined,
+        text,
+        title: p.title,
+        excerpt: p.excerpt || '',
+        url: p.url,
+        image: p.image || '',
+        category: p.category || '',
+        isBreaking: Boolean(p.isBreaking),
+        articleId: p.articleId,
+      }),
+      signal,
+    })
+    if (!res.ok) throw new Error(`Webhook: ${await readErr(res)}`)
+    return
+  }
+  throw new Error(`Anjaan prakaar: ${t.kind}`)
+}
+
+function matches(t: Target, p: RelayPost) {
+  if (t.enabled === false) return false
+  if (t.breakingOnly && !p.isBreaking) return false
+  const cats = (t.categories || '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+  if (cats.length && !cats.includes((p.categorySlug || '').toLowerCase())) return false
+  return true
+}
+
+/** Send one post to every matching target, at most once per target. Never throws. */
+export async function relayPost(payload: Payload, p: RelayPost, opts: { force?: boolean } = {}) {
+  const out: { target: string; ok: boolean; error?: string; skipped?: boolean }[] = []
+  try {
+    const g: any = await payload.findGlobal({ slug: 'social-relay' as any, overrideAccess: true, depth: 0 })
+    if (!g || g.enabled === false) return out
+    const targets: Target[] = (g.targets || []).filter((t: Target) => matches(t, p))
+    if (!targets.length) return out
+    const db = await ensureLog(payload)
+    const env = await getEnv()
+    const aid = Number(p.articleId)
+    for (const t of targets) {
+      const now = new Date().toISOString()
+      if (opts.force) {
+        await db.run(sql`DELETE FROM relay_log WHERE article_id = ${aid} AND target_id = ${t.id}`)
+      }
+      // claim first, so two saves at the same moment can't post twice
+      const claim = await db.run(
+        sql`INSERT OR IGNORE INTO relay_log (article_id, target_id, target_label, status, at) VALUES (${aid}, ${t.id}, ${t.label || t.kind}, 'sending', ${now})`,
+      )
+      const changed = claim?.meta?.changes ?? claim?.changes ?? claim?.rowsAffected ?? 1
+      if (!changed) {
+        out.push({ target: t.label || t.kind, ok: true, skipped: true })
+        continue
+      }
+      try {
+        await sendTo(t, p, env)
+        await db.run(sql`UPDATE relay_log SET status = 'sent', error = NULL, at = ${new Date().toISOString()} WHERE article_id = ${aid} AND target_id = ${t.id}`)
+        out.push({ target: t.label || t.kind, ok: true })
+      } catch (err: any) {
+        const msg = String(err?.message || err).slice(0, 300)
+        await db.run(sql`UPDATE relay_log SET status = 'failed', error = ${msg} WHERE article_id = ${aid} AND target_id = ${t.id}`)
+        out.push({ target: t.label || t.kind, ok: false, error: msg })
+        payload.logger.error({ msg: `relay failed: ${t.label}`, err: msg })
+      }
+    }
+  } catch (err) {
+    payload.logger.error({ err, msg: 'relay failed' })
+  }
+  return out
+}
+
+/** Build the post for an article (works with depth 0 or populated docs). */
+export async function postFromArticle(payload: Payload, doc: any): Promise<RelayPost> {
+  const catId = typeof doc.category === 'object' ? doc.category?.id : doc.category
+  const cat: any = catId
+    ? await payload.findByID({ collection: 'categories', id: catId, depth: 0, overrideAccess: true }).catch(() => null)
+    : null
+  let hero: any = typeof doc.heroImage === 'object' ? doc.heroImage : null
+  if (!hero && doc.heroImage) {
+    hero = await payload.findByID({ collection: 'media', id: doc.heroImage, depth: 0, overrideAccess: true }).catch(() => null)
+  }
+  const site = (process.env.SITE_URL || 'https://tukoortukur.com').replace(/\/$/, '')
+  return {
+    articleId: doc.id,
+    title: doc.title,
+    excerpt: doc.excerpt || '',
+    url: `${site}/${cat?.slug || 'news'}/${doc.slug}`,
+    image: hero?.filename ? `${site}/img/1200/${encodeURIComponent(hero.filename)}` : undefined,
+    category: cat?.title || cat?.name || '',
+    categorySlug: cat?.slug || '',
+    isBreaking: Boolean(doc.isBreaking),
+  }
+}
+
+/** Run in the background on Workers so publishing is never slowed down. */
+export async function relayInBackground(payload: Payload, doc: any) {
+  const job = (async () => relayPost(payload, await postFromArticle(payload, doc)))().catch((err) =>
+    payload.logger.error({ err, msg: 'relay failed' }),
+  )
+  try {
+    const { getCloudflareContext } = await import('@opennextjs/cloudflare')
+    const { ctx } = await getCloudflareContext({ async: true })
+    ctx.waitUntil(job)
+  } catch {
+    await job
+  }
+}
+
+const adminOnly = (req: any) => hasRole(req.user, 'admin')
+
+export const relayEndpoints: Endpoint[] = [
+  {
+    // POST /api/globals/social-relay/test  { targetId }  — sends the latest published article (or a sample)
+    path: '/test',
+    method: 'post',
+    handler: async (req) => {
+      if (!adminOnly(req)) return Response.json({ error: 'Sirf Admin' }, { status: 403 })
+      const body: any = await (req as any).json?.().catch(() => ({}))
+      const g: any = await req.payload.findGlobal({ slug: 'social-relay' as any, overrideAccess: true, depth: 0 })
+      const t: Target | undefined = (g?.targets || []).find((x: Target) => x.id === body?.targetId)
+      if (!t) return Response.json({ error: 'Pehle "Save" dabayein, phir test karein' }, { status: 400 })
+      const latest = await req.payload.find({
+        collection: 'articles',
+        where: { _status: { equals: 'published' } },
+        sort: '-publishedAt',
+        limit: 1,
+        depth: 1,
+        overrideAccess: true,
+      })
+      const doc = latest.docs[0]
+      const p: RelayPost = doc
+        ? await postFromArticle(req.payload, doc)
+        : { articleId: 0, title: 'Tukoor Tukur — test post', excerpt: 'Ye auto-post ka test hai.', url: process.env.SITE_URL || 'https://tukoortukur.com' }
+      p.title = `🧪 TEST — ${p.title}`
+      try {
+        await sendTo(t, p)
+        return Response.json({ ok: true, message: `"${t.label}" mein test post chala gaya` })
+      } catch (err: any) {
+        return Response.json({ ok: false, error: String(err?.message || err) }, { status: 200 })
+      }
+    },
+  },
+  {
+    // GET /api/globals/social-relay/log — last 30 sends
+    path: '/log',
+    method: 'get',
+    handler: async (req) => {
+      if (!adminOnly(req)) return Response.json({ error: 'Sirf Admin' }, { status: 403 })
+      const db = await ensureLog(req.payload)
+      const rows = await db.all(
+        sql`SELECT l.article_id, l.target_label, l.status, l.error, l.at, a.title FROM relay_log l LEFT JOIN articles_locales a ON a._parent_id = l.article_id AND a._locale = 'hi' ORDER BY l.at DESC LIMIT 30`,
+      )
+      return Response.json({ rows })
+    },
+  },
+  {
+    // POST /api/globals/social-relay/resend/:articleId — post again (failed or new channel)
+    path: '/resend/:articleId',
+    method: 'post',
+    handler: async (req) => {
+      if (!adminOnly(req)) return Response.json({ error: 'Sirf Admin' }, { status: 403 })
+      const id = Number(req.routeParams?.articleId)
+      const doc: any = await req.payload.findByID({ collection: 'articles', id, depth: 1, overrideAccess: true }).catch(() => null)
+      if (!doc || doc._status !== 'published') return Response.json({ error: 'Published khabar nahi mili' }, { status: 404 })
+      const results = await relayPost(req.payload, await postFromArticle(req.payload, doc), { force: true })
+      return Response.json({ results })
+    },
+  },
+]

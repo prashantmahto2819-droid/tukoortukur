@@ -202,3 +202,11 @@ html[data-theme='light'] {
 .td-pack div { display: grid; gap: 2px; }
 .td-pack .tt-btn { white-space: nowrap; }
 .td-packres { margin: 0; padding-left: 4px; list-style: none; display: grid; gap: 3px; font-size: 13px; max-height: 320px; overflow: auto; }
+
+/* 📣 Channel / Group auto-post tools */
+.td-relay { margin-top: 24px; padding: 16px; border: 1px solid var(--theme-elevation-150); border-radius: 8px; }
+.td-relay h3 { margin: 8px 0; font-size: 16px; }
+.td-relay-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+.td-relay-log { width: 100%; border-collapse: collapse; font-size: 13px; }
+.td-relay-log td { padding: 6px; border-top: 1px solid var(--theme-elevation-100); vertical-align: top; }
+.td-relay-err { color: var(--theme-error-500); font-size: 12px; }

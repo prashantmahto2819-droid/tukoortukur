@@ -8,6 +8,7 @@ import * as migration_20261019_052910_newsdesk from './20261019_052910_newsdesk'
 import * as migration_20261114_160000_desk_skip_pattern from './20261114_160000_desk_skip_pattern';
 import * as migration_20261114_170000_desk_place from './20261114_170000_desk_place';
 import * as migration_20261114_190000_desk_meta from './20261114_190000_desk_meta';
+import * as migration_20261114_220000_social_relay from './20261114_220000_social_relay';
 
 export const migrations = [
   {
@@ -59,5 +60,10 @@ export const migrations = [
     up: migration_20261114_190000_desk_meta.up,
     down: migration_20261114_190000_desk_meta.down,
     name: '20261114_190000_desk_meta',
+  },
+  {
+    up: migration_20261114_220000_social_relay.up,
+    down: migration_20261114_220000_social_relay.down,
+    name: '20261114_220000_social_relay',
   },
 ];

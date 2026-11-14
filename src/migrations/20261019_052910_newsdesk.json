@@ -10911,7 +10911,7 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false,
-          "default": "'टुकूर टुकुर'"
+          "default": "'\u091f\u0941\u0915\u0942\u0930 \u091f\u0941\u0915\u0941\u0930'"
         },
         "logo_id": {
           "name": "logo_id",
@@ -11190,7 +11190,7 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false,
-          "default": "'हर ख़बर पर नज़र'"
+          "default": "'\u0939\u0930 \u0916\u093c\u092c\u0930 \u092a\u0930 \u0928\u091c\u093c\u0930'"
         },
         "home_seo_description": {
           "name": "home_seo_description",
@@ -11198,7 +11198,7 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false,
-          "default": "'Tukoor Tukur पर पढ़ें देश-विदेश, खेल, हेल्थ, साइंस, क्राइम और वायरल ख़बरें — सबसे तेज़ अपडेट, रील्स और वेब स्टोरीज़।'"
+          "default": "'Tukoor Tukur \u092a\u0930 \u092a\u0922\u093c\u0947\u0902 \u0926\u0947\u0936-\u0935\u093f\u0926\u0947\u0936, \u0916\u0947\u0932, \u0939\u0947\u0932\u094d\u0925, \u0938\u093e\u0907\u0902\u0938, \u0915\u094d\u0930\u093e\u0907\u092e \u0914\u0930 \u0935\u093e\u092f\u0930\u0932 \u0916\u093c\u092c\u0930\u0947\u0902 \u2014 \u0938\u092c\u0938\u0947 \u0924\u0947\u091c\u093c \u0905\u092a\u0921\u0947\u091f, \u0930\u0940\u0932\u094d\u0938 \u0914\u0930 \u0935\u0947\u092c \u0938\u094d\u091f\u094b\u0930\u0940\u091c\u093c\u0964'"
         },
         "id": {
           "name": "id",
@@ -11590,6 +11590,171 @@
       },
       "indexes": {},
       "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "social_relay": {
+      "name": "social_relay",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "social_relay_targets": {
+      "name": "social_relay_targets",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'telegram'"
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": true
+        },
+        "chat_id": {
+          "name": "chat_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "secret_name": {
+          "name": "secret_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "categories": {
+          "name": "categories",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "breaking_only": {
+          "name": "breaking_only",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "with_image": {
+          "name": "with_image",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": true
+        },
+        "template": {
+          "name": "template",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "social_relay_targets_order_idx": {
+          "name": "social_relay_targets_order_idx",
+          "columns": [
+            "_order"
+          ],
+          "isUnique": false
+        },
+        "social_relay_targets_parent_id_idx": {
+          "name": "social_relay_targets_parent_id_idx",
+          "columns": [
+            "_parent_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "social_relay_targets_parent_id_fk": {
+          "name": "social_relay_targets_parent_id_fk",
+          "tableFrom": "social_relay_targets",
+          "tableTo": "social_relay",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
