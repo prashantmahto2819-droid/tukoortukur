@@ -278,11 +278,11 @@ async function authHeaders(src: Any): Promise<Record<string, string>> {
 }
 
 /** Reads one source. Returns entries (for the "test" button) and how many were new. */
-export async function readSource(payload: Payload, src: Any, opts: { store: boolean; ctx?: RunCtx }) {
+export async function readSource(payload: Payload, src: Any, opts: { store: boolean; ctx?: RunCtx; timeout?: number }) {
   const blocked = await robotsBlock(src.url)
   if (blocked) throw new Error(`robots.txt is URL ko padhne se mana karta hai (Disallow: ${blocked})`)
   const headers = await authHeaders(src)
-  let { text, url } = await fetchText(src.url, { headers })
+  let { text, url } = await fetchText(src.url, { headers, timeout: opts.timeout })
   let discovered: string | null = null
   let entries: FeedEntry[]
   if (src.feedType === 'page') entries = parseLinks(text, url, src.linkPattern)
@@ -292,7 +292,7 @@ export async function readSource(payload: Payload, src: Any, opts: { store: bool
       if (!discovered) throw new Error('Is page par RSS feed nahi mila — "Web page" chunkar link pattern dein, ya sahi feed URL daalein')
       const b2 = await robotsBlock(discovered)
       if (b2) throw new Error(`robots.txt feed padhne se mana karta hai (Disallow: ${b2})`)
-      ;({ text, url } = await fetchText(discovered, { headers }))
+      ;({ text, url } = await fetchText(discovered, { headers, timeout: opts.timeout }))
       if (!isFeed(text)) throw new Error('Feed ka format samajh nahi aaya')
     }
     entries = parseFeed(text, url)

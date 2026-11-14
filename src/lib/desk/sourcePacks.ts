@@ -1,0 +1,141 @@
+/**
+ * Source packs: groups of sources whose exact address isn't known in advance (district sites,
+ * police, election-state offices). "Pack jodein" tries each candidate address from the live
+ * server and adds only the ones that actually return headlines.
+ */
+export type Try = { url: string; feedType: 'rss' | 'page'; linkPattern?: string }
+export type Candidate = {
+  name: string
+  region: 'cg' | 'national' | 'world' | 'sports'
+  kind: 'govt' | 'signal'
+  rights: 'open' | 'signal'
+  lang: 'hi' | 'en'
+  creditLine?: string
+  category?: string
+  intervalMin?: number
+  tries: Try[]
+}
+export type Pack = { id: string; label: string; note: string; candidates: Candidate[] }
+
+const NOTICE = '/notice/|press|news|vigyapti|samachar|release'
+const OFFICE = 'press|news|notice|release|samachar|vigyapti|announcement|detail|circular'
+
+/** National district website (S3WaaS): the same layout for every district. */
+const district = (hi: string, hosts: string[]): Candidate => ({
+  name: `जिला प्रशासन ${hi}`,
+  region: 'cg',
+  kind: 'govt',
+  rights: 'open',
+  lang: 'hi',
+  creditLine: `स्रोत: जिला प्रशासन ${hi}`,
+  category: 'chhattisgarh',
+  intervalMin: 30,
+  tries: hosts.flatMap((h) => [
+    { url: `https://${h}/notice_category/press-release/`, feedType: 'page' as const, linkPattern: NOTICE },
+    { url: `https://${h}/en/feed/`, feedType: 'rss' as const },
+    { url: `https://${h}/notice_category/announcements/`, feedType: 'page' as const, linkPattern: NOTICE },
+  ]),
+})
+
+const D: [string, string[]][] = [
+  ['रायपुर', ['raipur.gov.in']],
+  ['बिलासपुर', ['bilaspur.gov.in']],
+  ['दुर्ग', ['durg.gov.in']],
+  ['राजनांदगांव', ['rajnandgaon.gov.in']],
+  ['कोरबा', ['korba.gov.in']],
+  ['रायगढ़', ['raigarh.gov.in']],
+  ['जांजगीर-चांपा', ['janjgir-champa.gov.in']],
+  ['जशपुर', ['jashpur.nic.in', 'jashpur.gov.in']],
+  ['सरगुजा', ['surguja.gov.in']],
+  ['कोरिया', ['koriya.gov.in']],
+  ['सूरजपुर', ['surajpur.gov.in']],
+  ['बलरामपुर', ['balrampur.gov.in']],
+  ['बस्तर', ['bastar.gov.in']],
+  ['कांकेर', ['kanker.gov.in']],
+  ['कोंडागांव', ['kondagaon.gov.in']],
+  ['नारायणपुर', ['narayanpur.gov.in']],
+  ['दंतेवाड़ा', ['dantewada.nic.in', 'dantewada.gov.in']],
+  ['सुकमा', ['sukma.gov.in']],
+  ['बीजापुर', ['bijapur.gov.in']],
+  ['धमतरी', ['dhamtari.gov.in']],
+  ['महासमुंद', ['mahasamund.gov.in']],
+  ['गरियाबंद', ['gariaband.gov.in']],
+  ['बलौदाबाजार', ['balodabazar.gov.in']],
+  ['बेमेतरा', ['bemetara.gov.in']],
+  ['बालोद', ['balod.gov.in']],
+  ['कबीरधाम', ['kawardha.gov.in', 'kabirdham.gov.in']],
+  ['मुंगेली', ['mungeli.gov.in']],
+  ['गौरेला-पेंड्रा-मरवाही', ['gaurela-pendra-marwahi.cg.gov.in', 'gpm.cg.gov.in']],
+  ['खैरागढ़-छुईखदान-गंडई', ['khairagarh-chhuikhadan-gandai.cg.gov.in', 'kcg.cg.gov.in']],
+  ['मोहला-मानपुर-अंबागढ़ चौकी', ['mohla-manpur-ambagarhchowki.cg.gov.in', 'mmac.cg.gov.in']],
+  ['सारंगढ़-बिलाईगढ़', ['sarangarh-bilaigarh.cg.gov.in', 'sarangarh.cg.gov.in']],
+  ['सक्ती', ['sakti.cg.gov.in', 'sakti.gov.in']],
+  ['मनेंद्रगढ़-चिरमिरी-भरतपुर', ['manendragarh-chirmiri-bharatpur.cg.gov.in', 'mcb.cg.gov.in']],
+]
+
+const office = (name: string, credit: string, urls: string[], extra: Partial<Candidate> = {}): Candidate => ({
+  name,
+  region: 'national',
+  kind: 'govt',
+  rights: 'open',
+  lang: 'hi',
+  creditLine: `स्रोत: ${credit}`,
+  intervalMin: 30,
+  ...extra,
+  tries: urls.flatMap((u) => [
+    { url: u, feedType: 'rss' as const },
+    { url: u, feedType: 'page' as const, linkPattern: OFFICE },
+  ]),
+})
+
+const paper = (name: string, url: string, category?: string): Candidate => ({
+  name,
+  region: 'national',
+  kind: 'signal',
+  rights: 'signal',
+  lang: 'hi',
+  category,
+  tries: [{ url, feedType: 'rss' }],
+})
+
+export const PACKS: Pack[] = [
+  {
+    id: 'cg-districts',
+    label: '🏛️ छत्तीसगढ़ — सभी 33 ज़िला प्रशासन',
+    note: 'हर ज़िले की सरकारी वेबसाइट की प्रेस विज्ञप्ति / सूचनाएँ',
+    candidates: D.map(([hi, hosts]) => district(hi, hosts)),
+  },
+  {
+    id: 'cg-police',
+    label: '👮 छत्तीसगढ़ पुलिस और जनसंपर्क',
+    note: 'राज्य पुलिस, जनसंपर्क विभाग और मुख्यमंत्री कार्यालय की विज्ञप्तियाँ',
+    candidates: [
+      office('छत्तीसगढ़ पुलिस', 'छत्तीसगढ़ पुलिस', ['https://cgpolice.gov.in/', 'https://police.cg.gov.in/'], { region: 'cg', category: 'chhattisgarh' }),
+      office('छत्तीसगढ़ जनसंपर्क — समाचार', 'जनसंपर्क विभाग, छत्तीसगढ़', ['https://dprcg.gov.in/', 'https://www.dprcg.gov.in/'], { region: 'cg', category: 'chhattisgarh', intervalMin: 15 }),
+      office('मुख्यमंत्री छत्तीसगढ़', 'मुख्यमंत्री कार्यालय, छत्तीसगढ़', ['https://cmo.cg.gov.in/', 'https://cgstate.gov.in/'], { region: 'cg', category: 'chhattisgarh' }),
+      office('छत्तीसगढ़ राज्य निर्वाचन आयोग', 'राज्य निर्वाचन आयोग, छत्तीसगढ़', ['https://sec.cg.gov.in/', 'https://cgsec.gov.in/'], { region: 'cg', category: 'politics' }),
+      office('मुख्य निर्वाचन पदाधिकारी, छत्तीसगढ़', 'मुख्य निर्वाचन पदाधिकारी, छत्तीसगढ़', ['https://ceochhattisgarh.nic.in/'], { region: 'cg', category: 'politics' }),
+    ],
+  },
+  {
+    id: 'election-2027',
+    label: '🗳️ चुनावी राज्य 2027 — UP, पंजाब, उत्तराखंड, गोवा, मणिपुर',
+    note: 'चुनाव आयोग, राज्यों के मुख्य निर्वाचन अधिकारी और सूचना विभाग + अखबारों की राज्य feed',
+    candidates: [
+      office('भारत निर्वाचन आयोग — प्रेस नोट', 'भारत निर्वाचन आयोग', ['https://www.eci.gov.in/press-releases/', 'https://eci.gov.in/'], { category: 'politics', lang: 'en' }),
+      office('CEO उत्तर प्रदेश', 'मुख्य निर्वाचन अधिकारी, उत्तर प्रदेश', ['https://ceouttarpradesh.nic.in/'], { category: 'uttar-pradesh' }),
+      office('सूचना विभाग उत्तर प्रदेश', 'सूचना एवं जनसंपर्क विभाग, उत्तर प्रदेश', ['https://information.up.gov.in/'], { category: 'uttar-pradesh' }),
+      office('CEO पंजाब', 'मुख्य निर्वाचन अधिकारी, पंजाब', ['https://ceopunjab.gov.in/'], { category: 'politics', lang: 'en' }),
+      office('सूचना विभाग पंजाब', 'सूचना एवं जनसंपर्क विभाग, पंजाब', ['https://diprpunjab.gov.in/', 'https://punjab.gov.in/'], { category: 'politics', lang: 'en' }),
+      office('CEO उत्तराखंड', 'मुख्य निर्वाचन अधिकारी, उत्तराखंड', ['https://ceo.uk.gov.in/'], { category: 'politics' }),
+      office('सूचना विभाग उत्तराखंड', 'सूचना एवं लोक संपर्क विभाग, उत्तराखंड', ['https://uttarainformation.gov.in/'], { category: 'politics' }),
+      office('CEO गोवा', 'मुख्य निर्वाचन अधिकारी, गोवा', ['https://ceogoa.gov.in/'], { category: 'politics', lang: 'en' }),
+      office('सूचना विभाग गोवा', 'सूचना एवं प्रचार विभाग, गोवा', ['https://dip.goa.gov.in/'], { category: 'politics', lang: 'en' }),
+      office('CEO मणिपुर', 'मुख्य निर्वाचन अधिकारी, मणिपुर', ['https://ceomanipur.nic.in/'], { category: 'politics', lang: 'en' }),
+      office('सूचना विभाग मणिपुर', 'सूचना एवं जनसंपर्क विभाग, मणिपुर', ['https://dipr.manipur.gov.in/'], { category: 'politics', lang: 'en' }),
+      paper('अमर उजाला — पंजाब', 'https://www.amarujala.com/rss/punjab.xml'),
+      paper('अमर उजाला — उत्तराखंड', 'https://www.amarujala.com/rss/uttarakhand.xml'),
+      paper('अमर उजाला — चुनाव', 'https://www.amarujala.com/rss/elections.xml', 'politics'),
+    ],
+  },
+]

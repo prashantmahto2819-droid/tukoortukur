@@ -48,6 +48,7 @@ const VIEW_LIST: [string, string, string?][] = [
   ['world', '🌍 दुनिया'],
   ['sports', '🏏 खेल'],
   ['trending', '🔥 ट्रेंड से मेल', 'trending'],
+  ['election', '🗳️ चुनाव'],
   ['official', '✅ सिर्फ़ आधिकारिक'],
   ['drafted', '✍️ ड्राफ्ट तैयार', 'drafted'],
   ['mine', '👤 मुझे सौंपे', 'mine'],
@@ -1167,6 +1168,7 @@ function Sources({ role, flash }: { role: string; flash: (t: string, bad?: boole
           </small>
         )}
       </div>
+      {role === 'admin' && <Packs flash={flash} reload={load} />}
       <p className="td-muted">
         “अखबार टिप” स्रोतों से सिर्फ़ हेडलाइन और लिंक आता है — उनका लेख न AI को जाता है, न साइट पर। एजेंसी / अखबार का सब्सक्रिप्शन लेने पर “नया स्रोत” में अधिकार =
         “लाइसेंस” चुनें।
@@ -1281,6 +1283,67 @@ function Sources({ role, flash }: { role: string; flash: (t: string, bad?: boole
           )
         })}
     </div>
+  )
+}
+
+/** Source packs: try many candidate addresses from the live server, keep the ones that work. */
+function Packs({ flash, reload }: { flash: (t: string, bad?: boolean) => void; reload: () => Promise<void> }) {
+  const [packs, setPacks] = useState<Any[] | null>(null)
+  const [run, setRun] = useState<{ id: string; done: number; total: number; rows: Any[] } | null>(null)
+  useEffect(() => {
+    api('/sources/packs')
+      .then((r) => setPacks(r.packs))
+      .catch(() => setPacks([]))
+  }, [])
+  const start = async (id: string) => {
+    let offset: number | null = 0
+    let rows: Any[] = []
+    setRun({ id, done: 0, total: 0, rows })
+    try {
+      while (offset !== null) {
+        const r: Any = await api('/sources/discover', { method: 'POST', body: { pack: id, offset } })
+        rows = [...rows, ...r.results]
+        offset = r.next
+        setRun({ id, done: rows.length, total: r.total, rows })
+      }
+      const ok = rows.filter((x) => x.ok && !x.note).length
+      flash(`${ok} नए स्रोत जुड़े, ${rows.filter((x) => !x.ok).length} नहीं खुले`)
+      await reload()
+    } catch (e: any) {
+      flash(e.message, true)
+    }
+  }
+  if (!packs?.length) return null
+  return (
+    <section className="td-box">
+      <h4>📦 स्रोत-पैक जोड़ें</h4>
+      <p className="td-muted">हर पैक के सभी पते सर्वर से एक-एक करके जाँचे जाते हैं — जो खुलते हैं और जिनमें खबरों की सूची मिलती है, सिर्फ़ वही जुड़ते हैं। एक पैक में 1–5 मिनट लग सकते हैं, पेज खुला रखें।</p>
+      <div className="td-packs">
+        {packs.map((p) => (
+          <div key={p.id} className="td-pack">
+            <div>
+              <b>{p.label}</b>
+              <small className="td-muted">
+                {p.note} · {p.count} स्रोत
+              </small>
+            </div>
+            <button className="tt-btn tt-btn-primary" disabled={Boolean(run && run.done < run.total) || Boolean(run && !run.total)} onClick={() => start(p.id)}>
+              {run?.id === p.id && (!run.total || run.done < run.total) ? `⏳ ${run.done}/${run.total || p.count}` : '➕ जोड़ें'}
+            </button>
+          </div>
+        ))}
+      </div>
+      {run && run.rows.length > 0 && (
+        <ul className="td-packres">
+          {run.rows.map((x) => (
+            <li key={x.name}>
+              {x.ok ? <span className="td-good">✔</span> : <span className="td-bad">✖</span>} <b>{x.name}</b>{' '}
+              <small className="td-muted">{x.ok ? x.note || `${x.count} खबरें · ${x.sample || ''}` : x.error}</small>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 

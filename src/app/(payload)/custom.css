@@ -197,3 +197,8 @@ html[data-theme='light'] {
 .td-tips li div { display: grid; gap: 2px; }
 .td-tips a { color: var(--tt-blue); font-weight: 600; text-decoration: none; }
 .td-tips .tt-btn { white-space: nowrap; padding: 6px 12px; font-size: 13px; }
+.td-packs { display: grid; gap: 8px; }
+.td-pack { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--theme-elevation-100); border-radius: 8px; background: var(--theme-elevation-0); }
+.td-pack div { display: grid; gap: 2px; }
+.td-pack .tt-btn { white-space: nowrap; }
+.td-packres { margin: 0; padding-left: 4px; list-style: none; display: grid; gap: 3px; font-size: 13px; max-height: 320px; overflow: auto; }

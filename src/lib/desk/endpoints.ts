@@ -11,6 +11,7 @@ import { draftStory, reporterBrief } from './draft'
 import { ensureDeskSchema, promoteTip, readSource, runDesk } from './runner'
 import { detectPlace, guessCategory } from './flags'
 import { SEED_SOURCES } from './seedSources'
+import { PACKS } from './sourcePacks'
 
 type Any = Record<string, any>
 const H = 3600_000
@@ -57,6 +58,12 @@ const VIEWS: Record<string, (uid: any) => Any> = {
   world: () => ({ and: [{ region: { equals: 'world' } }, { status: { in: ['new', 'assigned', 'drafted'] } }] }),
   sports: () => ({ and: [{ region: { equals: 'sports' } }, { status: { in: ['new', 'assigned', 'drafted'] } }] }),
   trending: () => ({ and: [{ trendHits: { exists: true } }, { trendHits: { not_equals: '' } }, { status: { in: ['new', 'assigned', 'drafted'] } }] }),
+  election: () => ({
+    and: [
+      { status: { in: ['new', 'assigned', 'drafted'] } },
+      { or: ['चुनाव', 'निर्वाचन', 'मतदान', 'मतदाता', 'प्रत्याशी', 'election', 'poll', 'voter', 'EVM'].map((w) => ({ title: { like: w } })) },
+    ],
+  }),
   official: () => ({ and: [{ officialCount: { greater_than: 0 } }, { status: { in: ['new', 'assigned', 'drafted'] } }] }),
   drafted: () => ({ status: { equals: 'drafted' } }),
   mine: (uid) => ({ and: [{ assignedTo: { equals: uid } }, { status: { in: ['assigned', 'drafted', 'new'] } }] }),
@@ -572,6 +579,72 @@ export const deskEndpoints: Endpoint[] = [
         req.payload.logger.error({ err, msg: 'seed sources failed' })
         return fail(`Srot list load nahi hui — ${String(err?.cause?.message || err?.message || err).slice(0, 300)}`, 500)
       }
+    },
+  },
+  {
+    path: '/sources/packs',
+    method: 'get',
+    handler: async (req) => {
+      if (!isMgr(req)) return fail('Sirf Editor/Admin', 403)
+      return json({ packs: PACKS.map((p) => ({ id: p.id, label: p.label, note: p.note, count: p.candidates.length })) })
+    },
+  },
+  {
+    // tries the candidate addresses of a pack from the live server; adds the ones that work
+    path: '/sources/discover',
+    method: 'post',
+    handler: async (req) => {
+      if (!hasRole(req.user, 'admin') || !isActiveUser(req.user)) return fail('Sirf Admin', 403)
+      const b = await body(req)
+      const pack = PACKS.find((p) => p.id === b.pack)
+      if (!pack) return fail('Pack nahi mila')
+      const offset = Math.max(0, Number(b.offset) || 0)
+      const batch = pack.candidates.slice(offset, offset + 4)
+      const have = await req.payload.find({ collection: 'news-sources' as any, limit: 1000, depth: 0, overrideAccess: true, select: { name: true } as any })
+      const names = new Set(have.docs.map((d: Any) => d.name))
+      const cats = await req.payload.find({ collection: 'categories', limit: 200, depth: 0, overrideAccess: true, select: { slug: true } as any })
+      const catId = new Map(cats.docs.map((c: Any) => [c.slug, c.id]))
+      const results = await Promise.all(
+        batch.map(async (c) => {
+          if (names.has(c.name)) return { name: c.name, ok: true, note: 'पहले से जुड़ा' }
+          let lastErr = ''
+          for (const t of c.tries) {
+            try {
+              const probe = { name: c.name, url: t.url, feedType: t.feedType, linkPattern: t.linkPattern, rights: c.rights, kind: c.kind }
+              const r = await readSource(req.payload, probe, { store: false, timeout: 9000 })
+              if (r.entries.length < (t.feedType === 'page' ? 3 : 1)) {
+                lastErr = 'खबरों की सूची नहीं मिली'
+                continue
+              }
+              await req.payload.create({
+                collection: 'news-sources' as any,
+                overrideAccess: true,
+                data: {
+                  name: c.name,
+                  kind: c.kind,
+                  region: c.region,
+                  rights: c.rights,
+                  url: r.discovered || t.url,
+                  ...(r.discovered ? { discoveredFrom: t.url } : {}),
+                  feedType: r.discovered ? 'rss' : t.feedType,
+                  linkPattern: t.linkPattern,
+                  lang: c.lang,
+                  creditLine: c.creditLine,
+                  defaultCategory: c.category ? catId.get(c.category) || (c.category === 'chhattisgarh' ? catId.get('states') : undefined) : undefined,
+                  intervalMin: c.intervalMin || 15,
+                  active: true,
+                } as any,
+              })
+              return { name: c.name, ok: true, url: r.discovered || t.url, count: r.entries.length, sample: r.entries[0]?.title }
+            } catch (err: any) {
+              lastErr = err?.name === 'TimeoutError' ? 'साइट ने समय पर जवाब नहीं दिया' : String(err?.message || err).slice(0, 120)
+            }
+          }
+          return { name: c.name, ok: false, error: lastErr }
+        }),
+      )
+      const next = offset + batch.length < pack.candidates.length ? offset + batch.length : null
+      return json({ results, next, total: pack.candidates.length })
     },
   },
   {
