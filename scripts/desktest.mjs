@@ -22,6 +22,36 @@ const api = async (method, path, data, quiet) => {
 await page.goto(base + '/admin/login', { waitUntil: 'load', timeout: 180000 })
 await api('POST', '/api/categories/setup-defaults')
 
+// 📣 channel / group auto-post (fake Telegram token: expect a logged failure, never a crash)
+{
+  await api('POST', '/api/globals/social-relay', { enabled: true, targets: [{ label: 'TG test', kind: 'telegram', enabled: true, chatId: '@tukoor_test_x', secretName: 'TG_TEST_TOKEN', withImage: true }, { label: 'Bad name', kind: 'whapi', enabled: true, chatId: '1@newsletter', secretName: 'NOT_SET_SECRET' }] })
+  const g = (await api('GET', '/api/globals/social-relay?depth=0', null, true)).j
+  log('RELAY_GLOBAL', JSON.stringify(g?.targets?.map((t) => [t.label, t.kind, t.secretName])))
+  const bad = await api('POST', '/api/globals/social-relay', { targets: [{ label: 'x', kind: 'telegram', secretName: '123456:abcdefTOKEN' }] }, true)
+  log('RELAY_TOKEN_REJECTED (expect 400)', bad.status)
+  const cat = (await api('GET', '/api/categories?limit=1&depth=0', null, true)).j?.docs?.[0]
+  const a = await api('POST', '/api/articles', { title: 'Relay test khabar', slug: 'relay-test-khabar', excerpt: 'Auto-post test', category: cat?.id, _status: 'published', content: { root: { type: 'root', version: 1, direction: null, format: '', indent: 0, children: [{ type: 'paragraph', version: 1, direction: null, format: '', indent: 0, textFormat: 0, children: [{ type: 'text', version: 1, text: 'Test', format: 0, detail: 0, mode: 'normal', style: '' }] }] } } })
+  await new Promise((r) => setTimeout(r, 8000))
+  const lg = (await api('GET', '/api/globals/social-relay/log', null, true)).j
+  log('RELAY_LOG', JSON.stringify(lg).slice(0, 600))
+  const aid = a.j?.doc?.id
+  if (aid) {
+    await api('PATCH', `/api/articles/${aid}`, { excerpt: 'Edited later' }, true)
+    await new Promise((r) => setTimeout(r, 4000))
+    const lg2 = (await api('GET', '/api/globals/social-relay/log', null, true)).j
+    log('RELAY_AFTER_EDIT (expect same count)', lg2?.rows?.length, 'vs', lg?.rows?.length)
+    const rs = await api('POST', `/api/globals/social-relay/resend/${aid}`, null, true)
+    log('RELAY_RESEND', JSON.stringify(rs.j).slice(0, 300))
+  }
+  const tid = g?.targets?.[0]?.id
+  const tt = await api('POST', '/api/globals/social-relay/test', { targetId: tid }, true)
+  log('RELAY_TEST', JSON.stringify(tt.j).slice(0, 300))
+  await page.goto(base + '/admin/globals/social-relay', { waitUntil: 'networkidle', timeout: 120000 }).catch(() => {})
+  await page.waitForTimeout(3000)
+  await page.screenshot({ path: `${out}/relay.png`, fullPage: true })
+  log('RELAY_PAGE', (await page.locator('.td-relay').innerText().catch(() => 'NO TOOLS')).slice(0, 300).replace(/\s+/g, ' '))
+}
+
 // unauthenticated access
 const anon = await fetch(base + '/api/news-stories/desk')
 log('ANON_DESK (expect 401)', anon.status)
