@@ -1,0 +1,54 @@
+name: AI desk test
+on:
+  push:
+    branches: ['diag/newsdesk']
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      PAYLOAD_SECRET: diag-secret-123
+      NODE_OPTIONS: --max-old-space-size=6000
+      CLOUDFLARE_ENV: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: pnpm install --frozen-lockfile > ci.log 2>&1
+      - run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y > /dev/null && npm i playwright@1.56.1 > /dev/null 2>&1 && npx playwright install --with-deps chromium > /dev/null 2>&1
+      - name: Type check (desk files)
+        run: |
+          npx tsc --noEmit > tsc-all.log 2>&1 || true
+          grep -E "src/(lib/desk|collections/(News|AiUsage|Articles|Media)|globals/AiDesk|components/(admin|ArticleView)|app/\(frontend\)/\[slug\])" tsc-all.log > tsc.log || echo "no errors in desk files" > tsc.log
+          echo "total lines: $(wc -l < tsc-all.log)" >> tsc.log
+      - name: Build like Cloudflare
+        run: |
+          timeout 300 pnpm payload migrate < /dev/null >> ci.log 2>&1 && echo MIGRATE_OK >> ci.log || echo MIGRATE_FAILED >> ci.log
+          timeout 1500 npx opennextjs-cloudflare build > build.log 2>&1 && echo OPENNEXT_BUILD_OK >> ci.log || echo OPENNEXT_BUILD_FAILED >> ci.log
+          tail -25 build.log >> ci.log
+      - name: Worker + tests
+        run: |
+          printf 'PAYLOAD_SECRET=diag-secret-123\nSITE_URL=http://localhost:8787\nNEWSDESK_MOCK=1\n' > .dev.vars
+          (npx wrangler dev --env ci --port 8787 --ip 127.0.0.1 --test-scheduled > worker.log 2>&1 &)
+          for i in $(seq 1 120); do curl -s -o /dev/null http://localhost:8787/admin/login && break; sleep 2; done
+          curl -s -X POST http://localhost:8787/api/users/first-register -H 'Content-Type: application/json' -d '{"email":"a@b.co","password":"Passw0rd!x","name":"Admin"}' -o /dev/null
+          mkdir -p out
+          cp scripts/desktest.mjs /tmp/pw/
+          timeout 1500 node /tmp/pw/desktest.mjs http://localhost:8787 $GITHUB_WORKSPACE/out > out/stdout.log 2>&1 || echo "DESKTEST_EXIT $?" >> out/desk.log
+          echo "CRON $(curl -s -o /dev/null -w '%{http_code}' 'http://localhost:8787/__scheduled?cron=*+*+*+*+*')" >> out/desk.log
+          sleep 25
+          grep -E "DESK_CRON|PUSH_CRON" worker.log | tail -10 >> out/desk.log || true
+      - name: Save
+        if: always()
+        run: |
+          pkill -f wrangler || true; pkill -f workerd || true; sleep 3
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/l; cp -r out /tmp/l/ 2>/dev/null || true; cp ci.log tsc.log /tmp/l/ 2>/dev/null || true; tail -400 worker.log > /tmp/l/worker.log 2>/dev/null || true
+          git checkout -q --orphan ci-logs; git rm -rfq . >/dev/null 2>&1 || true; git clean -fdxq || true
+          cp -r /tmp/l/* . ; echo "desk ${GITHUB_SHA}" > meta.txt
+          git add -A ; git commit -qm "desk ${GITHUB_SHA}"; git push -f origin ci-logs
