@@ -27,6 +27,9 @@ export type ApproveInput = {
   isBreaking?: boolean
 }
 
+/** Ids from the browser arrive as text ("12"); the database uses numbers. */
+export const relId = (v: unknown) => (v == null || v === '' ? undefined : /^\d+$/.test(String(v)) ? Number(v) : (v as any))
+
 const cut = (s: unknown, n: number) => (typeof s === 'string' ? s.trim().slice(0, n) : '')
 
 async function tagIds(req: PayloadRequest, names: string[]) {
@@ -70,11 +73,11 @@ export async function approveStory(req: PayloadRequest, storyId: number | string
   const headline = cut(inp.headline ?? st.headline, 160) || st.title
   const body = cut(inp.body ?? st.body, 20000)
   if (!body) throw new Error('Pehle draft banayein ya khabar likhein')
-  const imageId = inp.imageId ?? (typeof st.image === 'object' ? st.image?.id : st.image)
+  const imageId = relId(inp.imageId ?? (typeof st.image === 'object' ? st.image?.id : st.image))
   let mode = inp.mode
   if (st.sensitive) mode = 'draft' // the editor confirms identity protection in the article form
   if (mode === 'publish' && !imageId) throw new Error('Publish ke liye photo chunein (ya "Draft ke roop mein kholein")')
-  const category = inp.category ?? (typeof st.category === 'object' ? st.category?.id : st.category)
+  const category = relId(inp.category || (typeof st.category === 'object' ? st.category?.id : st.category))
   if (!category) throw new Error('Category chunein')
 
   // sources for the credit line and the article's "Source" field (official ones first)

@@ -6,7 +6,7 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 import { hasRole, isActiveUser } from '../../access'
 import { getSettings, keyStatus, usageSummary } from './ai'
-import { approveStory, bumpSources, saveOfficialImage, type ApproveInput } from './approve'
+import { approveStory, bumpSources, relId, saveOfficialImage, type ApproveInput } from './approve'
 import { draftStory, reporterBrief } from './draft'
 import { readSource, runDesk } from './runner'
 import { SEED_SOURCES } from './seedSources'
@@ -241,7 +241,7 @@ export const deskEndpoints: Endpoint[] = [
       const b = await body(req)
       const allowed = ['headline', 'excerpt', 'body', 'highlights', 'location', 'tags', 'seoTitle', 'metaDescription', 'focusKeyword', 'keywords', 'slugEn', 'socialWhatsapp', 'socialX', 'category', 'image']
       const data: Any = {}
-      for (const k of allowed) if (k in b) data[k] = b[k] === '' ? null : b[k]
+      for (const k of allowed) if (k in b) data[k] = b[k] === '' ? null : k === 'category' || k === 'image' ? (relId(b[k]) ?? null) : b[k]
       try {
         await req.payload.update({ collection: 'news-stories' as any, id, data, depth: 0, overrideAccess: true })
         return json({ ok: true })
@@ -313,7 +313,7 @@ export const deskEndpoints: Endpoint[] = [
       if (!isMgr(req)) return fail('Sirf Editor/Admin', 403)
       const id = req.routeParams?.id as string
       const b = await body(req)
-      const uid = b.userId || null
+      const uid = relId(b.userId) ?? null
       try {
         const st: Any = await req.payload.findByID({ collection: 'news-stories' as any, id, depth: 0, overrideAccess: true })
         await req.payload.update({
@@ -351,7 +351,7 @@ export const deskEndpoints: Endpoint[] = [
       if (!(await canWork(req, id))) return fail('Anumati nahi', 403)
       const b = await body(req)
       try {
-        await req.payload.update({ collection: 'news-stories' as any, id, data: { image: b.mediaId || null } as any, depth: 0, overrideAccess: true })
+        await req.payload.update({ collection: 'news-stories' as any, id, data: { image: relId(b.mediaId) ?? null } as any, depth: 0, overrideAccess: true })
         const m = b.mediaId ? await req.payload.findByID({ collection: 'media', id: b.mediaId, depth: 0, overrideAccess: true }) : null
         return json({ ok: true, media: mediaCard(m) })
       } catch (err) {
