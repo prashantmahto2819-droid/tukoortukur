@@ -532,6 +532,7 @@ function Work({ st, data, mgr, reload, flash, draft, busy }: { st: Any; data: An
                   {it.title}
                 </a>
                 {it.summary && <p>{String(it.summary).slice(0, 260)}</p>}
+                {it.rights !== 'signal' && !done && <PasteText st={st} it={it} flash={flash} reload={reload} />}
               </li>
             ))}
           </ul>
@@ -694,6 +695,48 @@ function Work({ st, data, mgr, reload, flash, draft, busy }: { st: Any; data: An
             )}
           </section>
         )}
+      </div>
+    </div>
+  )
+}
+
+/** When the official site blocks automatic reading: paste the press release text by hand. */
+function PasteText({ st, it, flash, reload }: { st: Any; it: Any; flash: (t: string, bad?: boolean) => void; reload: () => Promise<void> }) {
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  if (!open)
+    return (
+      <button className="tt-btn td-ghost td-mini" onClick={() => setOpen(true)}>
+        📋 text चिपकाएँ
+      </button>
+    )
+  return (
+    <div className="td-paste">
+      <small className="td-muted">ऊपर का लिंक खोलें, विज्ञप्ति का पूरा text कॉपी करके यहाँ चिपकाएँ — AI सिर्फ़ इसी से लिखेगा।</small>
+      <textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} />
+      <div className="td-row tight">
+        <button
+          className="tt-btn tt-btn-primary"
+          disabled={busy || text.trim().length < 100}
+          onClick={async () => {
+            setBusy(true)
+            try {
+              await api(`/${st.id}/item-text`, { method: 'POST', body: { itemId: it.id, text } })
+              flash('text सेव हुआ — अब “✍️ ड्राफ्ट बनाओ” दबाएँ')
+              setOpen(false)
+              await reload()
+            } catch (e: any) {
+              flash(e.message, true)
+            }
+            setBusy(false)
+          }}
+        >
+          {busy ? '⏳…' : '💾 सेव'}
+        </button>
+        <button className="tt-btn td-ghost" onClick={() => setOpen(false)}>
+          रद्द
+        </button>
       </div>
     </div>
   )

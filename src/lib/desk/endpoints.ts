@@ -311,6 +311,24 @@ export const deskEndpoints: Endpoint[] = [
     },
   },
   {
+    // the source site blocked us: the editor pastes the press release text by hand
+    path: '/:id/item-text',
+    method: 'post',
+    handler: async (req) => {
+      const id = req.routeParams?.id as string
+      if (!(await canWork(req, id))) return fail('Anumati nahi', 403)
+      const b = await body(req)
+      const text = String(b.text || '').trim()
+      if (text.length < 100) return fail('Kam se kam 2-3 line ka text chipkaayein')
+      const it: Any = await req.payload.findByID({ collection: 'news-items' as any, id: b.itemId, depth: 0, overrideAccess: true }).catch(() => null)
+      const sid = it && (typeof it.story === 'object' ? it.story?.id : it.story)
+      if (!it || String(sid) !== String(id)) return fail('Ye srot is sujhav ka nahi')
+      if (it.rights === 'signal') return fail('Akhbaar ka text istemal nahi ho sakta')
+      await req.payload.update({ collection: 'news-items' as any, id: it.id, data: { body: text.slice(0, 9000) } as any, depth: 0, overrideAccess: true })
+      return json({ ok: true })
+    },
+  },
+  {
     path: '/:id/blank-draft',
     method: 'post',
     handler: async (req) => {

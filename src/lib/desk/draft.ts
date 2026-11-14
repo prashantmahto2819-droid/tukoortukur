@@ -51,7 +51,10 @@ IMAGE PROMPT RULES: 16:9 editorial illustration for a news website, realistic li
 NEVER show a real, identifiable person (no politicians, celebrities, players, officials, victims, children's faces), no real logos or flags of organisations, and never stage the real event as if it were a photo.
 Use symbolic objects, silhouettes, hands, buildings, maps, icons, charts. Infographic text, if any, must be short Hindi words.`
 
+const fetchWhy: string[] = []
+
 async function sourceTexts(payload: Payload, items: Any[]) {
+  fetchWhy.length = 0
   const out: { name: string; credit: string; title: string; link: string; text: string; image?: string }[] = []
   for (const it of items.slice(0, 3)) {
     const src = typeof it.source === 'object' ? it.source : {}
@@ -60,14 +63,15 @@ async function sourceTexts(payload: Payload, items: Any[]) {
     if (!text) {
       try {
         if (await robotsAllows(it.link)) {
-          const page = await fetchText(it.link, { timeout: 12_000 })
+          const page = await fetchText(it.link, { timeout: 20_000 })
           const art = extractArticle(page.text, page.url)
           text = art.text
           image ||= art.image
-          await payload.update({ collection: 'news-items' as any, id: it.id, data: { body: text.slice(0, 9000), imageUrl: image } as any, depth: 0, overrideAccess: true })
-        }
-      } catch {
-        /* use the feed summary */
+          if (text.length < 150) fetchWhy.push(`${src.name || 'srot'}: page par text nahi mila`)
+          else await payload.update({ collection: 'news-items' as any, id: it.id, data: { body: text.slice(0, 9000), imageUrl: image } as any, depth: 0, overrideAccess: true })
+        } else fetchWhy.push(`${src.name || 'srot'}: robots.txt mana karta hai`)
+      } catch (err: any) {
+        fetchWhy.push(`${src.name || 'srot'}: ${err?.name === 'TimeoutError' ? 'site ne samay par jawab nahi diya' : String(err?.message || err).slice(0, 80)}`)
       }
     }
     if (!text) text = it.summary || ''
@@ -131,7 +135,11 @@ export async function draftStory(payload: Payload, storyId: number | string, opt
 
   const srcs = await sourceTexts(payload, official)
   const sourceBlock = srcs.map((x, i) => `[SOURCE ${i + 1}: ${x.name} — ${x.title}]\n${x.text.slice(0, 4500)}`).join('\n\n').slice(0, 12000)
-  if (sourceBlock.replace(/\[SOURCE[^\]]*\]/g, '').trim().length < 80) throw new Error('Srot ka text nahi mil saka (site band / dheemi). Thodi der baad dobara koshish karein.')
+  const usable = srcs.reduce((n, x) => n + (x.text && x.text.trim() !== x.title.trim() ? x.text.trim().length : 0), 0)
+  if (usable < 150)
+    throw new Error(
+      `Srot ka poora text nahi mil saka${fetchWhy.length ? ` (${fetchWhy.join('; ')})` : ''}. Srot ki khabar ke neeche "📋 text chipkaayein" se press release ka text daalein, phir draft banayein.`,
+    )
   const cats = (await payload.find({ collection: 'categories', limit: 100, depth: 0, overrideAccess: true, select: { slug: true, name: true } as any })).docs as Any[]
   const trends = await trendTerms(payload)
 

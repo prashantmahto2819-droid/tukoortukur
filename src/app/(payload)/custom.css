@@ -189,3 +189,5 @@ html[data-theme='light'] {
 .td-keys { margin: 0; padding-left: 4px; list-style: none; display: grid; gap: 4px; }
 .td-tip ul, .td-help ul, .td-help ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; line-height: 1.55; }
 .td-tip-actions { display: grid; gap: 6px; font-size: 13.5px; }
+.td-mini { padding: 3px 10px !important; font-size: 12px !important; margin-top: 4px; }
+.td-paste { display: grid; gap: 6px; margin-top: 6px; }
