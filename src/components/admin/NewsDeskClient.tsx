@@ -834,7 +834,10 @@ function PasteText({ st, it, flash, reload }: { st: Any; it: Any; flash: (t: str
 /** Newspaper-only tip: confirm it through an official page, or let a reporter write it. */
 function TipActions({ st, flash, reload }: { st: Any; flash: (t: string, bad?: boolean) => void; reload: () => Promise<void> }) {
   const [url, setUrl] = useState('')
+  const [paste, setPaste] = useState('')
+  const [needPaste, setNeedPaste] = useState(false)
   const [busy, setBusy] = useState('')
+  const outlets = new Set((st.items || []).map((i: Any) => { try { return new URL(i.link).hostname.split('.').slice(-2).join('.') } catch { return '' } }).filter(Boolean)).size
   const go = async (key: string, fn: () => Promise<any>) => {
     setBusy(key)
     try {
@@ -846,8 +849,32 @@ function TipActions({ st, flash, reload }: { st: Any; flash: (t: string, bad?: b
   }
   return (
     <div className="td-tip-actions">
-      <p className="td-muted">यह सिर्फ़ अखबार की खबर है, इसलिए AI इससे नहीं लिखेगा। आगे बढ़ने के दो रास्ते:</p>
-      <b>1. पुष्टि का आधिकारिक लिंक जोड़ें</b>
+      <p className="td-muted">कोई आधिकारिक स्रोत नहीं है। आगे बढ़ने के रास्ते:</p>
+      <b>📰 कई अखबारों की हेडलाइन से छोटी खबर (AI)</b>
+      {outlets >= 2 ? (
+        <>
+          <small className="td-muted">
+            {outlets} अलग अखबारों ने यह खबर दी है। AI सिर्फ़ उनकी हेडलाइन के तथ्यों से 120–180 शब्द की खबर लिखेगा (“मीडिया रिपोर्टों के मुताबिक”), उनका लेख नहीं
+            पढ़ेगा। स्कोर या नाम जैसे जो तथ्य हेडलाइन में नहीं हैं, वे नहीं आएँगे। छापने से पहले एक बार पुष्टि ज़रूर करें।
+          </small>
+          <button
+            className="tt-btn tt-btn-primary"
+            disabled={!!busy}
+            onClick={() =>
+              go('head', async () => {
+                await api(`/${st.id}/draft`, { method: 'POST', body: { fromHeadlines: true } })
+                flash('हेडलाइन से छोटी खबर तैयार ✍️ — जाँचें, फोटो चुनें और मंज़ूर करें')
+                await reload()
+              })
+            }
+          >
+            {busy === 'head' ? '⏳ AI लिख रहा है…' : '📰 हेडलाइन से छोटी खबर बनाओ'}
+          </button>
+        </>
+      ) : (
+        <small className="td-muted">अभी सिर्फ़ एक अखबार ने छापी है — दूसरे अखबार में आते ही यह विकल्प खुल जाएगा (स्रोत हर 15 मिनट में पढ़े जाते हैं)।</small>
+      )}
+      <b>🔗 पुष्टि का आधिकारिक लिंक जोड़ें</b>
       <small className="td-muted">पुलिस / जनसंपर्क / कोर्ट / विभाग की वेबसाइट पर इसी खबर का पेज मिले तो उसका लिंक डालें — फिर “✍️ ड्राफ्ट बनाओ” खुल जाएगा। अखबार का लिंक नहीं चलेगा।</small>
       <div className="td-row tight">
         <input placeholder="https://… (सरकारी / आधिकारिक पेज)" value={url} onChange={(e) => setUrl(e.target.value)} />
@@ -856,17 +883,30 @@ function TipActions({ st, flash, reload }: { st: Any; flash: (t: string, bad?: b
           disabled={!!busy || !url.trim()}
           onClick={() =>
             go('link', async () => {
-              const r = await api(`/${st.id}/add-link`, { method: 'POST', body: { url } })
-              flash(`आधिकारिक स्रोत जुड़ा: ${r.title}. अब “✍️ ड्राफ्ट बनाओ” दबाएँ।`)
-              setUrl('')
-              await reload()
+              try {
+                const r = await api(`/${st.id}/add-link`, { method: 'POST', body: { url, text: needPaste ? paste : undefined } })
+                flash(`आधिकारिक स्रोत जुड़ा: ${r.title}. अब “✍️ ड्राफ्ट बनाओ” दबाएँ।`)
+                setUrl('')
+                setPaste('')
+                setNeedPaste(false)
+                await reload()
+              } catch (e: any) {
+                if (/chipkaa|403|firewall|samay/i.test(e.message)) setNeedPaste(true)
+                throw e
+              }
             })
           }
         >
           {busy === 'link' ? '⏳…' : '🔗 जोड़ें'}
         </button>
       </div>
-      <b>2. रिपोर्टर खुद लिखेगा</b>
+      {needPaste && (
+        <div className="td-paste">
+          <small className="td-muted">यह सरकारी/आधिकारिक साइट अपने आप नहीं खुलती। लिंक वाला पेज अपने ब्राउज़र में खोलें, खबर का पूरा text कॉपी करके यहाँ चिपकाएँ, फिर “🔗 जोड़ें” दबाएँ।</small>
+          <textarea rows={6} value={paste} onChange={(e) => setPaste(e.target.value)} />
+        </div>
+      )}
+      <b>📝 रिपोर्टर खुद लिखेगा</b>
       <small className="td-muted">पुष्टि (फ़ोन / मौके से) के बाद अपनी खबर लिखने के लिए खाली ड्राफ्ट खुलेगा, ऊपर वाला रिपोर्टर ब्रीफ उसमें नोट के रूप में रहेगा।</small>
       <button
         className="tt-btn"

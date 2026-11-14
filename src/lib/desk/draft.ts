@@ -95,6 +95,21 @@ async function trendTerms(payload: Payload) {
   return [...new Set(res.docs.map((d: any) => String(d.title)))]
 }
 
+const HEADLINE_RULES = `HEADLINE MODE — STRICT:
+- Write a SHORT report (120-180 words, 3-4 short paragraphs) using ONLY facts stated in the headlines above; prefer facts that two or more outlets agree on.
+- Start the first paragraph with attribution such as "मीडिया रिपोर्टों के मुताबिक" and do not claim anything as officially confirmed.
+- No quotes, no scores, numbers, names or details that are not written in the headlines. Do not guess background or reactions.
+- If headlines disagree on a fact, leave that fact out.`
+
+/** "amarujala.com" for www.amarujala.com links — one outlet, however many feeds. */
+const baseHost = (link?: string) => {
+  try {
+    return new URL(String(link)).hostname.split('.').slice(-2).join('.')
+  } catch {
+    return ''
+  }
+}
+
 const list = (v: any, n: number) => (Array.isArray(v) ? v.map((x) => String(x ?? '').trim()).filter(Boolean).slice(0, n) : [])
 const str = (v: any, max = 2000) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
@@ -122,20 +137,36 @@ const mockDraft = (title: string, srcText: string) =>
     ],
   })
 
-export async function draftStory(payload: Payload, storyId: number | string, opts: { userId?: number | string; strong?: boolean; auto?: boolean } = {}) {
+export async function draftStory(payload: Payload, storyId: number | string, opts: { userId?: number | string; strong?: boolean; auto?: boolean; fromHeadlines?: boolean } = {}) {
   const s = await getSettings(payload)
   const story: Any = await payload.findByID({ collection: 'news-stories' as any, id: storyId, depth: 0, overrideAccess: true })
   const items = (
     await payload.find({ collection: 'news-items' as any, where: { story: { equals: storyId } }, sort: '-publishedAt', limit: 30, depth: 1, overrideAccess: true })
   ).docs as Any[]
   const official = items.filter((it) => OFFICIAL.has(it.rights))
-  if (!official.length) throw new Error('Is khabar ka koi adhikarik srot nahi — sirf akhbaar ka sanket hai. Pehle pushti karein ("Reporter brief" ya reporter ko dein).')
+  // Without an official source: a SHORT report from the HEADLINES of at least two different
+  // outlets (facts only, attributed to media reports) — never from their article text.
+  const headlineMode = !official.length
+  let outlets: string[] = []
+  if (headlineMode) {
+    outlets = [...new Set(items.map((it) => baseHost(it.link)).filter(Boolean))]
+    if (!opts.fromHeadlines || outlets.length < 2)
+      throw new Error(
+        outlets.length < 2
+          ? 'Is khabar ko abhi sirf ek akhbaar ne chhapa hai — AI se nahi likhwa sakte. Doosre akhbaar mein aane tak ruken, adhikarik link jodein, ya reporter se likhwaayein.'
+          : 'Is khabar ka koi adhikarik srot nahi — "📰 Headlines se chhoti khabar" chunein ya adhikarik link jodein.',
+      )
+  }
   const block = await budgetCheck(payload, s)
   if (block) throw new Error(block)
 
-  const srcs = await sourceTexts(payload, official)
-  const sourceBlock = srcs.map((x, i) => `[SOURCE ${i + 1}: ${x.name} — ${x.title}]\n${x.text.slice(0, 4500)}`).join('\n\n').slice(0, 12000)
-  const usable = srcs.reduce((n, x) => n + (x.text && x.text.trim() !== x.title.trim() ? x.text.trim().length : 0), 0)
+  const srcs = headlineMode
+    ? items.slice(0, 12).map((it) => ({ name: (it.source as Any)?.name || baseHost(it.link), credit: '', title: it.title, link: it.link, text: it.title, image: undefined as string | undefined }))
+    : await sourceTexts(payload, official)
+  const sourceBlock = headlineMode
+    ? `HEADLINES FROM ${outlets.length} DIFFERENT NEWS OUTLETS (you have NOT read their articles):\n${srcs.map((x) => `- ${x.name}: ${x.title}`).join('\n')}`
+    : srcs.map((x, i) => `[SOURCE ${i + 1}: ${x.name} — ${x.title}]\n${x.text.slice(0, 4500)}`).join('\n\n').slice(0, 12000)
+  const usable = headlineMode ? 999 : srcs.reduce((n, x) => n + (x.text && x.text.trim() !== x.title.trim() ? x.text.trim().length : 0), 0)
   if (usable < 150)
     throw new Error(
       `Srot ka poora text nahi mil saka${fetchWhy.length ? ` (${fetchWhy.join('; ')})` : ''}. Srot ki khabar ke neeche "📋 text chipkaayein" se press release ka text daalein, phir draft banayein.`,
@@ -147,8 +178,8 @@ export async function draftStory(payload: Payload, storyId: number | string, opt
 ${trends.length ? `WHAT PEOPLE IN INDIA ARE SEARCHING NOW (Google Trends; use a phrase only if it truly fits this story): ${trends.join(' | ')}\n` : ''}${story.trendHits ? `THIS STORY MATCHES THE TREND: ${story.trendHits}\n` : ''}
 SOURCES:
 ${sourceBlock}
-
-${draftSchema(s.wordTarget)}`
+${headlineMode ? HEADLINE_RULES : ''}
+${draftSchema(headlineMode ? 150 : s.wordTarget)}`
 
   const r = await generate(payload, s, {
     task: 'draft',
@@ -192,7 +223,7 @@ ${draftSchema(s.wordTarget)}`
       alt: str(p?.alt, 200),
       caption: str(p?.caption, 200),
     })),
-    model: `${r.provider}: ${r.model}`,
+    model: `${r.provider}: ${r.model}${headlineMode ? ` · ${outlets.length} akhbaaron ki headline se — chhapne se pehle pushti karein` : ''}`,
     draftedAt: new Date().toISOString(),
     costUsd: Math.round(((story.costUsd || 0) + r.costUsd) * 1e6) / 1e6,
   }

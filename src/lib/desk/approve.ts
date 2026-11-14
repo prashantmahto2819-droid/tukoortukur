@@ -84,8 +84,10 @@ export async function approveStory(req: PayloadRequest, storyId: number | string
   const items = (await payload.find({ collection: 'news-items' as any, where: { story: { equals: storyId } }, limit: 30, depth: 1, overrideAccess: true })).docs as Any[]
   const official = items.filter((it) => ['open', 'press', 'licensed'].includes(it.rights))
   const credits = [...new Set(official.map((it) => (it.source as Any)?.creditLine || (it.source as Any)?.name).filter(Boolean))] as string[]
-  const sourceName = credits.map((c) => c.replace(/^स्रोत:\s*/, '')).join(', ').slice(0, 200)
-  const sourceUrl = official[0]?.link
+  const outlets = [...new Set(items.map((it) => (it.source as Any)?.name).filter(Boolean))] as string[]
+  // no official source: the story was written from several outlets' headlines
+  const sourceName = (official.length ? credits.map((c) => c.replace(/^स्रोत:\s*/, '')).join(', ') : `मीडिया रिपोर्ट्स — ${outlets.slice(0, 4).join(', ')}`).slice(0, 200)
+  const sourceUrl = official[0]?.link || items[0]?.link
 
   const paras = body.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
   const content = textToLexical(paras)
@@ -190,7 +192,7 @@ export async function saveOfficialImage(req: PayloadRequest, storyId: number | s
  * DPR, court order…): that page becomes an official source of the card, so an AI draft can be
  * made from it. Newspaper sites are refused here — their text can't be used.
  */
-export async function addOfficialLink(req: PayloadRequest, storyId: number | string, rawUrl: string) {
+export async function addOfficialLink(req: PayloadRequest, storyId: number | string, rawUrl: string, pasted?: string) {
   const { extractArticle, fetchText, linkKey, plain, robotsBlock } = await import('./feeds')
   let url: URL
   try {
@@ -203,12 +205,26 @@ export async function addOfficialLink(req: PayloadRequest, storyId: number | str
   const signals = await req.payload.find({ collection: 'news-sources' as any, where: { rights: { equals: 'signal' } }, limit: 300, depth: 0, overrideAccess: true, select: { url: true } as any })
   const newsHosts = new Set(signals.docs.map((d: any) => { try { return new URL(d.url).hostname.replace(/^www\./, '').split('.').slice(-2).join('.') } catch { return '' } }))
   if (newsHosts.has(host.split('.').slice(-2).join('.'))) throw new Error('Ye akhbaar/channel ka link hai — iska text istemal nahi ho sakta. Sarkari ya adhikarik page ka link dein.')
-  const blocked = await robotsBlock(url.toString())
-  if (blocked) throw new Error(`Is site ka robots.txt padhne se mana karta hai (Disallow: ${blocked})`)
-  const page = await fetchText(url.toString(), { timeout: 20_000 })
-  const art = extractArticle(page.text, page.url)
-  if (art.text.replace(/\s+/g, '').length < 150) throw new Error('Is page par padhne layak khabar ka text nahi mila (PDF ya photo ho to uska text kisi page se dein)')
-  const title = plain((page.text.match(/<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)/i) || page.text.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || host).slice(0, 300)
+  let art: { text: string; image?: string; description?: string }
+  let title: string
+  const hand = String(pasted || '').trim()
+  if (hand.length >= 150) {
+    // the official site blocks automatic reading: the editor copied the page text by hand
+    art = { text: hand.slice(0, 9000) }
+    title = hand.split('\n').map((l) => l.trim()).find((l) => l.length > 15)?.slice(0, 200) || host
+  } else {
+    const blocked = await robotsBlock(url.toString())
+    if (blocked) throw new Error(`Is site ka robots.txt padhne se mana karta hai (Disallow: ${blocked}) — page ka text niche chipkaakar jodein`)
+    let page: { text: string; url: string }
+    try {
+      page = await fetchText(url.toString(), { timeout: 20_000 })
+    } catch (err: any) {
+      throw new Error(`Ye site apne aap nahi khulti (${err?.name === 'TimeoutError' ? 'samay khatm' : err?.message || err}) — page ka text niche chipkaakar jodein`)
+    }
+    art = extractArticle(page.text, page.url)
+    if (art.text.replace(/\s+/g, '').length < 150) throw new Error('Is page par padhne layak text nahi mila — page ka text niche chipkaakar jodein')
+    title = plain((page.text.match(/<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)/i) || page.text.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || host).slice(0, 300)
+  }
 
   // one "manual" source per website, so the credit line and approval stats work as usual
   const name = `Adhikarik link: ${host}`

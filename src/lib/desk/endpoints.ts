@@ -233,7 +233,7 @@ export const deskEndpoints: Endpoint[] = [
       if (!(await canWork(req, id))) return fail('Anumati nahi', 403)
       const b = await body(req)
       try {
-        await draftStory(req.payload, id, { userId: req.user!.id, strong: Boolean(b.strong) })
+        await draftStory(req.payload, id, { userId: req.user!.id, strong: Boolean(b.strong), fromHeadlines: Boolean(b.fromHeadlines) })
         return json({ ok: true })
       } catch (err) {
         return fail(err)
@@ -326,7 +326,7 @@ export const deskEndpoints: Endpoint[] = [
       if (!(await canWork(req, id))) return fail('Anumati nahi', 403)
       const b = await body(req)
       try {
-        const r = await addOfficialLink(req, id, b.url)
+        const r = await addOfficialLink(req, id, b.url, b.text)
         return json({ ok: true, ...r })
       } catch (err) {
         return fail(err)
