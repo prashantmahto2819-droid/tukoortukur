@@ -229,7 +229,7 @@ async function attachOrCreate(c: RunCtx, src: Any, item: Any, entry: FeedEntry) 
     officialImageCredit: official && src.rights === 'open' && entry.image ? src.creditLine || src.name : undefined,
   }
   st.score = scoreOf(st, rateOf(src))
-  const doc: any = await c.payload.create({ collection: 'news-stories' as any, data: st, depth: 0, overrideAccess: true, context: { desk: true } })
+  const doc: any = await createStory(c.payload, st)
   await c.payload.update({ collection: 'news-items' as any, id: item.id, data: { story: doc.id } as any, depth: 0, overrideAccess: true })
   if (partner) {
     await c.payload.update({ collection: 'news-items' as any, id: partner.id, data: { story: doc.id } as any, depth: 0, overrideAccess: true })
@@ -450,6 +450,29 @@ async function digest(payload: Payload, s: DeskSettings) {
 }
 
 /** One run. force = staff pressed "refresh" (ignores intervals, reads more sources). */
+/**
+ * New story card. A normal Payload insert writes every column of this wide table in one query,
+ * which goes past Cloudflare D1's limit of 100 values per query. So: insert the few required
+ * columns directly, then fill in the rest with an update (which writes only the given fields).
+ */
+async function createStory(payload: Payload, st: Any): Promise<{ id: number }> {
+  const db = (payload.db as any).drizzle
+  const now = new Date().toISOString()
+  const res: any = await db.run(
+    sql`INSERT INTO news_stories (title, status, source_count, official_count, signal_count, first_seen_at, last_seen_at, updated_at, created_at)
+        VALUES (${String(st.title).slice(0, 500)}, ${st.status || 'new'}, ${st.sourceCount || 0}, ${st.officialCount || 0}, ${st.signalCount || 0}, ${st.firstSeenAt || now}, ${st.lastSeenAt || now}, ${now}, ${now})`,
+  )
+  let id = Number(res?.meta?.last_row_id ?? res?.lastInsertRowid)
+  if (!Number.isFinite(id) || !id) {
+    const row: any = await db.get?.(sql`SELECT id FROM news_stories ORDER BY id DESC LIMIT 1`)
+    id = Number(row?.id ?? row?.[0])
+  }
+  const rest: Any = {}
+  for (const [k, v] of Object.entries(st)) if (v !== undefined && v !== null && !['title', 'status', 'sourceCount', 'officialCount', 'signalCount', 'firstSeenAt', 'lastSeenAt'].includes(k)) rest[k] = v
+  if (Object.keys(rest).length) await payload.update({ collection: 'news-stories' as any, id, data: rest as any, depth: 0, overrideAccess: true, context: { desk: true } })
+  return { id }
+}
+
 let schemaChecked = false
 /**
  * Safety net: adds desk columns that a deploy may have missed (the migration pipeline once ran an
@@ -544,7 +567,7 @@ export async function promoteTip(payload: Payload, itemId: number | string) {
     vec: it.vec || undefined,
   }
   st.score = scoreOf(st, rateOf(src))
-  const doc: any = await payload.create({ collection: 'news-stories' as any, data: st, depth: 0, overrideAccess: true })
+  const doc: any = await createStory(payload, st)
   await payload.update({ collection: 'news-items' as any, id: it.id, data: { story: doc.id } as any, depth: 0, overrideAccess: true })
   return doc.id
 }
