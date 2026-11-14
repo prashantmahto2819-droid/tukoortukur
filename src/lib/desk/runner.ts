@@ -356,9 +356,16 @@ export async function readSource(payload: Payload, src: Any, opts: { store: bool
       await markFactcheck(c, item)
       continue
     }
-    if (await attachOrCreate(c, src, item, e)) {
-      c.stats.newStories++
-      created++
+    try {
+      if (await attachOrCreate(c, src, item, e)) {
+        c.stats.newStories++
+        created++
+      }
+    } catch (err: any) {
+      // one bad headline must not stop the rest of the run
+      const why = String(err?.cause?.message || err?.message || err).slice(-160)
+      c.stats.errors.push(`${src.name}: ${why}`)
+      payload.logger.error({ err, msg: 'desk: card failed' })
     }
   }
   return { entries, discovered, fresh: fresh.length, created }
@@ -443,7 +450,30 @@ async function digest(payload: Payload, s: DeskSettings) {
 }
 
 /** One run. force = staff pressed "refresh" (ignores intervals, reads more sources). */
+let schemaChecked = false
+/**
+ * Safety net: adds desk columns that a deploy may have missed (the migration pipeline once ran an
+ * unfinished migration from a test branch). Runs once per worker instance; no-op when present.
+ */
+export async function ensureDeskSchema(payload: Payload) {
+  if (schemaChecked) return
+  schemaChecked = true
+  const db = (payload.db as any).drizzle
+  const add = async (stmt: any) => {
+    try {
+      await db.run(stmt)
+    } catch (err: any) {
+      const m = `${err?.message || ''} ${err?.cause?.message || ''}`
+      if (!/duplicate column|already exists/i.test(m)) payload.logger.error({ err, msg: 'desk schema check' })
+    }
+  }
+  await add(sql`ALTER TABLE news_stories ADD place text`)
+  await add(sql`CREATE INDEX IF NOT EXISTS news_stories_place_idx ON news_stories (place)`)
+  await add(sql`ALTER TABLE news_sources ADD skip_pattern text`)
+}
+
 export async function runDesk(payload: Payload, opts: { force?: boolean; sourceId?: number | string } = {}) {
+  await ensureDeskSchema(payload)
   const s = await getSettings(payload)
   const stats = { sources: 0, newItems: 0, newStories: 0, errors: [] as string[], remaining: 0 }
   if (!s.enabled) return { ...stats, skipped: 'off' }
@@ -488,6 +518,7 @@ export async function runDesk(payload: Payload, opts: { force?: boolean; sourceI
 
 /** "➕ सुझाव बनाएँ" on a newspaper tip that no other outlet has reported (yet). */
 export async function promoteTip(payload: Payload, itemId: number | string) {
+  await ensureDeskSchema(payload)
   const it: Any = await payload.findByID({ collection: 'news-items' as any, id: itemId, depth: 1, overrideAccess: true })
   if (it.story) return typeof it.story === 'object' ? it.story.id : it.story
   const src: Any = (it.source as Any) || {}

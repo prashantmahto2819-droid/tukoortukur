@@ -8,7 +8,7 @@ import { hasRole, isActiveUser } from '../../access'
 import { getSettings, keyStatus, usageSummary } from './ai'
 import { addOfficialLink, approveStory, blankDraft, bumpSources, relId, saveOfficialImage, type ApproveInput } from './approve'
 import { draftStory, reporterBrief } from './draft'
-import { promoteTip, readSource, runDesk } from './runner'
+import { ensureDeskSchema, promoteTip, readSource, runDesk } from './runner'
 import { detectPlace, guessCategory } from './flags'
 import { SEED_SOURCES } from './seedSources'
 
@@ -16,7 +16,13 @@ type Any = Record<string, any>
 const H = 3600_000
 
 const json = (data: unknown, status = 200) => Response.json(data, { status })
-const fail = (err: unknown, status = 400) => json({ error: String((err as any)?.message || err).slice(0, 400) }, status)
+/** Error text for the desk: the database's own reason first (it sits at the end of long query errors). */
+const errText = (err: any) => {
+  const cause = err?.cause?.message || err?.cause
+  const msg = String(err?.message || err)
+  return (cause && !msg.includes(String(cause)) ? `${cause} — ${msg}` : /^Failed query/.test(msg) ? msg.slice(-300) : msg).slice(0, 400)
+}
+const fail = (err: unknown, status = 400) => json({ error: errText(err) }, status)
 
 const isMgr = (req: PayloadRequest) => isActiveUser(req.user) && hasRole(req.user, 'admin', 'editor')
 const isStaff = (req: PayloadRequest) => isActiveUser(req.user) && hasRole(req.user, 'admin', 'editor', 'author')
@@ -117,6 +123,7 @@ export const deskEndpoints: Endpoint[] = [
     method: 'get',
     handler: async (req) => {
       if (!isStaff(req)) return fail('Login karein', 401)
+      await ensureDeskSchema(req.payload)
       const q = new URL(req.url || 'http://x').searchParams
       const view = VIEWS[q.get('view') || 'inbox'] ? q.get('view') || 'inbox' : 'inbox'
       const hours = Math.min(168, Math.max(6, Number(q.get('hours')) || 48))
