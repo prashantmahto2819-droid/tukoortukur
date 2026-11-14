@@ -285,7 +285,8 @@ export async function autoDrafts(payload: Payload) {
         { status: { equals: 'new' } },
         { officialCount: { greater_than: 0 } },
         { sensitive: { not_equals: true } },
-        { model: { exists: false } },
+        { headline: { exists: false } },
+        { score: { greater_than: -50 } },
         { lastSeenAt: { greater_than: new Date(Date.now() - 12 * 3600_000).toISOString() } },
       ],
     },
@@ -301,7 +302,7 @@ export async function autoDrafts(payload: Payload) {
     return 1
   } catch (err) {
     // don't retry the same card every minute
-    await payload.update({ collection: 'news-stories' as any, id: st.id, data: { model: `auto-draft nahi bana: ${String((err as any)?.message || err).slice(0, 180)}` } as any, depth: 0, overrideAccess: true })
+    await payload.update({ collection: 'news-stories' as any, id: st.id, data: { model: `auto-draft nahi bana: ${String((err as any)?.message || err).slice(0, 180)}`, score: (st.score || 0) - 100 } as any, depth: 0, overrideAccess: true })
     return 0
   }
 }

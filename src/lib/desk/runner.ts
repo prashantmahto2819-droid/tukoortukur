@@ -50,7 +50,7 @@ async function loadStories(c: RunCtx) {
     limit: 400,
     depth: 0,
     overrideAccess: true,
-    select: { title: true, vec: true, sourceIds: true, sourceCount: true, officialCount: true, signalCount: true, firstSeenAt: true, isBreaking: true, breakingAlertedAt: true, region: true, status: true, needsVerification: true, sensitive: true, sensitiveReasons: true, trendHits: true, place: true } as any,
+    select: { title: true, vec: true, sourceIds: true, sourceCount: true, officialCount: true, signalCount: true, firstSeenAt: true, isBreaking: true, region: true, status: true, needsVerification: true, sensitive: true, sensitiveReasons: true, trendHits: true, place: true, meta: true } as any,
   })
   c.stories = res.docs as any[]
   return c.stories
@@ -493,6 +493,7 @@ export async function ensureDeskSchema(payload: Payload) {
   await add(sql`ALTER TABLE news_stories ADD place text`)
   await add(sql`CREATE INDEX IF NOT EXISTS news_stories_place_idx ON news_stories (place)`)
   await add(sql`ALTER TABLE news_sources ADD skip_pattern text`)
+  await add(sql`ALTER TABLE news_stories ADD meta text`)
 }
 
 export async function runDesk(payload: Payload, opts: { force?: boolean; sourceId?: number | string } = {}) {

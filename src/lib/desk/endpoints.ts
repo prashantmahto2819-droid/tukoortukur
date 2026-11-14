@@ -74,10 +74,8 @@ const VIEWS: Record<string, (uid: any) => Any> = {
 const CARD_FIELDS = {
   title: true, status: true, region: true, place: true, category: true, score: true, sourceCount: true, officialCount: true, signalCount: true,
   firstSeenAt: true, lastSeenAt: true, isBreaking: true, needsVerification: true, sensitive: true, sensitiveReasons: true,
-  duplicateOf: true, factcheckHit: true, trendHits: true, officialImageUrl: true, officialImageCredit: true,
-  headline: true, excerpt: true, body: true, highlights: true, location: true, tags: true, seoTitle: true, metaDescription: true,
-  focusKeyword: true, keywords: true, slugEn: true, socialWhatsapp: true, socialX: true, unmatched: true, brief: true,
-  imagePrompts: true, model: true, draftedAt: true, costUsd: true, image: true, article: true, assignedTo: true, rejectReason: true, rejectNote: true,
+  duplicateOf: true, trendHits: true, officialImageUrl: true, headline: true, excerpt: true, body: true, imagePrompts: true,
+  image: true, article: true, assignedTo: true, rejectReason: true, meta: true,
 } as any
 
 async function cardItems(req: PayloadRequest, ids: (number | string)[]) {

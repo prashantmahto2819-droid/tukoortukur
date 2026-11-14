@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { isAdmin, isLoggedIn } from '../access'
 import { deskEndpoints } from '../lib/desk/endpoints'
+import { META_KEYS, packMeta, unpackMeta } from '../lib/desk/storyMeta'
 
 /**
  * A "story card" on the AI News Desk: one event, with every source that reported it, an AI draft
@@ -20,6 +21,20 @@ export const NewsStories: CollectionConfig = {
   access: { read: isLoggedIn, create: () => false, update: isLoggedIn, delete: isAdmin },
   defaultSort: '-lastSeenAt',
   endpoints: deskEndpoints,
+  hooks: {
+    // Cloudflare D1 takes at most 100 values per query and Payload writes every column of a row
+    // twice in an update (insert … on conflict update). So the draft's extra fields live in one
+    // "meta" JSON column; code still reads and writes them as normal fields.
+    beforeOperation: [
+      async ({ args, operation, req }) => {
+        if ((operation === 'create' || operation === 'update' || operation === 'updateByID') && args?.data) {
+          args.data = await packMeta(req, args.data, operation === 'create' ? undefined : args.id)
+        }
+        return args
+      },
+    ],
+    afterRead: [({ doc }) => unpackMeta(doc)],
+  },
   fields: [
     { name: 'title', type: 'text', required: true, label: 'Srot ki headline' },
     {
@@ -56,12 +71,7 @@ export const NewsStories: CollectionConfig = {
         { name: 'score', type: 'number', index: true, admin: { width: '25%', readOnly: true } },
       ],
     },
-    {
-      type: 'row',
-      fields: [
-        { name: 'place', type: 'text', index: true, label: 'Shahar / Zila', admin: { width: '50%' } },
-      ],
-    },
+    { name: 'place', type: 'text', index: true, label: 'Shahar / Zila' },
     {
       type: 'collapsible',
       label: 'Srot aur bharosa',
@@ -83,16 +93,13 @@ export const NewsStories: CollectionConfig = {
           ],
         },
         { name: 'isBreaking', type: 'checkbox', label: '🔴 Sambhavit breaking' },
-        { name: 'breakingAlertedAt', type: 'date', admin: { hidden: true } },
         { name: 'needsVerification', type: 'checkbox', label: '🟡 Sirf akhbaar ka sanket — pushti zaroori' },
         { name: 'sensitive', type: 'checkbox', label: '⚠️ Samvedansheel (sirf Admin manzoor kare)' },
         { name: 'sensitiveReasons', type: 'text', admin: { readOnly: true } },
         { name: 'duplicateOf', type: 'relationship', relationTo: 'articles', label: '🔁 Pehle chhapi khabar' },
-        { name: 'factcheckHit', type: 'text', label: '🛡️ Fact check se milti-julti' },
         { name: 'trendHits', type: 'text', label: '🔥 Google Trends se mel' },
         { name: 'vec', type: 'textarea', admin: { hidden: true } },
         { name: 'officialImageUrl', type: 'text', admin: { readOnly: true } },
-        { name: 'officialImageCredit', type: 'text', admin: { readOnly: true } },
       ],
     },
     {
@@ -102,24 +109,6 @@ export const NewsStories: CollectionConfig = {
         { name: 'headline', type: 'text' },
         { name: 'excerpt', type: 'textarea' },
         { name: 'body', type: 'textarea', admin: { description: 'Paragraph khaali line se alag' } },
-        { name: 'highlights', type: 'textarea', admin: { description: 'Har line ek point' } },
-        { name: 'location', type: 'text' },
-        { name: 'tags', type: 'text', admin: { description: 'Comma se alag' } },
-        {
-          type: 'collapsible',
-          label: '🔎 SEO (apne aap)',
-          fields: [
-            { name: 'seoTitle', type: 'text', maxLength: 70 },
-            { name: 'metaDescription', type: 'textarea', maxLength: 170 },
-            { name: 'focusKeyword', type: 'text' },
-            { name: 'keywords', type: 'text', admin: { description: 'Comma se alag' } },
-            { name: 'slugEn', type: 'text', label: 'URL slug (English)' },
-          ],
-        },
-        { name: 'socialWhatsapp', type: 'textarea' },
-        { name: 'socialX', type: 'textarea' },
-        { name: 'unmatched', type: 'text', label: 'Srot mein na mile ank' },
-        { name: 'brief', type: 'textarea', label: 'Reporter brief' },
         {
           name: 'imagePrompts',
           type: 'array',
@@ -132,12 +121,10 @@ export const NewsStories: CollectionConfig = {
           ],
         },
         {
-          type: 'row',
-          fields: [
-            { name: 'model', type: 'text', admin: { width: '33%', readOnly: true } },
-            { name: 'draftedAt', type: 'date', admin: { width: '33%', readOnly: true, date: { pickerAppearance: 'dayAndTime' } } },
-            { name: 'costUsd', type: 'number', admin: { width: '33%', readOnly: true } },
-          ],
+          name: 'meta',
+          type: 'json',
+          label: 'Baaki draft (SEO, social, brief…)',
+          admin: { description: `${META_KEYS.length} chhote fields: ${META_KEYS.join(', ')}` },
         },
       ],
     },
@@ -158,6 +145,5 @@ export const NewsStories: CollectionConfig = {
         { label: 'Anya', value: 'other' },
       ],
     },
-    { name: 'rejectNote', type: 'text' },
   ],
 }
