@@ -10,12 +10,21 @@ import { mailHtml, sendMail } from '../email'
 import { getAI, getSettings, istDay, type DeskSettings } from './ai'
 import { embedTitles, similar, tokens, jaccard, type Comparable } from './cluster'
 import { discoverFeed, fetchText, isFeed, linkKey, parseFeed, parseLinks, robotsBlock, type FeedEntry } from './feeds'
-import { guessCategory, isCG, sensitivity } from './flags'
+import { detectPlace, guessCategory, isCG, sensitivity } from './flags'
 import { autoDrafts } from './draft'
 
 type Any = Record<string, any>
 const OFFICIAL = new Set(['open', 'press', 'licensed'])
 const H = 3600_000
+
+/** "amarujala.com" for www.amarujala.com / feeds.amarujala.com links. */
+const baseHost = (link?: string) => {
+  try {
+    return new URL(String(link)).hostname.split('.').slice(-2).join('.')
+  } catch {
+    return ''
+  }
+}
 
 const backoff = (fails: number) => (fails >= 3 ? Math.min(2 ** (fails - 2), 16) : 1)
 
@@ -41,7 +50,7 @@ async function loadStories(c: RunCtx) {
     limit: 400,
     depth: 0,
     overrideAccess: true,
-    select: { title: true, vec: true, sourceIds: true, sourceCount: true, officialCount: true, signalCount: true, firstSeenAt: true, isBreaking: true, breakingAlertedAt: true, region: true, status: true, needsVerification: true, sensitive: true, sensitiveReasons: true, trendHits: true } as any,
+    select: { title: true, vec: true, sourceIds: true, sourceCount: true, officialCount: true, signalCount: true, firstSeenAt: true, isBreaking: true, breakingAlertedAt: true, region: true, status: true, needsVerification: true, sensitive: true, sensitiveReasons: true, trendHits: true, place: true } as any,
   })
   c.stories = res.docs as any[]
   return c.stories
@@ -140,12 +149,16 @@ async function attachOrCreate(c: RunCtx, src: Any, item: Any, entry: FeedEntry) 
       signalCount: (st.signalCount || 0) + (!official && isNewSource ? 1 : 0),
       lastSeenAt: now,
     }
+    if (!st.place) {
+      const pl = detectPlace(item.title)
+      if (pl) data.place = pl
+    }
     if (official && st.needsVerification) {
       // first official source: its headline, region and category take over
       data.needsVerification = false
       data.title = item.title
       data.region = isCG(item.title) ? 'cg' : src.region
-      const catSlug = src.defaultCategorySlug || guessCategory(`${item.title} ${entry.summary || ''}`, src.region)
+      const catSlug = src.defaultCategorySlug || guessCategory(`${item.title} ${entry.summary || ''}`, src.region, item.title)
       data.category = await categoryId(c, catSlug)
       if (entry.image && src.rights === 'open') {
         data.officialImageUrl = entry.image
@@ -175,8 +188,10 @@ async function attachOrCreate(c: RunCtx, src: Any, item: Any, entry: FeedEntry) 
   if (!official) {
     const orphans = await loadOrphans(c)
     let bestScore = 0
+    const myHost = baseHost(item.link)
     for (const o of orphans) {
-      if (String(o.sourceId) === String(src.id)) continue
+      // a second feed of the same newspaper is not a second outlet
+      if (String(o.sourceId) === String(src.id) || baseHost(o.link) === myHost) continue
       const r = similar(me, o, th)
       if (r.match && r.score > bestScore) {
         partner = o
@@ -184,18 +199,19 @@ async function attachOrCreate(c: RunCtx, src: Any, item: Any, entry: FeedEntry) 
       }
     }
     if (!partner && !isCG(item.title) && !trendHits.length) {
-      orphans.unshift({ id: item.id, title: item.title, vec: item.vec, sourceId: src.id })
+      orphans.unshift({ id: item.id, title: item.title, vec: item.vec, sourceId: src.id, link: item.link })
       return false
     }
   }
   const risk = sensitivity(text)
   // a Chhattisgarh newspaper also prints national news: only official CG sources are CG by default
   const region = isCG(official ? text : item.title) ? 'cg' : !official && src.region === 'cg' ? 'national' : src.region
-  const catSlug = src.defaultCategorySlug || guessCategory(text, region)
+  const catSlug = src.defaultCategorySlug || guessCategory(text, region, item.title)
   const st: Any = {
     title: item.title,
     status: 'new',
     region,
+    place: detectPlace(official ? text : item.title) || undefined,
     category: await categoryId(c, catSlug),
     sourceIds: JSON.stringify(partner ? [String(partner.sourceId), String(src.id)] : [String(src.id)]),
     sourceCount: partner ? 2 : 1,
@@ -233,9 +249,9 @@ async function loadOrphans(c: RunCtx) {
     limit: 800,
     depth: 0,
     overrideAccess: true,
-    select: { title: true, vec: true, source: true } as any,
+    select: { title: true, vec: true, source: true, link: true } as any,
   })
-  c.orphans = (res.docs as Any[]).map((d) => ({ id: d.id, title: d.title, vec: d.vec, sourceId: typeof d.source === 'object' ? d.source?.id : d.source }))
+  c.orphans = (res.docs as Any[]).map((d) => ({ id: d.id, title: d.title, vec: d.vec, link: d.link, sourceId: typeof d.source === 'object' ? d.source?.id : d.source }))
   return c.orphans
 }
 
@@ -446,7 +462,7 @@ export async function runDesk(payload: Payload, opts: { force?: boolean; sourceI
       .filter((src) => opts.sourceId || !src.lastFetchedAt || now - Date.parse(src.lastFetchedAt) >= (src.intervalMin || 15) * 60_000 * (opts.force ? 0 : backoff(src.failCount || 0)))
       // trends first (they boost the stories read after them), then the longest-waiting
       .sort((a, b) => (a.kind === 'trends' ? -1 : b.kind === 'trends' ? 1 : 0) || (Date.parse(a.lastFetchedAt || '1970') - Date.parse(b.lastFetchedAt || '1970')))
-    const take = due.slice(0, opts.force ? 6 : 4)
+    const take = due.slice(0, 6)
     stats.remaining = due.length - take.length
     for (const src of take) {
       src.defaultCategorySlug = typeof src.defaultCategory === 'object' ? src.defaultCategory?.slug : undefined
@@ -468,4 +484,36 @@ export async function runDesk(payload: Payload, opts: { force?: boolean; sourceI
     payload.logger.error({ err, msg: 'desk digest failed' })
   }
   return stats
+}
+
+/** "➕ सुझाव बनाएँ" on a newspaper tip that no other outlet has reported (yet). */
+export async function promoteTip(payload: Payload, itemId: number | string) {
+  const it: Any = await payload.findByID({ collection: 'news-items' as any, id: itemId, depth: 1, overrideAccess: true })
+  if (it.story) return typeof it.story === 'object' ? it.story.id : it.story
+  const src: Any = (it.source as Any) || {}
+  const c: RunCtx = { payload, s: await getSettings(payload), ai: null, stories: [], recentArticles: null, trends: [], catIds: null, orphans: [], stats: { sources: 0, newItems: 0, newStories: 0, errors: [] } }
+  const risk = sensitivity(it.title)
+  const region = isCG(it.title) ? 'cg' : src.region === 'cg' ? 'national' : src.region || 'national'
+  const st: Any = {
+    title: it.title,
+    status: 'new',
+    region,
+    place: detectPlace(it.title) || undefined,
+    category: await categoryId(c, guessCategory(it.title, region, it.title)),
+    sourceIds: JSON.stringify([String(src.id)]),
+    sourceCount: 1,
+    officialCount: 0,
+    signalCount: 1,
+    firstSeenAt: new Date().toISOString(),
+    lastSeenAt: new Date().toISOString(),
+    needsVerification: true,
+    sensitive: risk.sensitive,
+    sensitiveReasons: risk.reasons.join(' | ') || undefined,
+    duplicateOf: await dupArticle(c, it.title),
+    vec: it.vec || undefined,
+  }
+  st.score = scoreOf(st, rateOf(src))
+  const doc: any = await payload.create({ collection: 'news-stories' as any, data: st, depth: 0, overrideAccess: true })
+  await payload.update({ collection: 'news-items' as any, id: it.id, data: { story: doc.id } as any, depth: 0, overrideAccess: true })
+  return doc.id
 }

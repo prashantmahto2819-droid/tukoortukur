@@ -57,6 +57,12 @@ export const NewsStories: CollectionConfig = {
       ],
     },
     {
+      type: 'row',
+      fields: [
+        { name: 'place', type: 'text', index: true, label: 'Shahar / Zila', admin: { width: '50%' } },
+      ],
+    },
+    {
       type: 'collapsible',
       label: 'Srot aur bharosa',
       fields: [

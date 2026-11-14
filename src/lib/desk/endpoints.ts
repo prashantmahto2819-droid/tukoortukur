@@ -8,7 +8,8 @@ import { hasRole, isActiveUser } from '../../access'
 import { getSettings, keyStatus, usageSummary } from './ai'
 import { addOfficialLink, approveStory, blankDraft, bumpSources, relId, saveOfficialImage, type ApproveInput } from './approve'
 import { draftStory, reporterBrief } from './draft'
-import { readSource, runDesk } from './runner'
+import { promoteTip, readSource, runDesk } from './runner'
+import { detectPlace, guessCategory } from './flags'
 import { SEED_SOURCES } from './seedSources'
 
 type Any = Record<string, any>
@@ -58,7 +59,7 @@ const VIEWS: Record<string, (uid: any) => Any> = {
 }
 
 const CARD_FIELDS = {
-  title: true, status: true, region: true, category: true, score: true, sourceCount: true, officialCount: true, signalCount: true,
+  title: true, status: true, region: true, place: true, category: true, score: true, sourceCount: true, officialCount: true, signalCount: true,
   firstSeenAt: true, lastSeenAt: true, isBreaking: true, needsVerification: true, sensitive: true, sensitiveReasons: true,
   duplicateOf: true, factcheckHit: true, trendHits: true, officialImageUrl: true, officialImageCredit: true,
   headline: true, excerpt: true, body: true, highlights: true, location: true, tags: true, seoTitle: true, metaDescription: true,
@@ -124,6 +125,8 @@ export const deskEndpoints: Endpoint[] = [
       const and: Any[] = [VIEWS[view](req.user!.id)]
       if (!['approved', 'rejected', 'mine'].includes(view)) and.push({ lastSeenAt: { greater_than: new Date(Date.now() - hours * H).toISOString() } })
       if (text) and.push({ or: [{ title: { like: text } }, { headline: { like: text } }] })
+      const place = (q.get('place') || '').trim()
+      if (place) and.push({ place: { equals: place } })
       if (!isMgr(req) && view !== 'mine') and.push({ assignedTo: { equals: req.user!.id } })
       const one = q.get('story')
       const where = one ? { id: { equals: one } } : { and }
@@ -160,6 +163,25 @@ export const deskEndpoints: Endpoint[] = [
         count({ and: [{ status: { equals: 'approved' } }, { reviewedAt: { greater_than: since } }] }),
         count({ and: [open, { trendHits: { exists: true } }, { trendHits: { not_equals: '' } }, { lastSeenAt: { greater_than: since } }] }),
       ])
+      // places named in open suggestions, for the city / district filter
+      const placeRows = await req.payload
+        .find({
+          collection: 'news-stories' as any,
+          where: { and: [open, { lastSeenAt: { greater_than: new Date(Date.now() - hours * H).toISOString() } }, { place: { exists: true } }] },
+          limit: 1000,
+          depth: 0,
+          overrideAccess: true,
+          select: { place: true } as any,
+        })
+        .then((r) => r.docs as Any[])
+        .catch(() => [] as Any[])
+      const placeCount = new Map<string, number>()
+      for (const r of placeRows) if (r.place) placeCount.set(r.place, (placeCount.get(r.place) || 0) + 1)
+      const places = [...placeCount.entries()].sort((a, b) => b[1] - a[1])
+      const tips = await req.payload
+        .count({ collection: 'news-items' as any, where: { and: [{ rights: { equals: 'signal' } }, { story: { exists: false } }, { createdAt: { greater_than: since } }] }, overrideAccess: true })
+        .then((r) => r.totalDocs)
+        .catch(() => 0)
       const s = await getSettings(req.payload)
       const [cats, staff, usage, keys, folder, sourceCount] = await Promise.all([
         req.payload.find({ collection: 'categories', limit: 200, depth: 0, overrideAccess: true, sort: 'order', select: { name: true, slug: true, parent: true } as any }).then((r) => r.docs),
@@ -179,7 +201,8 @@ export const deskEndpoints: Endpoint[] = [
         totalPages: res.totalPages,
         total: res.totalDocs,
         stories,
-        counts: { inbox, breaking, cg, drafted, mine, approvedToday, trending },
+        counts: { inbox, breaking, cg, drafted, mine, approvedToday, trending, tips },
+        places,
         categories: cats,
         staff,
         folder,
@@ -401,6 +424,55 @@ export const deskEndpoints: Endpoint[] = [
         await req.payload.update({ collection: 'news-stories' as any, id, data: { image: relId(b.mediaId) ?? null } as any, depth: 0, overrideAccess: true })
         const m = b.mediaId ? await req.payload.findByID({ collection: 'media', id: b.mediaId, depth: 0, overrideAccess: true }) : null
         return json({ ok: true, media: mediaCard(m) })
+      } catch (err) {
+        return fail(err)
+      }
+    },
+  },
+  {
+    // newspaper headlines no other outlet has reported yet (not shown as cards)
+    path: '/tips',
+    method: 'get',
+    handler: async (req) => {
+      if (!isMgr(req)) return fail('Sirf Editor/Admin', 403)
+      const q = new URL(req.url || 'http://x').searchParams
+      const hours = Math.min(72, Math.max(3, Number(q.get('hours')) || 24))
+      const text = (q.get('q') || '').trim()
+      const page = Math.max(1, Number(q.get('page')) || 1)
+      const and: Any[] = [{ rights: { equals: 'signal' } }, { story: { exists: false } }, { createdAt: { greater_than: new Date(Date.now() - hours * H).toISOString() } }]
+      if (text) and.push({ title: { like: text } })
+      const res = await req.payload.find({
+        collection: 'news-items' as any,
+        where: { and },
+        sort: '-publishedAt',
+        limit: 60,
+        page,
+        depth: 1,
+        overrideAccess: true,
+        select: { title: true, link: true, publishedAt: true, source: true } as any,
+      })
+      const place = (q.get('place') || '').trim()
+      let tips = (res.docs as Any[]).map((it) => ({
+        id: it.id,
+        title: it.title,
+        link: it.link,
+        publishedAt: it.publishedAt,
+        source: (it.source as Any)?.name,
+        place: detectPlace(it.title),
+        category: guessCategory(it.title, null, it.title),
+      }))
+      if (place) tips = tips.filter((t) => t.place === place)
+      return json({ tips, total: res.totalDocs, totalPages: res.totalPages, page })
+    },
+  },
+  {
+    path: '/tips/:itemId/promote',
+    method: 'post',
+    handler: async (req) => {
+      if (!isMgr(req)) return fail('Sirf Editor/Admin', 403)
+      try {
+        const id = await promoteTip(req.payload, req.routeParams?.itemId as string)
+        return json({ ok: true, story: id })
       } catch (err) {
         return fail(err)
       }

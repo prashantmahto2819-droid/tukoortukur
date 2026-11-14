@@ -191,3 +191,9 @@ html[data-theme='light'] {
 .td-tip-actions { display: grid; gap: 6px; font-size: 13.5px; }
 .td-mini { padding: 3px 10px !important; font-size: 12px !important; margin-top: 4px; }
 .td-paste { display: grid; gap: 6px; margin-top: 6px; }
+.td .b.place { background: #e0f2fe; color: #075985; }
+.td-tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.td-tips li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--theme-elevation-150); }
+.td-tips li div { display: grid; gap: 2px; }
+.td-tips a { color: var(--tt-blue); font-weight: 600; text-decoration: none; }
+.td-tips .tt-btn { white-space: nowrap; padding: 6px 12px; font-size: 13px; }

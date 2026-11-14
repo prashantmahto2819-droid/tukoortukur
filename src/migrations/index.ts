@@ -6,6 +6,7 @@ import * as migration_20261015_060000_slider_studio from './20261015_060000_slid
 import * as migration_20261017_140000_growth from './20261017_140000_growth';
 import * as migration_20261019_052910_newsdesk from './20261019_052910_newsdesk';
 import * as migration_20261114_160000_desk_skip_pattern from './20261114_160000_desk_skip_pattern';
+import * as migration_20261114_170000_desk_place from './20261114_170000_desk_place';
 
 export const migrations = [
   {
@@ -47,5 +48,10 @@ export const migrations = [
     up: migration_20261114_160000_desk_skip_pattern.up,
     down: migration_20261114_160000_desk_skip_pattern.down,
     name: '20261114_160000_desk_skip_pattern',
+  },
+  {
+    up: migration_20261114_170000_desk_place.up,
+    down: migration_20261114_170000_desk_place.down,
+    name: '20261114_170000_desk_place',
   },
 ];

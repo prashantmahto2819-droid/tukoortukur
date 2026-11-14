@@ -53,6 +53,7 @@ const VIEW_LIST: [string, string, string?][] = [
   ['mine', '👤 मुझे सौंपे', 'mine'],
   ['approved', '✔ मंज़ूर'],
   ['rejected', '✖ अस्वीकार'],
+  ['tips', '📰 सभी अखबार-टिप', 'tips'],
 ]
 const REJECT: [string, string][] = [
   ['duplicate', 'पहले छप चुकी'],
@@ -88,6 +89,7 @@ export function NewsDeskClient({ role, initialStory, initialTab }: { role: strin
   const [view, setView] = useState(initialStory ? 'one' : 'inbox')
   const [q, setQ] = useState('')
   const [hours, setHours] = useState(48)
+  const [place, setPlace] = useState('')
   const [page, setPage] = useState(1)
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState<{ t: string; bad?: boolean } | null>(null)
@@ -102,13 +104,14 @@ export function NewsDeskClient({ role, initialStory, initialTab }: { role: strin
   const load = useCallback(async () => {
     const p = new URLSearchParams({ view: view === 'one' ? 'inbox' : view, hours: String(hours), page: String(page) })
     if (q.trim()) p.set('q', q.trim())
+    if (place) p.set('place', place)
     if (view === 'one' && story.current) p.set('story', story.current)
     try {
       setData(await api(`/desk?${p}`))
     } catch (e: any) {
       flash(e.message, true)
     }
-  }, [view, hours, page, q, flash])
+  }, [view, hours, page, q, place, flash])
 
   useEffect(() => {
     load()
@@ -199,6 +202,8 @@ export function NewsDeskClient({ role, initialStory, initialTab }: { role: strin
           setQ={setQ}
           hours={hours}
           setHours={setHours}
+          place={place}
+          setPlace={setPlace}
           page={page}
           setPage={setPage}
           openId={openId}
@@ -226,6 +231,8 @@ function Cards(p: {
   setQ: (v: string) => void
   hours: number
   setHours: (n: number) => void
+  place: string
+  setPlace: (v: string) => void
   page: number
   setPage: (n: number) => void
   openId: string | null
@@ -268,6 +275,15 @@ function Cards(p: {
           <option value={72}>पिछले 3 दिन</option>
           <option value={168}>पिछले 7 दिन</option>
         </select>
+        <select value={p.place} onChange={(e) => (p.setPage(1), p.setPlace(e.target.value))}>
+          <option value="">📍 सभी शहर / ज़िले</option>
+          {p.place && !(data?.places || []).some(([n]: [string, number]) => n === p.place) && <option value={p.place}>{p.place}</option>}
+          {(data?.places || []).map(([n, c]: [string, number]) => (
+            <option key={n} value={n}>
+              {n} ({c})
+            </option>
+          ))}
+        </select>
         {data && (
           <small className="td-muted">
             {data.total} सुझाव · आज मंज़ूर {counts.approvedToday || 0}
@@ -293,7 +309,9 @@ function Cards(p: {
       )}
 
       {!data && <p className="td-muted">लोड हो रहा है…</p>}
-      {data && data.sourceCount > 0 && !data.stories.length && (
+      {p.view === 'tips' && data && <Tips data={data} q={p.q} place={p.place} flash={p.flash} />}
+
+      {p.view !== 'tips' && data && data.sourceCount > 0 && !data.stories.length && (
         <div className="td-empty-big">
           <p>इस सूची में अभी कोई सुझाव नहीं। {p.mgr ? '"🔄 अभी ताज़ा करें" दबाएँ, या' : ''} दूसरा फ़िल्टर चुनें। स्रोत हर 15 मिनट में अपने आप पढ़े जाते हैं।</p>
           {p.mgr && (
@@ -305,7 +323,7 @@ function Cards(p: {
       )}
 
       <div className="td-list">
-        {data?.stories.map((st: Any) => (
+        {p.view !== 'tips' && data?.stories.map((st: Any) => (
           <Card
             key={st.id}
             st={st}
@@ -319,7 +337,7 @@ function Cards(p: {
         ))}
       </div>
 
-      {data && data.totalPages > 1 && (
+      {p.view !== 'tips' && data && data.totalPages > 1 && (
         <div className="td-pager">
           <button className="tt-btn" disabled={p.page <= 1} onClick={() => p.setPage(p.page - 1)}>
             ← पिछले
@@ -340,6 +358,76 @@ function trustOf(st: Any): [string, string] {
   if (!st.officialCount) return ['पुष्टि ज़रूरी', 'warn']
   if (st.officialCount >= 2 || st.sourceCount >= 3) return ['भरोसा ऊँचा', 'ok']
   return ['आधिकारिक स्रोत', 'ok']
+}
+
+// ===================================================================================== tips
+/** Every newspaper headline that no other outlet has reported yet — one click makes it a card. */
+function Tips({ data, q, place, flash }: { data: Any; q: string; place: string; flash: (t: string, bad?: boolean) => void }) {
+  const [res, setRes] = useState<Any | null>(null)
+  const [page, setPage] = useState(1)
+  const [busy, setBusy] = useState<string | null>(null)
+  useEffect(() => {
+    const p = new URLSearchParams({ hours: '24', page: String(page) })
+    if (q.trim()) p.set('q', q.trim())
+    if (place) p.set('place', place)
+    api(`/tips?${p}`)
+      .then(setRes)
+      .catch((e) => flash(e.message, true))
+  }, [q, place, page, flash])
+  const catName = (slug: string) => data.categories.find((c: Any) => c.slug === slug)?.name || slug
+  if (!res) return <p className="td-muted">लोड हो रहा है…</p>
+  return (
+    <section className="td-box">
+      <h4>📰 अखबारों की बाकी हेडलाइन (पिछले 24 घंटे · {res.total})</h4>
+      <p className="td-muted">
+        ये वे खबरें हैं जिन्हें अभी सिर्फ़ एक अखबार ने छापा है, इसलिए ये अपने आप सुझाव नहीं बनीं। काम की लगे तो “➕ सुझाव बनाएँ” दबाएँ — फिर रिपोर्टर ब्रीफ, आधिकारिक लिंक या
+        खाली ड्राफ्ट से आगे बढ़ें।
+      </p>
+      <ul className="td-tips">
+        {res.tips.map((t: Any) => (
+          <li key={t.id}>
+            <div>
+              <a href={t.link} target="_blank" rel="noopener noreferrer">
+                {t.title}
+              </a>
+              <small className="td-muted">
+                {t.source} · {ago(t.publishedAt)} {t.place ? `· 📍 ${t.place}` : ''} · {catName(t.category)}
+              </small>
+            </div>
+            <button
+              className="tt-btn"
+              disabled={busy === t.id}
+              onClick={async () => {
+                setBusy(t.id)
+                try {
+                  const r = await api(`/tips/${t.id}/promote`, { method: 'POST' })
+                  window.location.href = `/admin/news-desk?story=${r.story}`
+                } catch (e: any) {
+                  flash(e.message, true)
+                  setBusy(null)
+                }
+              }}
+            >
+              {busy === t.id ? '⏳' : '➕ सुझाव बनाएँ'}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {res.totalPages > 1 && (
+        <div className="td-pager">
+          <button className="tt-btn" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            ← पिछले
+          </button>
+          <span>
+            पेज {page} / {res.totalPages}
+          </span>
+          <button className="tt-btn" disabled={page >= res.totalPages} onClick={() => setPage(page + 1)}>
+            अगले →
+          </button>
+        </div>
+      )}
+    </section>
+  )
 }
 
 // ===================================================================================== one card
@@ -370,6 +458,7 @@ function Card({ st, data, mgr, open, toggle, reload, flash }: { st: Any; data: A
         <div className="td-badges">
           {st.isBreaking && <span className="b red">🔴 संभावित ब्रेकिंग</span>}
           {st.region && <span className="b">{REGION[st.region]}</span>}
+          {st.place && <span className="b place">📍 {st.place}</span>}
           {cat && <span className="b">{cat.name}</span>}
           <span className={`b ${tone}`}>{trust}</span>
           {st.trendHits && <span className="b hot" title={st.trendHits}>🔥 ट्रेंड: {String(st.trendHits).split(' · ')[0]}</span>}

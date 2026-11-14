@@ -448,6 +448,13 @@
           "notNull": true,
           "autoincrement": false,
           "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "place": {
+          "name": "place",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
@@ -532,6 +539,13 @@
           "name": "news_stories_created_at_idx",
           "columns": [
             "created_at"
+          ],
+          "isUnique": false
+        },
+        "news_stories_place_idx": {
+          "name": "news_stories_place_idx",
+          "columns": [
+            "place"
           ],
           "isUnique": false
         }

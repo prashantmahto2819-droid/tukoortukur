@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build --webpack",
-    "deploy": "pnpm run deploy:database && pnpm run deploy:app",
+    "deploy": "node scripts/deploy.mjs",
     "deploy:app": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "deploy:database": "node scripts/deploy-db.mjs",
     "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
