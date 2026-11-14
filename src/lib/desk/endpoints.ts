@@ -391,8 +391,13 @@ export const deskEndpoints: Endpoint[] = [
     method: 'get',
     handler: async (req) => {
       if (!isMgr(req)) return fail('Sirf Editor/Admin', 403)
-      const res = await req.payload.find({ collection: 'news-sources' as any, limit: 300, depth: 0, sort: 'name', overrideAccess: true })
-      return json({ sources: res.docs })
+      try {
+        const res = await req.payload.find({ collection: 'news-sources' as any, limit: 300, depth: 0, sort: 'name', overrideAccess: true })
+        return json({ sources: res.docs })
+      } catch (err: any) {
+        req.payload.logger.error({ err, msg: 'list sources failed' })
+        return fail(`Srot list nahi khuli — ${String(err?.cause?.message || err?.message || err).slice(0, 300)}`, 500)
+      }
     },
   },
   {
@@ -400,13 +405,16 @@ export const deskEndpoints: Endpoint[] = [
     method: 'post',
     handler: async (req) => {
       if (!hasRole(req.user, 'admin') || !isActiveUser(req.user)) return fail('Sirf Admin', 403)
+      try {
       const have = await req.payload.find({ collection: 'news-sources' as any, limit: 500, depth: 0, overrideAccess: true, select: { url: true, name: true, discoveredFrom: true } as any })
       const known = new Set(have.docs.flatMap((d: Any) => [d.url, d.discoveredFrom, d.name]).filter(Boolean))
       const cats = await req.payload.find({ collection: 'categories', limit: 200, depth: 0, overrideAccess: true, select: { slug: true } as any })
       const catId = new Map(cats.docs.map((c: Any) => [c.slug, c.id]))
       let added = 0
+      const errors: string[] = []
       for (const s of SEED_SOURCES) {
         if (known.has(s.url) || known.has(s.name)) continue
+        try {
         await req.payload.create({
           collection: 'news-sources' as any,
           overrideAccess: true,
@@ -427,8 +435,17 @@ export const deskEndpoints: Endpoint[] = [
           } as any,
         })
         added++
+        } catch (err: any) {
+          req.payload.logger.error({ err, msg: `seed source failed: ${s.name}` })
+          errors.push(`${s.name}: ${String(err?.cause?.message || err?.message || err).slice(0, 200)}`)
+        }
       }
-      return json({ ok: true, added })
+      if (!added && errors.length) return fail(`Srot nahi jude — ${errors[0]}`, 500)
+      return json({ ok: true, added, errors })
+      } catch (err: any) {
+        req.payload.logger.error({ err, msg: 'seed sources failed' })
+        return fail(`Srot list load nahi hui — ${String(err?.cause?.message || err?.message || err).slice(0, 300)}`, 500)
+      }
     },
   },
   {

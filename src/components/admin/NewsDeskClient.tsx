@@ -244,7 +244,7 @@ function Cards(p: {
   const seed = async () => {
     try {
       const r = await api('/sources/seed', { method: 'POST' })
-      p.flash(`${r.added} स्रोत जोड़े गए। अब "🔄 अभी ताज़ा करें" दबाएँ।`)
+      p.flash(`${r.added} स्रोत जोड़े गए। अब "🔄 अभी ताज़ा करें" दबाएँ।${r.errors?.length ? ` (${r.errors.length} नहीं जुड़े: ${r.errors[0]})` : ''}`, Boolean(r.errors?.length))
       await p.reload()
     } catch (e: any) {
       p.flash(e.message, true)
