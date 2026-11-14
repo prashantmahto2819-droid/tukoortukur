@@ -98,7 +98,38 @@ const paper = (name: string, url: string, category?: string): Candidate => ({
   tries: [{ url, feedType: 'rss' }],
 })
 
+const papers = (name: string, urls: string[], category?: string): Candidate => ({
+  name,
+  region: 'national',
+  kind: 'signal',
+  rights: 'signal',
+  lang: 'hi',
+  category,
+  tries: urls.map((url) => ({ url, feedType: 'rss' as const })),
+})
+
 export const PACKS: Pack[] = [
+  {
+    id: 'topic-feeds',
+    label: '🗂️ बाकी कैटेगरी — शिक्षा/नौकरी, स्वास्थ्य, अपराध, ज्योतिष, वायरल, ऑटो',
+    note: 'अखबारों की विषय-वार feed (सिर्फ़ हेडलाइन-टिप)',
+    candidates: [
+      papers('अमर उजाला — शिक्षा', ['https://www.amarujala.com/rss/education.xml'], 'jobs-education'),
+      papers('अमर उजाला — नौकरी', ['https://www.amarujala.com/rss/jobs.xml', 'https://www.amarujala.com/rss/naukri.xml'], 'jobs-education'),
+      papers('अमर उजाला — अपराध', ['https://www.amarujala.com/rss/crime.xml'], 'crime'),
+      papers('अमर उजाला — सेहत', ['https://www.amarujala.com/rss/health-fitness.xml', 'https://www.amarujala.com/rss/health.xml'], 'health'),
+      papers('अमर उजाला — ज्योतिष', ['https://www.amarujala.com/rss/astrology.xml', 'https://www.amarujala.com/rss/jyotish.xml'], 'religion'),
+      papers('अमर उजाला — अजब-गजब', ['https://www.amarujala.com/rss/bizarre-news.xml', 'https://www.amarujala.com/rss/ajab-gajab.xml'], 'viral'),
+      papers('अमर उजाला — ऑटो', ['https://www.amarujala.com/rss/automobiles.xml', 'https://www.amarujala.com/rss/auto.xml'], 'tech'),
+      papers('अमर उजाला — क्रिकेट', ['https://www.amarujala.com/rss/cricket.xml'], 'cricket'),
+      { ...papers('Hindustan Times — Education', ['https://www.hindustantimes.com/feeds/rss/education/rssfeed.xml'], 'jobs-education'), lang: 'en' },
+      { ...papers('Hindustan Times — Health', ['https://www.hindustantimes.com/feeds/rss/lifestyle/health/rssfeed.xml', 'https://www.hindustantimes.com/feeds/rss/health/rssfeed.xml'], 'health'), lang: 'en' },
+      { ...papers('Hindustan Times — Trending', ['https://www.hindustantimes.com/feeds/rss/trending/rssfeed.xml'], 'viral'), lang: 'en' },
+      { ...papers('Hindustan Times — Tech', ['https://www.hindustantimes.com/feeds/rss/technology/rssfeed.xml'], 'tech'), lang: 'en' },
+      { ...papers('Hindustan Times — Science', ['https://www.hindustantimes.com/feeds/rss/science/rssfeed.xml'], 'science'), lang: 'en' },
+      { ...papers('Hindustan Times — Lifestyle', ['https://www.hindustantimes.com/feeds/rss/lifestyle/rssfeed.xml'], 'lifestyle'), lang: 'en' },
+    ],
+  },
   {
     id: 'cg-districts',
     label: '🏛️ छत्तीसगढ़ — सभी 33 ज़िला प्रशासन',

@@ -91,6 +91,7 @@ export function NewsDeskClient({ role, initialStory, initialTab }: { role: strin
   const [q, setQ] = useState('')
   const [hours, setHours] = useState(48)
   const [place, setPlace] = useState('')
+  const [cat, setCat] = useState('')
   const [page, setPage] = useState(1)
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState<{ t: string; bad?: boolean } | null>(null)
@@ -106,13 +107,14 @@ export function NewsDeskClient({ role, initialStory, initialTab }: { role: strin
     const p = new URLSearchParams({ view: view === 'one' ? 'inbox' : view, hours: String(hours), page: String(page) })
     if (q.trim()) p.set('q', q.trim())
     if (place) p.set('place', place)
+    if (cat) p.set('category', cat)
     if (view === 'one' && story.current) p.set('story', story.current)
     try {
       setData(await api(`/desk?${p}`))
     } catch (e: any) {
       flash(e.message, true)
     }
-  }, [view, hours, page, q, place, flash])
+  }, [view, hours, page, q, place, cat, flash])
 
   useEffect(() => {
     load()
@@ -205,6 +207,8 @@ export function NewsDeskClient({ role, initialStory, initialTab }: { role: strin
           setHours={setHours}
           place={place}
           setPlace={setPlace}
+          cat={cat}
+          setCat={setCat}
           page={page}
           setPage={setPage}
           openId={openId}
@@ -234,6 +238,8 @@ function Cards(p: {
   setHours: (n: number) => void
   place: string
   setPlace: (v: string) => void
+  cat: string
+  setCat: (v: string) => void
   page: number
   setPage: (n: number) => void
   openId: string | null
@@ -275,6 +281,15 @@ function Cards(p: {
           <option value={48}>पिछले 48 घंटे</option>
           <option value={72}>पिछले 3 दिन</option>
           <option value={168}>पिछले 7 दिन</option>
+        </select>
+        <select value={p.cat} onChange={(e) => (p.setPage(1), p.setCat(e.target.value))}>
+          <option value="">🗂️ सभी कैटेगरी</option>
+          {(data?.categories || []).map((c: Any) => (
+            <option key={c.id} value={c.id}>
+              {c.parent ? '— ' : ''}
+              {c.name} ({data?.catCount?.[String(c.id)] || 0})
+            </option>
+          ))}
         </select>
         <select value={p.place} onChange={(e) => (p.setPage(1), p.setPlace(e.target.value))}>
           <option value="">📍 सभी शहर / ज़िले</option>

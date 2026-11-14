@@ -524,6 +524,14 @@ export async function runDesk(payload: Payload, opts: { force?: boolean; sourceI
       await ingest(c, src)
     }
   }
+  if (!opts.sourceId && (opts.force || new Date().getUTCMinutes() % 5 === 0)) {
+    try {
+      const n = await fillCategories(c)
+      stats.newStories += n
+    } catch (err) {
+      payload.logger.error({ err, msg: 'fill categories failed' })
+    }
+  }
   if (!opts.force && !opts.sourceId) {
     try {
       await autoDrafts(payload)
@@ -543,9 +551,10 @@ export async function runDesk(payload: Payload, opts: { force?: boolean; sourceI
 /** "➕ सुझाव बनाएँ" on a newspaper tip that no other outlet has reported (yet). */
 export async function promoteTip(payload: Payload, itemId: number | string) {
   await ensureDeskSchema(payload)
-  const it: Any = await payload.findByID({ collection: 'news-items' as any, id: itemId, depth: 1, overrideAccess: true })
+  const it: Any = await payload.findByID({ collection: 'news-items' as any, id: itemId, depth: 2, overrideAccess: true })
   if (it.story) return typeof it.story === 'object' ? it.story.id : it.story
   const src: Any = (it.source as Any) || {}
+  const srcCat = typeof src.defaultCategory === 'object' ? src.defaultCategory?.slug : undefined
   const c: RunCtx = { payload, s: await getSettings(payload), ai: null, stories: [], recentArticles: null, trends: [], catIds: null, orphans: [], stats: { sources: 0, newItems: 0, newStories: 0, errors: [] } }
   const risk = sensitivity(it.title)
   const region = isCG(it.title) ? 'cg' : src.region === 'cg' ? 'national' : src.region || 'national'
@@ -554,7 +563,7 @@ export async function promoteTip(payload: Payload, itemId: number | string) {
     status: 'new',
     region,
     place: detectPlace(it.title) || undefined,
-    category: await categoryId(c, guessCategory(it.title, region, it.title)),
+    category: await categoryId(c, srcCat || guessCategory(it.title, region, it.title)),
     sourceIds: JSON.stringify([String(src.id)]),
     sourceCount: 1,
     officialCount: 0,
@@ -571,4 +580,61 @@ export async function promoteTip(payload: Payload, itemId: number | string) {
   const doc: any = await createStory(payload, st)
   await payload.update({ collection: 'news-items' as any, id: it.id, data: { story: doc.id } as any, depth: 0, overrideAccess: true })
   return doc.id
+}
+
+/**
+ * Every category should have suggestions: where a category has fewer than 3 open cards from the
+ * last 24 hours, the newest newspaper tips of that category become cards (marked "पुष्टि ज़रूरी").
+ */
+async function fillCategories(c: RunCtx) {
+  const payload = c.payload
+  const since = new Date(Date.now() - 24 * H).toISOString()
+  const cats = (await payload.find({ collection: 'categories', limit: 200, depth: 0, overrideAccess: true, select: { slug: true, parent: true } as any })).docs as Any[]
+  const parents = new Set(cats.map((x) => (typeof x.parent === 'object' ? x.parent?.id : x.parent)).filter(Boolean).map(String))
+  // categories that receive news (not "opinion", not parents whose children get the news)
+  const wanted = cats.filter((x) => x.slug !== 'opinion' && !parents.has(String(x.id)))
+  const open = await payload.find({
+    collection: 'news-stories' as any,
+    where: { and: [{ status: { in: ['new', 'assigned', 'drafted'] } }, { lastSeenAt: { greater_than: since } }] },
+    limit: 1500,
+    depth: 0,
+    overrideAccess: true,
+    select: { category: true } as any,
+  })
+  const have = new Map<string, number>()
+  for (const d of open.docs as Any[]) {
+    const id = String(typeof d.category === 'object' ? d.category?.id : d.category)
+    have.set(id, (have.get(id) || 0) + 1)
+  }
+  const short = wanted.filter((x) => (have.get(String(x.id)) || 0) < 3)
+  if (!short.length) return 0
+  const slugOf = new Map(cats.map((x) => [String(x.id), x.slug]))
+  const srcs = (await payload.find({ collection: 'news-sources' as any, limit: 500, depth: 0, overrideAccess: true, select: { defaultCategory: true } as any })).docs as Any[]
+  const srcCat = new Map(srcs.map((x) => [String(x.id), slugOf.get(String(typeof x.defaultCategory === 'object' ? x.defaultCategory?.id : x.defaultCategory))]))
+  const tips = await payload.find({
+    collection: 'news-items' as any,
+    where: { and: [{ rights: { equals: 'signal' } }, { story: { exists: false } }, { createdAt: { greater_than: since } }] },
+    sort: '-publishedAt',
+    limit: 600,
+    depth: 0,
+    overrideAccess: true,
+    select: { title: true, source: true } as any,
+  })
+  let made = 0
+  const need = new Map(short.map((x) => [x.slug, 3 - (have.get(String(x.id)) || 0)]))
+  for (const t of tips.docs as Any[]) {
+    if (made >= 12) break
+    const sid = String(typeof t.source === 'object' ? t.source?.id : t.source)
+    const slug = srcCat.get(sid) || guessCategory(t.title, null, t.title)
+    const left = need.get(slug)
+    if (!left) continue
+    try {
+      await promoteTip(payload, t.id)
+      need.set(slug, left - 1)
+      made++
+    } catch (err) {
+      payload.logger.error({ err, msg: 'fill category: promote failed' })
+    }
+  }
+  return made
 }

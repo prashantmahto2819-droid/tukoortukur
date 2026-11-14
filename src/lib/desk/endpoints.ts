@@ -139,6 +139,8 @@ export const deskEndpoints: Endpoint[] = [
       if (text) and.push({ or: [{ title: { like: text } }, { headline: { like: text } }] })
       const place = (q.get('place') || '').trim()
       if (place) and.push({ place: { equals: place } })
+      const catQ = (q.get('category') || '').trim()
+      if (catQ) and.push({ category: { equals: relId(catQ) } })
       if (!isMgr(req) && view !== 'mine') and.push({ assignedTo: { equals: req.user!.id } })
       const one = q.get('story')
       const where = one ? { id: { equals: one } } : { and }
@@ -179,16 +181,21 @@ export const deskEndpoints: Endpoint[] = [
       const placeRows = await req.payload
         .find({
           collection: 'news-stories' as any,
-          where: { and: [open, { lastSeenAt: { greater_than: new Date(Date.now() - hours * H).toISOString() } }, { place: { exists: true } }] },
+          where: { and: [open, { lastSeenAt: { greater_than: new Date(Date.now() - hours * H).toISOString() } }] },
           limit: 1000,
           depth: 0,
           overrideAccess: true,
-          select: { place: true } as any,
+          select: { place: true, category: true } as any,
         })
         .then((r) => r.docs as Any[])
         .catch(() => [] as Any[])
       const placeCount = new Map<string, number>()
-      for (const r of placeRows) if (r.place) placeCount.set(r.place, (placeCount.get(r.place) || 0) + 1)
+      const catCount: Record<string, number> = {}
+      for (const r of placeRows) {
+        if (r.place) placeCount.set(r.place, (placeCount.get(r.place) || 0) + 1)
+        const cid = String(typeof r.category === 'object' ? r.category?.id : r.category)
+        catCount[cid] = (catCount[cid] || 0) + 1
+      }
       const places = [...placeCount.entries()].sort((a, b) => b[1] - a[1])
       const tips = await req.payload
         .count({ collection: 'news-items' as any, where: { and: [{ rights: { equals: 'signal' } }, { story: { exists: false } }, { createdAt: { greater_than: since } }] }, overrideAccess: true })
@@ -215,6 +222,7 @@ export const deskEndpoints: Endpoint[] = [
         stories,
         counts: { inbox, breaking, cg, drafted, mine, approvedToday, trending, tips },
         places,
+        catCount,
         categories: cats,
         staff,
         folder,
