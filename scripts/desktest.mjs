@@ -1,0 +1,168 @@
+// AI News Desk integration test against the production worker (wrangler dev, NEWSDESK_MOCK=1).
+// node desktest.mjs <base> <outdir>
+import { chromium } from 'playwright'
+import fs from 'node:fs'
+const [base, out] = process.argv.slice(2)
+fs.mkdirSync(out, { recursive: true })
+const log = (...a) => { const l = a.join(' '); console.log(l); fs.appendFileSync(`${out}/desk.log`, l + '\n') }
+const b = await chromium.launch()
+const login = await (await fetch(base + '/api/users/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'a@b.co', password: 'Passw0rd!x' }) })).json()
+const ctx = await b.newContext({ viewport: { width: 1366, height: 900 }, extraHTTPHeaders: { Authorization: `JWT ${login.token}` } })
+const page = await ctx.newPage()
+page.on('console', (m) => { if (m.type() === 'error') log('CONSOLE', m.text().slice(0, 300)) })
+page.on('pageerror', (e) => log('PAGEERROR', String(e?.stack || e).slice(0, 800)))
+page.on('response', (r) => { if (r.status() >= 500) log('HTTP', r.status(), r.url()) })
+const api = async (method, path, data, quiet) => {
+  const r = await ctx.request.fetch(base + path, { method, data, headers: data ? { 'Content-Type': 'application/json' } : {}, timeout: 120000 })
+  let j = null; let t = ''
+  try { t = await r.text(); j = JSON.parse(t) } catch {}
+  if (!quiet) log('API', method, path, r.status(), t.slice(0, 220).replace(/\s+/g, ' '))
+  return { status: r.status(), j }
+}
+await page.goto(base + '/admin/login', { waitUntil: 'load', timeout: 180000 })
+await api('POST', '/api/categories/setup-defaults')
+
+// unauthenticated access
+const anon = await fetch(base + '/api/news-stories/desk')
+log('ANON_DESK (expect 401)', anon.status)
+const anonRun = await fetch(base + '/api/news-stories/run', { method: 'POST' })
+log('ANON_RUN (expect 403)', anonRun.status)
+
+// sources
+const seed = await api('POST', '/api/news-stories/sources/seed')
+const srcs = (await api('GET', '/api/news-stories/sources', null, true)).j?.sources || []
+log('SOURCES', srcs.length)
+for (const s of srcs) {
+  const r = await api('POST', `/api/news-stories/sources/${s.id}/test`, null, true)
+  log('SRC_TEST', r.status === 200 ? 'OK ' : 'ERR', `[${s.kind}/${s.rights}]`, s.name, '|', s.url, '|', r.j?.error || `${r.j?.count} items ${r.j?.discovered ? 'feed=' + r.j.discovered : ''} | ${r.j?.sample?.[0]?.title || ''} | ${r.j?.sample?.[0]?.link || ''}`)
+}
+
+// run the desk until everything was read once
+for (let i = 0; i < 10; i++) {
+  const r = await api('POST', '/api/news-stories/run', null, true)
+  log('RUN', i, JSON.stringify(r.j).slice(0, 400))
+  if (!r.j?.remaining) break
+}
+const desk = (await api('GET', '/api/news-stories/desk?view=inbox&hours=168', null, true)).j
+log('COUNTS', JSON.stringify(desk?.counts), 'total', desk?.total, 'sourcesInDb', desk?.sourceCount, 'folder', desk?.folder)
+log('SETTINGS', JSON.stringify(desk?.settings))
+for (const st of (desk?.stories || []).slice(0, 15)) log('CARD', st.id, `src=${st.sourceCount} off=${st.officialCount} sig=${st.signalCount}`, st.region, `cat=${desk.categories.find((c) => c.id === st.category)?.slug}`, st.isBreaking ? 'BREAKING' : '', st.sensitive ? 'SENSITIVE' : '', st.trendHits ? `TREND[${st.trendHits}]` : '', '|', st.title)
+for (const v of ['cg', 'world', 'sports', 'trending', 'official']) {
+  const r = (await api('GET', `/api/news-stories/desk?view=${v}&hours=168`, null, true)).j
+  log('VIEW', v, r?.total, '|', (r?.stories || []).slice(0, 3).map((s) => s.title).join(' || '))
+}
+const multi = (await api('GET', '/api/news-stories/desk?view=inbox&hours=168&page=1', null, true)).j?.stories?.filter((s) => s.sourceCount > 1) || []
+log('CLUSTERED_CARDS', multi.length, multi.slice(0, 3).map((s) => `${s.sourceCount}: ${s.items.map((i) => i.source + '=' + i.title).join(' / ')}`).join(' ### '))
+
+// draft an official story (mock AI)
+const all = (await api('GET', '/api/news-stories/desk?view=official&hours=168', null, true)).j?.stories || []
+const st = all.find((s) => !s.sensitive) || all[0]
+let articlePath = null
+if (st) {
+  await api('POST', `/api/news-stories/${st.id}/draft`, {})
+  const d = (await api('GET', `/api/news-stories/desk?story=${st.id}`, null, true)).j?.stories?.[0]
+  log('DRAFT', d?.status, '|', d?.headline, '| seo:', d?.seoTitle, '|', d?.metaDescription, '| kw:', d?.focusKeyword, '| slug:', d?.slugEn, '| tags:', d?.tags, '| unmatched:', d?.unmatched, '| prompts:', d?.imagePrompts?.length, '| model:', d?.model, '| official img:', d?.officialImageUrl)
+  let mediaId = null
+  if (d?.officialImageUrl) {
+    const r = await api('POST', `/api/news-stories/${st.id}/official-image`)
+    mediaId = r.j?.media?.id
+  }
+  if (!mediaId) {
+    const b64 = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 1600; c.height = 900; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 1600, 900); gr.addColorStop(0, '#0a4ba0'); gr.addColorStop(1, '#e1262d'); g.fillStyle = gr; g.fillRect(0, 0, 1600, 900); return c.toDataURL('image/png').split(',')[1] })
+    for (const withFolder of [true, false]) {
+      const r = await ctx.request.post(base + '/api/media', { multipart: { file: { name: 'ai-art.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') }, _payload: JSON.stringify({ alt: 'AI चित्र', caption: 'प्रतीकात्मक चित्र — AI से बना', credit: 'AI चित्रण', aiGenerated: true, ...(withFolder && desk?.folder ? { folder: desk.folder } : {}) }) } })
+      const j = await r.json().catch(() => ({}))
+      log('UPLOAD', withFolder ? 'with-folder' : 'no-folder', r.status(), j.doc?.id, j.doc?.aiGenerated, j.doc?.folder, JSON.stringify(j.errors || '').slice(0, 200))
+      if (j.doc?.id) { mediaId = j.doc.id; break }
+    }
+    await api('POST', `/api/news-stories/${st.id}/set-image`, { mediaId })
+  }
+  await api('POST', `/api/news-stories/${st.id}/save`, { tags: 'रायपुर, टेस्ट टैग, छत्तीसगढ़ सरकार' })
+  const ap = await api('POST', `/api/news-stories/${st.id}/approve`, { mode: 'publish', imageId: mediaId, sendPush: false })
+  const aid = ap.j?.article?.id
+  if (aid) {
+    await new Promise((r) => setTimeout(r, 3000))
+    const a = (await api('GET', `/api/articles/${aid}?depth=1`, null, true)).j
+    log('ARTICLE', a?._status, a?.slug, '| cat', a?.category?.slug, '| seo', JSON.stringify({ t: a?.seo?.metaTitle, d: a?.seo?.metaDescription, k: a?.seo?.focusKeyword, og: Boolean(a?.seo?.ogImage) }), '| tags', (a?.tags || []).map((t) => t.name).join(','), '| source', a?.sourceName, a?.sourceUrl, '| ai', a?.aiAssisted, '| heroAI', a?.heroImage?.aiGenerated, '| highlights', a?.highlights?.length)
+    articlePath = `/${a?.category?.slug}/${a?.slug}`
+    const html = await (await fetch(base + articlePath)).text()
+    log('PUBLIC_PAGE', articlePath, 'aiNote', html.includes('AI की सहायता'), 'aiBadge', html.includes('ai-badge'), 'metaDesc', (html.match(/<meta name="description" content="([^"]*)/) || [])[1]?.slice(0, 80), 'keywords', (html.match(/<meta name="keywords" content="([^"]*)/) || [])[1], 'isBasedOn', html.includes('isBasedOn'))
+  }
+  const again = await api('POST', `/api/news-stories/${st.id}/approve`, { mode: 'publish' })
+  log('APPROVE_TWICE (expect 400)', again.status)
+}
+
+// newspaper-only tip: draft refused, brief allowed
+const tips = ((await api('GET', '/api/news-stories/desk?view=inbox&hours=168', null, true)).j?.stories || []).filter((s) => s.officialCount === 0)
+if (tips[0]) {
+  const r = await api('POST', `/api/news-stories/${tips[0].id}/draft`, {})
+  log('SIGNAL_DRAFT (expect 400)', r.status)
+  await api('POST', `/api/news-stories/${tips[0].id}/brief`)
+  const d = (await api('GET', `/api/news-stories/desk?story=${tips[0].id}`, null, true)).j?.stories?.[0]
+  log('BRIEF', JSON.stringify(d?.brief))
+  log('SIGNAL_ITEM_HAS_SUMMARY?', d?.items?.some((i) => i.summary) ? 'YES (bad)' : 'no (good)')
+}
+if (tips[1]) {
+  await api('POST', `/api/news-stories/${tips[1].id}/reject`, { reason: 'minor' })
+  await api('POST', `/api/news-stories/${tips[1].id}/restore`)
+}
+const tipsRes = (await api('GET', '/api/news-stories/tips', null, true)).j
+log('TIPS', tipsRes?.total, (tipsRes?.tips || []).slice(0, 6).map((t) => `${t.source}|${t.place || '-'}|${t.category}|${t.title}`).join(' ## '))
+if (tipsRes?.tips?.[0]) {
+  const pr = await api('POST', `/api/news-stories/tips/${tipsRes.tips[0].id}/promote`)
+  log('PROMOTE', pr.status, JSON.stringify(pr.j))
+}
+const placesRes = (await api('GET', '/api/news-stories/desk?view=inbox&hours=168', null, true)).j
+log('PLACES', JSON.stringify(placesRes?.places), 'tipsCount', placesRes?.counts?.tips)
+if (placesRes?.places?.[0]) {
+  const pf = (await api('GET', `/api/news-stories/desk?view=inbox&hours=168&place=${encodeURIComponent(placesRes.places[0][0])}`, null, true)).j
+  log('PLACE_FILTER', placesRes.places[0][0], pf?.total, (pf?.stories || []).slice(0, 3).map((x) => x.title).join(' || '))
+}
+for (const st of (placesRes?.stories || []).slice(0, 20)) log('CARD2', st.place || '-', `cat=${placesRes.categories.find((c) => c.id === st.category)?.slug}`, st.region, '|', st.title.slice(0, 90))
+const usage = (await api('GET', '/api/news-stories/usage', null, true)).j
+log('USAGE', JSON.stringify({ month: usage?.monthUsd, today: usage?.todayDrafts, keys: usage?.keys, byModel: usage?.byModel }))
+
+// UI
+const shots = async (p, name, full = true) => p.screenshot({ path: `${out}/${name}.png`, fullPage: full }).catch((e) => log('SHOT_ERR', e.message))
+await page.goto(base + '/admin/news-desk', { waitUntil: 'load', timeout: 120000 })
+await page.waitForTimeout(4000)
+log('DESK_UI cards', await page.locator('.td-card').count(), 'navlink', await page.locator('.tt-desk-nav').count())
+await shots(page, '01-desk')
+await page.locator('.td-card .td-title').first().click().catch(() => {})
+await page.waitForTimeout(1500)
+await shots(page, '02-card-open')
+if (st) {
+  await page.goto(base + `/admin/news-desk?story=${st.id}`, { waitUntil: 'load' })
+  await page.waitForTimeout(3500)
+  await shots(page, '03-approved-card')
+}
+const off = all.find((s) => s.id !== st?.id && !s.sensitive)
+if (off) {
+  await api('POST', `/api/news-stories/${off.id}/draft`, {})
+  await page.goto(base + `/admin/news-desk?story=${off.id}`, { waitUntil: 'load' })
+  await page.waitForTimeout(3500)
+  log('WORK_PANEL', await page.locator('.td-work').count(), 'prompts', await page.locator('.td-prompt').count(), 'serp', await page.locator('.td-serp').count())
+  await shots(page, '04-drafted-card')
+}
+await page.goto(base + '/admin/news-desk?tab=sources', { waitUntil: 'load' })
+await page.waitForTimeout(3500)
+await shots(page, '05-sources')
+await page.goto(base + '/admin/news-desk?tab=cost', { waitUntil: 'load' })
+await page.waitForTimeout(3000)
+await shots(page, '06-cost')
+await page.goto(base + '/admin', { waitUntil: 'load' })
+await page.waitForTimeout(3000)
+await shots(page, '07-dashboard', false)
+const mctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, extraHTTPHeaders: { Authorization: `JWT ${login.token}` } })
+const m = await mctx.newPage()
+await m.goto(base + '/admin/news-desk', { waitUntil: 'load' })
+await m.waitForTimeout(3500)
+log('MOBILE_OVERFLOW', await m.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2))
+await shots(m, '08-mobile-desk')
+if (articlePath) {
+  await m.goto(base + articlePath, { waitUntil: 'load' })
+  await m.waitForTimeout(2000)
+  await shots(m, '09-mobile-article')
+}
+await b.close()
+log('DONE')
