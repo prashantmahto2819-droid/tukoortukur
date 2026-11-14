@@ -181,17 +181,24 @@ if (articlePath) {
   await shots(m, '09-mobile-article')
 }
 await b.close()
-// 📣 relay after the approve flow published an article
+// 📣 relay: publish one article, check it was sent once (fake token → "failed" row), edits don't re-send
 {
-  const lg = (await api('GET', '/api/globals/social-relay/log', null, true)).j
+  const H = { Authorization: `JWT ${login.token}`, 'Content-Type': 'application/json' }
+  const f = async (m, path, data) => { const r = await fetch(base + path, { method: m, headers: H, body: data ? JSON.stringify(data) : undefined }); const t = await r.text(); let j = null; try { j = JSON.parse(t) } catch {} ; return { status: r.status, j, t } }
+  const media = (await f('GET', '/api/media?limit=1&depth=0')).j?.docs?.[0]
+  const cat = (await f('GET', '/api/categories?limit=1&depth=0')).j?.docs?.[0]
+  const a = await f('POST', '/api/articles', { title: 'Relay test khabar', slug: 'relay-test-khabar', excerpt: 'Auto-post test', category: cat?.id, heroImage: media?.id, _status: 'published', content: { root: { type: 'root', version: 1, direction: null, format: '', indent: 0, children: [{ type: 'paragraph', version: 1, direction: null, format: '', indent: 0, textFormat: 0, children: [{ type: 'text', version: 1, text: 'Test', format: 0, detail: 0, mode: 'normal', style: '' }] }] } } })
+  log('RELAY_ARTICLE', a.status, a.t.slice(0, 200))
+  await new Promise((r) => setTimeout(r, 8000))
+  const lg = (await f('GET', '/api/globals/social-relay/log')).j
   log('RELAY_LOG', JSON.stringify(lg).slice(0, 700))
-  const aid = lg?.rows?.[0]?.article_id
+  const aid = a.j?.doc?.id
   if (aid) {
-    await api('PATCH', `/api/articles/${aid}`, { excerpt: 'Edited later' }, true)
+    await f('PATCH', `/api/articles/${aid}`, { excerpt: 'Edited later' })
     await new Promise((r) => setTimeout(r, 4000))
-    const lg2 = (await api('GET', '/api/globals/social-relay/log', null, true)).j
+    const lg2 = (await f('GET', '/api/globals/social-relay/log')).j
     log('RELAY_AFTER_EDIT (expect same)', lg2?.rows?.length, 'vs', lg?.rows?.length, lg2?.rows?.[0]?.at === lg?.rows?.[0]?.at)
-    const rs = await api('POST', `/api/globals/social-relay/resend/${aid}`, null, true)
+    const rs = await f('POST', `/api/globals/social-relay/resend/${aid}`)
     log('RELAY_RESEND', JSON.stringify(rs.j).slice(0, 300))
   }
 }
