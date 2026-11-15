@@ -37,6 +37,7 @@ await api('POST', '/api/categories/setup-defaults')
   await page.goto(base + '/admin/globals/social-relay', { waitUntil: 'networkidle', timeout: 120000 }).catch(() => {})
   await page.waitForTimeout(3000)
   await page.screenshot({ path: `${out}/relay.png`, fullPage: true })
+  log('LOGOUT_LINK', await page.locator('a.tt-logout-nav').count())
   log('RELAY_PAGE', (await page.locator('.td-relay').innerText().catch(() => 'NO TOOLS')).slice(0, 300).replace(/\s+/g, ' '))
 }
 
@@ -203,5 +204,14 @@ await b.close()
     const rs = await f('POST', `/api/globals/social-relay/resend/${aid}`)
     log('RELAY_RESEND', JSON.stringify(rs.j).slice(0, 300))
   }
+}
+// 🔑 emergency reset + logout link
+{
+  const fd = (o) => new URLSearchParams(o)
+  const g = await fetch(base + '/reset-admin'); log('RESET_GET', g.status)
+  const bad = await fetch(base + '/reset-admin', { method: 'POST', body: fd({ token: 'wrong-token-wrong-token-xx', email: 'a@b.co', password: 'NewPassw0rd!1' }) }); log('RESET_BADTOKEN (401)', bad.status)
+  const ok = await fetch(base + '/reset-admin', { method: 'POST', body: fd({ token: 'ci-reset-token-1234567890-abcdef', email: 'A@B.co ', password: 'NewPassw0rd!1' }) }); log('RESET_OK', ok.status, (await ok.text()).match(/✅[^<]*/)?.[0])
+  const l2 = await fetch(base + '/api/users/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'a@b.co', password: 'NewPassw0rd!1' }) }); log('LOGIN_NEW_PASSWORD', l2.status)
+  const l3 = await fetch(base + '/api/users/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'a@b.co', password: 'Passw0rd!x' }) }); log('LOGIN_OLD_PASSWORD (401)', l3.status)
 }
 log('DONE')
