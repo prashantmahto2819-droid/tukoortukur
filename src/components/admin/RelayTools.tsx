@@ -1,4 +1,6 @@
 'use client'
+import { useAllFormFields, useFormModified } from '@payloadcms/ui'
+import { reduceFieldsToValues } from 'payload/shared'
 import { useEffect, useState } from 'react'
 
 type Target = { id: string; label?: string; kind?: string; enabled?: boolean }
@@ -8,14 +10,15 @@ const API = '/api/globals/social-relay'
 
 /** Test buttons for each saved channel/group + the last 30 auto-posts with a "send again" button. */
 export function RelayTools() {
-  const [targets, setTargets] = useState<Target[]>([])
+  // targets come straight from the form on this page (no extra fetch, updates as rows are added)
+  const [fields] = useAllFormFields()
+  const modified = useFormModified()
+  const targets: Target[] = ((reduceFieldsToValues(fields, true) as any)?.targets || []).filter((t: Target) => t?.id)
   const [rows, setRows] = useState<Row[]>([])
   const [msg, setMsg] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState('')
 
   const load = async () => {
-    const g = await fetch(`${API}?depth=0`, { credentials: 'include' }).then((r) => r.json()).catch(() => null)
-    setTargets(g?.targets || [])
     const l = await fetch(`${API}/log`, { credentials: 'include' }).then((r) => r.json()).catch(() => null)
     setRows(l?.rows || [])
   }
@@ -50,10 +53,11 @@ export function RelayTools() {
   return (
     <div className="td-relay">
       <h3>🧪 Test</h3>
-      {!targets.length && <p>Upar channel/group jodkar pehle <b>Save</b> dabayein — phir yahan test button aayega.</p>}
+      {!targets.length && <p>Upar &quot;Add Channel / Group&quot; se jodein aur <b>Save</b> dabayein.</p>}
+      {targets.length > 0 && modified && <p>⚠️ Badlaav save nahi hue — test se pehle upar <b>Save</b> dabayein.</p>}
       {targets.map((t) => (
         <div key={t.id} className="td-relay-row">
-          <button type="button" className="btn btn--style-secondary btn--size-small" disabled={busy === t.id} onClick={() => test(t)}>
+          <button type="button" className="btn btn--style-secondary btn--size-small" disabled={busy === t.id || modified} onClick={() => test(t)}>
             Test bhejein → {t.label || t.kind}
           </button>
           <span>{msg[t.id]}</span>
