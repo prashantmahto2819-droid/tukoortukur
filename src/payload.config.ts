@@ -83,6 +83,7 @@ export default buildConfig({
       },
       beforeDashboard: ['/components/admin/Dashboard#Dashboard'],
       beforeNavLinks: ['/components/admin/DeskNavLink#DeskNavLink'],
+      afterNavLinks: ['/components/admin/LogoutNavLink#LogoutNavLink'],
       views: {
         newsDesk: { Component: '/components/admin/NewsDesk#NewsDeskView', path: '/news-desk' },
       },

@@ -210,3 +210,9 @@ html[data-theme='light'] {
 .td-relay-log { width: 100%; border-collapse: collapse; font-size: 13px; }
 .td-relay-log td { padding: 6px; border-top: 1px solid var(--theme-elevation-100); vertical-align: top; }
 .td-relay-err { color: var(--theme-error-500); font-size: 12px; }
+
+.tt-logout-nav {
+  display: flex; align-items: center; gap: 6px; margin: 18px 0 8px; padding: 9px 12px; border-radius: 10px;
+  border: 1px solid var(--theme-elevation-150); color: var(--theme-error-500) !important; font-weight: 700; text-decoration: none;
+}
+.tt-logout-nav:hover { background: var(--theme-elevation-50); }
