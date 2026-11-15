@@ -24,14 +24,16 @@ await api('POST', '/api/categories/setup-defaults')
 
 // 📣 channel / group auto-post (fake Telegram token: expect a logged failure, never a crash)
 {
-  await api('POST', '/api/globals/social-relay', { enabled: true, targets: [{ label: 'TG test', kind: 'telegram', enabled: true, chatId: '@tukoor_test_x', secretName: 'TG_TEST_TOKEN', withImage: true }, { label: 'Bad name', kind: 'whapi', enabled: true, chatId: '1@newsletter', secretName: 'NOT_SET_SECRET' }] })
+  await api('POST', '/api/globals/social-relay', { enabled: true, targets: [{ label: 'TG test', kind: 'telegram', enabled: true, chatId: '@tukoor_test_x', secretName: 'TG_TEST_TOKEN', withImage: true }, { label: 'Bad name', kind: 'whapi', enabled: true, chatId: '1@newsletter', secretName: 'NOT_SET_SECRET' }, { label: 'Vivid Relay', kind: 'vividrelay', enabled: true, relayUrl: 'https://relay.vividbrandify.com', relayKey: 'ci-fake-key', secretName: 'TG_TEST_TOKEN' }] })
   const g = (await api('GET', '/api/globals/social-relay?depth=0', null, true)).j
-  log('RELAY_GLOBAL', JSON.stringify(g?.targets?.map((t) => [t.label, t.kind, t.secretName])))
+  log('RELAY_GLOBAL', JSON.stringify(g?.targets?.map((t) => [t.label, t.kind, t.secretName, t.relayUrl, t.relayKey])))
   const bad = await api('POST', '/api/globals/social-relay', { targets: [{ label: 'x', kind: 'telegram', secretName: '123456:abcdefTOKEN' }] }, true)
   log('RELAY_TOKEN_REJECTED (expect 400)', bad.status)
   const tid = g?.targets?.[0]?.id
   const tt = await api('POST', '/api/globals/social-relay/test', { targetId: tid }, true)
   log('RELAY_TEST', JSON.stringify(tt.j).slice(0, 300))
+  const tv = await api('POST', '/api/globals/social-relay/test', { targetId: g?.targets?.[2]?.id }, true)
+  log('RELAY_TEST_VIVID (expect unknown website key)', JSON.stringify(tv.j).slice(0, 300))
   await page.goto(base + '/admin/globals/social-relay', { waitUntil: 'networkidle', timeout: 120000 }).catch(() => {})
   await page.waitForTimeout(3000)
   await page.screenshot({ path: `${out}/relay.png`, fullPage: true })
