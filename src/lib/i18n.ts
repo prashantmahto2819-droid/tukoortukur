@@ -61,7 +61,7 @@ const dict = {
   photo: { hi: 'फ़ोटो', en: 'Photo' },
   aiImage: { hi: 'AI चित्रण', en: 'AI image' },
   aiImageNote: { hi: 'प्रतीकात्मक चित्र — AI से बना', en: 'Representative image — AI generated' },
-  aiAssisted: { hi: 'यह खबर आधिकारिक स्रोतों के आधार पर AI की सहायता से तैयार की गई है और हमारे संपादक ने इसे जाँचा है।', en: 'This story was prepared with AI assistance from official sources and checked by our editor.' },
+  aiAssisted: { hi: 'इस खबर को लिखने में AI की सहायता ली गई है। प्रकाशन से पहले हमारे संपादक ने इसे जाँचा है।', en: 'AI assistance was used in writing this story. Our editor checked it before publishing.' },
   updated: { hi: 'अपडेट', en: 'Updated' },
   desk: { hi: 'डेस्क', en: 'Desk' },
   categories: { hi: 'श्रेणियाँ', en: 'Categories' },
