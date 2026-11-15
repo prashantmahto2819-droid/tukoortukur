@@ -1,20 +1,15 @@
-const UA = 'Mozilla/5.0 (compatible; TukoorTukurNewsDesk/1.0; +https://tukoortukur.com/about)'
-const INDEX = ['https://www.amarujala.com/rss', 'https://www.haribhoomi.com/rss', 'https://www.bhaskar.com/rss', 'https://navabharat.news/rss', 'https://www.hindustantimes.com/rss', 'https://timesofindia.indiatimes.com/rss.cms', 'https://www.thehindu.com/rssfeeds/', 'https://economictimes.indiatimes.com/rss.cms', 'https://www.ndtv.com/rss', 'https://ndtv.in/rss', 'https://www.abplive.com/rss', 'https://www.aajtak.in/rssfeeds', 'https://www.zeenews.india.com/hindi/rss', 'https://www.news18.com/rss/', 'https://hindi.news18.com/rss/', 'https://www.jagran.com/rss', 'https://www.patrika.com/rss', 'https://www.livehindustan.com/rss']
-const CAND = [
- 'https://www.amarujala.com/rss/india-news.xml','https://www.amarujala.com/rss/entertainment.xml','https://www.amarujala.com/rss/sports.xml','https://www.amarujala.com/rss/business.xml','https://www.amarujala.com/rss/chhattisgarh.xml','https://www.amarujala.com/rss/uttar-pradesh.xml','https://www.amarujala.com/rss/bihar.xml','https://www.amarujala.com/rss/delhi-ncr.xml','https://www.amarujala.com/rss/madhya-pradesh.xml','https://www.amarujala.com/rss/rajasthan.xml','https://www.amarujala.com/rss/jharkhand.xml','https://www.amarujala.com/rss/religion.xml','https://www.amarujala.com/rss/lifestyle.xml','https://www.amarujala.com/rss/technology.xml','https://www.amarujala.com/rss/world.xml',
- 'https://www.haribhoomi.com/state-local/chhattisgarh/feed','https://www.haribhoomi.com/state-local/chhattisgarh/raipur/feed','https://www.haribhoomi.com/category/state-local/chhattisgarh/feed','https://www.haribhoomi.com/entertainment/feed','https://www.haribhoomi.com/sports/feed',
- 'https://navabharat.news/category/chhattisgarh/feed/','https://navabharat.news/category/raipur/feed/',
- 'https://timesofindia.indiatimes.com/rssfeeds/-2128816011.cms','https://timesofindia.indiatimes.com/rssfeeds/1081479906.cms','https://timesofindia.indiatimes.com/rssfeeds/4719148.cms','https://timesofindia.indiatimes.com/rssfeeds/1898055.cms','https://timesofindia.indiatimes.com/rssfeeds/296589292.cms',
- 'https://www.hindustantimes.com/feeds/rss/entertainment/rssfeed.xml','https://www.hindustantimes.com/feeds/rss/sports/rssfeed.xml','https://www.hindustantimes.com/feeds/rss/business/rssfeed.xml','https://www.hindustantimes.com/feeds/rss/cities/rssfeed.xml',
- 'https://feeds.feedburner.com/ndtvnews-india-news','https://feeds.feedburner.com/ndtvkhabar-latest','https://www.aajtak.in/rssfeeds/?id=home','https://www.abplive.com/home/feed','https://hindi.news18.com/rss/khabar/nation/nation.xml','https://hindi.news18.com/rss/khabar/chhattisgarh/chhattisgarh.xml','https://zeenews.india.com/hindi/india.xml','https://zeenews.india.com/hindi/india/chhattisgarh.xml',
- 'https://www.bhaskar.com/rss-v1--category-2322.xml','https://www.bhaskar.com/rss-v1--category-11215.xml',
-]
-const isFeed = (t) => /<(rss|feed|rdf:RDF)[\s>]/i.test(t.slice(0, 3000))
-const robots = new Map()
-async function robotsTxt(o) { if (robots.has(o)) return robots.get(o); let t=''; try { const r = await fetch(o + '/robots.txt', { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(10000) }); t = r.ok ? (await r.text()) : '' } catch {} ; const dis = (t.match(/^user-agent:\s*\*[\s\S]*?(?=^user-agent:|$(?![\s\S]))/im)||[''])[0].split('\n').filter(l=>/^disallow:/i.test(l)).map(l=>l.split(':')[1].trim()).filter(Boolean); robots.set(o, dis); return dis }
-for (const u of INDEX) {
-  try { const r = await fetch(u, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(20000) }); const t = await r.text(); const links = [...new Set((t.match(/https?:\/\/[^"'\s<>]+?(?:\.xml|\.cms|\/feed\/?|rss[^"'\s<>]*)(?=["'\s<])/gi) || []))].slice(0, 120); console.log(`INDEX ${u} ${r.status} feed=${isFeed(t)}\n  ${links.join('\n  ')}`) } catch (e) { console.log(`INDEX ${u} ERR ${e.message}`) }
-}
-for (const u of CAND) {
-  try { const r = await fetch(u, { headers: { 'user-agent': UA, accept: '*/*' }, redirect: 'follow', signal: AbortSignal.timeout(20000) }); const t = await r.text(); const f = isFeed(t); const n = (t.match(/<item[\s>]/g) || t.match(/<entry[\s>]/g) || []).length; const first = f ? ((t.match(/<item[\s>][\s\S]*?<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i)||[])[1]||'').slice(0,90) : ''; const dis = await robotsTxt(new URL(u).origin); const path = new URL(u).pathname; const blocked = dis.filter(d => path.startsWith(d.replace(/\*.*$/, ''))); console.log(`CAND ${f && n ? 'OK ' : 'BAD'} ${r.status} items=${n} ${u} | ${first} ${blocked.length ? '| ROBOTS-BLOCK ' + blocked.join(',') : ''}`) } catch (e) { console.log(`CAND ERR ${u} ${e.message}`) }
+const B = 'https://tukoortukur.com'
+for (const [m, p, body] of [
+  ['GET', '/admin/login'],
+  ['GET', '/admin'],
+  ['GET', '/api/users/me'],
+  ['POST', '/api/users/login', { email: 'probe-nobody@example.com', password: 'wrong-password' }],
+  ['GET', '/'],
+]) {
+  try {
+    const r = await fetch(B + p, { method: m, redirect: 'manual', headers: { 'content-type': 'application/json', 'user-agent': 'Mozilla/5.0 probe' }, body: body ? JSON.stringify(body) : undefined })
+    const t = await r.text()
+    console.log(m, p, r.status, r.headers.get('location') || '', t.replace(/\s+/g, ' ').slice(0, m === 'POST' || p.startsWith('/api') ? 400 : 150))
+    if (p === '/admin/login') console.log('HAS_FORM', /type="password"|password/.test(t), 'ERR', (t.match(/(Error|error)[^<]{0,200}/) || [''])[0])
+  } catch (e) { console.log(m, p, 'FETCH_ERR', String(e)) }
 }
