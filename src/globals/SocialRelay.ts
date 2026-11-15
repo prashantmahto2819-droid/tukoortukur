@@ -35,16 +35,36 @@ export const SocialRelay: GlobalConfig = {
               name: 'kind',
               type: 'select',
               required: true,
-              defaultValue: 'telegram',
+              defaultValue: 'vividrelay',
               label: 'Kahan',
               admin: { width: '40%' },
               options: [
+                { label: 'WhatsApp — Vivid Relay (hamara apna gateway)', value: 'vividrelay' },
                 { label: 'Telegram channel / group (Bot API)', value: 'telegram' },
-                { label: 'WhatsApp channel / group (Whapi relay API)', value: 'whapi' },
+                { label: 'WhatsApp — Whapi (bahari service)', value: 'whapi' },
                 { label: 'Webhook / relay URL (Relay.app, Make, Zapier, n8n…)', value: 'webhook' },
               ],
             },
             { name: 'enabled', type: 'checkbox', defaultValue: true, label: 'Chalu', admin: { width: '20%' } },
+          ],
+        },
+        {
+          type: 'row',
+          admin: { condition: (_, row) => row?.kind === 'vividrelay' },
+          fields: [
+            {
+              name: 'relayUrl',
+              type: 'text',
+              defaultValue: 'https://relay.vividbrandify.com',
+              label: 'Vivid Relay ka pata',
+              admin: { width: '50%' },
+            },
+            {
+              name: 'relayKey',
+              type: 'text',
+              label: 'Website key (Vivid Relay → Publisher → Websites)',
+              admin: { width: '50%', description: 'Key yahan chalegi; Secret sirf Cloudflare mein (neeche uska naam)' },
+            },
           ],
         },
         {
@@ -56,7 +76,7 @@ export const SocialRelay: GlobalConfig = {
               label: 'Channel / Group ID',
               admin: {
                 width: '50%',
-                condition: (_, row) => row?.kind !== 'webhook',
+                condition: (_, row) => row?.kind === 'telegram' || row?.kind === 'whapi',
                 description: 'Telegram: @channelname ya -100… · WhatsApp channel: …@newsletter · WhatsApp group: …@g.us',
               },
             },
@@ -67,7 +87,7 @@ export const SocialRelay: GlobalConfig = {
               label: 'Cloudflare secret ka NAAM',
               admin: {
                 width: '50%',
-                description: 'Telegram: bot token · Whapi: API token · Webhook: poora URL. Jaise TELEGRAM_BOT_TOKEN',
+                description: 'Vivid Relay: website ka secret · Telegram: bot token · Whapi: token · Webhook: poora URL. Jaise VIVID_RELAY_SECRET',
               },
               validate: (v: unknown) =>
                 typeof v === 'string' && /^[A-Z][A-Z0-9_]{2,60}$/.test(v)
@@ -83,7 +103,10 @@ export const SocialRelay: GlobalConfig = {
               name: 'categories',
               type: 'text',
               label: 'Sirf in category ki khabrein (khaali = sab)',
-              admin: { width: '60%', description: 'Category slug, comma se alag — jaise chhattisgarh, sports' },
+              admin: {
+                width: '60%',
+                description: 'Category slug, comma se alag — jaise chhattisgarh, sports. Vivid Relay mein kis group/channel mein jaaye, ye wahan ke "routes" tay karte hain (category = yahi slug).',
+              },
             },
             { name: 'breakingOnly', type: 'checkbox', label: 'Sirf 🔴 breaking', admin: { width: '20%' } },
             { name: 'withImage', type: 'checkbox', defaultValue: true, label: 'Photo ke saath', admin: { width: '20%' } },
@@ -95,7 +118,7 @@ export const SocialRelay: GlobalConfig = {
           label: 'Post ka format',
           admin: {
             description:
-              'Khaali = default. Shabd: {breaking} {title} {excerpt} {url} {category}. *bold* WhatsApp/Telegram dono mein bold dikhega.',
+              'Khaali = default (Vivid Relay mein khaali = wahan ka template). Shabd: {breaking} {title} {excerpt} {url} {category}. *bold* WhatsApp/Telegram dono mein bold dikhega.',
           },
         },
       ],

@@ -66,7 +66,7 @@ export function RelayTools() {
           <tbody>
             {rows.map((r) => (
               <tr key={`${r.article_id}-${r.target_label}-${r.at}`}>
-                <td>{r.status === 'sent' ? '✅' : r.status === 'failed' ? '❌' : '⏳'}</td>
+                <td title={r.status}>{r.status === 'failed' ? '❌' : r.status === 'pending' ? '🕓 approval' : r.status === 'duplicate' ? '♻️ pehle bhi' : r.status === 'sending' ? '⏳' : '✅'}</td>
                 <td>{r.target_label}</td>
                 <td>
                   <a href={`/admin/collections/articles/${r.article_id}`}>{r.title || `#${r.article_id}`}</a>

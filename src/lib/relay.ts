@@ -15,7 +15,9 @@ export const DEFAULT_TEMPLATE = '{breaking}*{title}*\n\n{excerpt}\n\n👉 पू
 type Target = {
   id: string
   label?: string
-  kind: 'telegram' | 'whapi' | 'webhook'
+  kind: 'vividrelay' | 'telegram' | 'whapi' | 'webhook'
+  relayUrl?: string
+  relayKey?: string
   enabled?: boolean
   chatId?: string
   secretName?: string
@@ -75,13 +77,72 @@ async function readErr(res: Response) {
   return `HTTP ${res.status} ${txt.slice(0, 200)}`
 }
 
-export async function sendTo(t: Target, p: RelayPost, env?: Record<string, any>) {
+
+/** HMAC-SHA256 hex of `${ts}.${body}` — Vivid Relay's X-Relay-Signature. */
+async function relaySign(secret: string, ts: string, body: string) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const sig = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`${ts}.${body}`))
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+async function relayFetch(t: Target, secret: string, path: string, body?: string) {
+  if (!t.relayKey) throw new Error('Vivid Relay ki website key khaali hai')
+  const base = (t.relayUrl || 'https://relay.vividbrandify.com').replace(/\/$/, '')
+  if (!/^https:\/\//.test(base)) throw new Error('Vivid Relay ka pata https:// se shuru hona chahiye')
+  const ts = String(Math.floor(Date.now() / 1000))
+  const res = await fetch(base + path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'X-Relay-Key': t.relayKey.trim(),
+      'X-Relay-Timestamp': ts,
+      'X-Relay-Signature': `sha256=${await relaySign(String(secret).trim(), ts, body ?? '')}`,
+    },
+    body,
+    signal: AbortSignal.timeout(15000),
+  })
+  const j: any = await res.json().catch(() => null)
+  if (!res.ok || !j?.ok) throw new Error(`Vivid Relay: ${j?.error?.message || j?.error || j?.message || `HTTP ${res.status}`}`)
+  return j
+}
+
+/** Connection test (no post is created). */
+export async function relayPing(t: Target, env?: Record<string, any>) {
+  env = env || (await getEnv())
+  const secret = t.secretName ? env[t.secretName] : undefined
+  if (!secret) throw new Error(`Secret "${t.secretName}" Cloudflare mein nahi mila`)
+  return relayFetch(t, secret, '/api/inbound/ping')
+}
+
+export async function sendTo(t: Target, p: RelayPost, env?: Record<string, any>): Promise<string | void> {
   env = env || (await getEnv())
   const secret = t.secretName ? env[t.secretName] : undefined
   if (!secret) throw new Error(`Secret "${t.secretName}" Cloudflare mein nahi mila`)
   const text = renderText(t, p)
   const img = t.withImage !== false ? p.image : undefined
   const signal = AbortSignal.timeout(15000)
+
+  if (t.kind === 'vividrelay') {
+    // Vivid Relay's Link Publisher: its website "routes" pick the number and the groups/channels
+    // by category; with route "auto" on it goes straight out, otherwise it waits in its approval inbox.
+    const j = await relayFetch(
+      t,
+      secret,
+      '/api/inbound',
+      JSON.stringify({
+        id: `tukoortukur-${p.articleId}`,
+        event: 'post.published',
+        title: `${p.isBreaking ? '🔴 ' : ''}${p.title}`,
+        summary: p.excerpt || '',
+        text: (t.template || '').trim() ? text : undefined,
+        url: p.url,
+        image: t.withImage !== false ? p.image || '' : '',
+        category: p.categorySlug || '',
+        auto: true,
+      }),
+    )
+    return String(j.status || 'queued')
+  }
 
   if (t.kind === 'telegram') {
     if (!t.chatId) throw new Error('Telegram chat ID khaali hai')
@@ -163,7 +224,7 @@ function matches(t: Target, p: RelayPost) {
 
 /** Send one post to every matching target, at most once per target. Never throws. */
 export async function relayPost(payload: Payload, p: RelayPost, opts: { force?: boolean } = {}) {
-  const out: { target: string; ok: boolean; error?: string; skipped?: boolean }[] = []
+  const out: { target: string; ok: boolean; status?: string; error?: string; skipped?: boolean }[] = []
   try {
     const g: any = await payload.findGlobal({ slug: 'social-relay' as any, overrideAccess: true, depth: 0 })
     if (!g || g.enabled === false) return out
@@ -187,9 +248,9 @@ export async function relayPost(payload: Payload, p: RelayPost, opts: { force?: 
         continue
       }
       try {
-        await sendTo(t, p, env)
-        await db.run(sql`UPDATE relay_log SET status = 'sent', error = NULL, at = ${new Date().toISOString()} WHERE article_id = ${aid} AND target_id = ${t.id}`)
-        out.push({ target: t.label || t.kind, ok: true })
+        const st = (await sendTo(t, p, env)) || 'sent'
+        await db.run(sql`UPDATE relay_log SET status = ${st}, error = NULL, at = ${new Date().toISOString()} WHERE article_id = ${aid} AND target_id = ${t.id}`)
+        out.push({ target: t.label || t.kind, ok: true, status: st })
       } catch (err: any) {
         const msg = String(err?.message || err).slice(0, 300)
         await db.run(sql`UPDATE relay_log SET status = 'failed', error = ${msg} WHERE article_id = ${aid} AND target_id = ${t.id}`)
@@ -266,6 +327,17 @@ export const relayEndpoints: Endpoint[] = [
         ? await postFromArticle(req.payload, doc)
         : { articleId: 0, title: 'Tukoor Tukur — test post', excerpt: 'Ye auto-post ka test hai.', url: process.env.SITE_URL || 'https://tukoortukur.com' }
       p.title = `🧪 TEST — ${p.title}`
+      if (t.kind === 'vividrelay') {
+        try {
+          const j = await relayPing(t)
+          return Response.json({
+            ok: true,
+            message: `Vivid Relay se jud gaya ✅ (website "${j.website}", ${j.routes} route). Asli post agli publish par jaayegi — test ke liye koi post nahi banayi.`,
+          })
+        } catch (err: any) {
+          return Response.json({ ok: false, error: String(err?.message || err) }, { status: 200 })
+        }
+      }
       try {
         await sendTo(t, p)
         return Response.json({ ok: true, message: `"${t.label}" mein test post chala gaya` })

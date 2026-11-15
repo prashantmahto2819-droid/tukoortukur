@@ -1,7 +1,7 @@
 'use client'
 import { useRowLabel } from '@payloadcms/ui'
 
-const KIND: Record<string, string> = { telegram: '✈️ Telegram', whapi: '🟢 WhatsApp', webhook: '🔗 Webhook' }
+const KIND: Record<string, string> = { vividrelay: '🟢 Vivid Relay', telegram: '✈️ Telegram', whapi: '🟢 Whapi', webhook: '🔗 Webhook' }
 
 export function RelayRowLabel() {
   const { data, rowNumber } = useRowLabel<any>()

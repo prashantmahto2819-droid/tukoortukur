@@ -9,6 +9,7 @@ import * as migration_20261114_160000_desk_skip_pattern from './20261114_160000_
 import * as migration_20261114_170000_desk_place from './20261114_170000_desk_place';
 import * as migration_20261114_190000_desk_meta from './20261114_190000_desk_meta';
 import * as migration_20261114_220000_social_relay from './20261114_220000_social_relay';
+import * as migration_20261115_010000_relay_vivid from './20261115_010000_relay_vivid';
 
 export const migrations = [
   {
@@ -65,5 +66,10 @@ export const migrations = [
     up: migration_20261114_220000_social_relay.up,
     down: migration_20261114_220000_social_relay.down,
     name: '20261114_220000_social_relay',
+  },
+  {
+    up: migration_20261115_010000_relay_vivid.up,
+    down: migration_20261115_010000_relay_vivid.down,
+    name: '20261115_010000_relay_vivid',
   },
 ];
