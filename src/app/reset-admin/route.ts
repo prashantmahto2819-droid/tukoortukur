@@ -61,7 +61,18 @@ export async function POST(req: Request) {
   const payload = await getPayload({ config })
   const found = await payload.find({ collection: 'users', where: { email: { equals: email } }, limit: 1, depth: 0, overrideAccess: true })
   const user: any = found.docs[0]
-  if (!user) return new Response(page('❌ Is email ka koi user nahi mila. Email dobara jaanchein.'), { status: 404, headers: H })
+  if (!user) {
+    // the token already proves this is the site owner, so show which login emails exist
+    const all = await payload.find({ collection: 'users', limit: 50, depth: 0, overrideAccess: true, sort: 'createdAt' })
+    const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
+    const list = all.docs
+      .map((u: any) => `<li><b>${esc(u.email)}</b> — ${esc(u.role || '?')}${u.status && u.status !== 'active' ? ` (${esc(u.status)})` : ''}</li>`)
+      .join('')
+    return new Response(
+      page(`❌ "${esc(email)}" ka koi user nahi mila. Site par ye login email hain — inmein se admin wali chunein:<ul>${list || '<li>Koi user nahi</li>'}</ul>`),
+      { status: 404, headers: H },
+    )
+  }
   await payload.update({ collection: 'users', id: user.id, data: { password } as any, overrideAccess: true })
   await payload.unlock({ collection: 'users', data: { email }, overrideAccess: true }).catch(() => null)
   payload.logger.warn({ msg: 'emergency password reset used', userId: user.id })
