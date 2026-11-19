@@ -130,7 +130,7 @@ log('TIPS', tipsRes?.total, (tipsRes?.tips || []).slice(0, 6).map((t) => `${t.so
 if (tipsRes?.tips?.[0]) {
   const pr = await api('POST', `/api/news-stories/tips/${tipsRes.tips[0].id}/promote`)
   log('PROMOTE', pr.status, JSON.stringify(pr.j))
-  const sid = pr.j?.id || pr.j?.story?.id || pr.j?.storyId
+  const sid = pr.j?.story
   if (sid) {
     const sm = await api('GET', `/api/news-stories/${sid}/similar`, null, true)
     log('SIMILAR', sm.status, JSON.stringify(sm.j).slice(0, 500))
