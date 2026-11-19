@@ -848,6 +848,92 @@ function PasteText({ st, it, flash, reload }: { st: Any; it: Any; flash: (t: str
 }
 
 /** Newspaper-only tip: confirm it through an official page, or let a reporter write it. */
+/** Only one newspaper so far: find the same event in other papers, or paste another paper's link. */
+function SecondOutlet({ st, flash, reload }: { st: Any; flash: (t: string, bad?: boolean) => void; reload: () => Promise<void> }) {
+  const [found, setFound] = useState<Any[] | null>(null)
+  const [url, setUrl] = useState('')
+  const [title, setTitle] = useState('')
+  const [needTitle, setNeedTitle] = useState(false)
+  const [busy, setBusy] = useState('')
+  const go = async (key: string, fn: () => Promise<any>) => {
+    setBusy(key)
+    try {
+      await fn()
+    } catch (e: any) {
+      flash(e.message, true)
+    }
+    setBusy('')
+  }
+  return (
+    <div className="td-second">
+      <small className="td-muted">अभी सिर्फ़ एक अखबार ने छापी है। दूसरे अखबार/चैनल की हेडलाइन जुड़ते ही “📰 हेडलाइन से छोटी खबर बनाओ” खुल जाएगा।</small>
+      <button
+        className="tt-btn"
+        disabled={!!busy}
+        onClick={() =>
+          go('find', async () => {
+            const r = await api(`/${st.id}/similar`)
+            setFound(r.items || [])
+          })
+        }
+      >
+        {busy === 'find' ? '⏳ खोज रहे हैं…' : '🔎 दूसरे अखबारों में यही खबर खोजें'}
+      </button>
+      {found && !found.length && <small className="td-muted">पिछले 3 दिन में दूसरे अखबारों में मिलती-जुलती हेडलाइन नहीं मिली। नीचे खुद लिंक डाल सकते हैं।</small>}
+      {found && found.length > 0 && (
+        <ul className="td-similar">
+          {found.map((f) => (
+            <li key={f.id}>
+              <a href={f.link} target="_blank" rel="noreferrer">{f.title}</a>
+              <small className="td-muted"> — {f.outlet} · मेल {f.score}%{f.onCard ? ' · दूसरे कार्ड पर' : ''}</small>
+              <button
+                className="tt-btn td-mini"
+                disabled={!!busy}
+                onClick={() =>
+                  go(`a${f.id}`, async () => {
+                    await api(`/${st.id}/attach-tip`, { method: 'POST', body: { itemId: f.id } })
+                    flash(`जुड़ गया: ${f.outlet}`)
+                    setFound(null)
+                    await reload()
+                  })
+                }
+              >
+                {busy === `a${f.id}` ? '⏳' : '➕ यही खबर है, जोड़ें'}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <small className="td-muted">या किसी दूसरे अखबार/चैनल पर यही खबर दिखी हो तो उसका लिंक डालें — सिर्फ़ उसकी हेडलाइन ली जाएगी, लेख नहीं।</small>
+      <div className="td-row tight">
+        <input placeholder="https://… (दूसरे अखबार की खबर)" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <button
+          className="tt-btn tt-btn-primary"
+          disabled={!!busy || !url.trim()}
+          onClick={() =>
+            go('out', async () => {
+              try {
+                const r = await api(`/${st.id}/add-outlet`, { method: 'POST', body: { url, title: needTitle ? title : undefined } })
+                flash(`दूसरे अखबार की हेडलाइन जुड़ी: ${r.title}`)
+                setUrl('')
+                setTitle('')
+                setNeedTitle(false)
+                await reload()
+              } catch (e: any) {
+                if (/headline niche/i.test(e.message)) setNeedTitle(true)
+                throw e
+              }
+            })
+          }
+        >
+          {busy === 'out' ? '⏳' : '➕ जोड़ें'}
+        </button>
+      </div>
+      {needTitle && <input className="td-paste" placeholder="उस खबर की हेडलाइन यहाँ लिखें" value={title} onChange={(e) => setTitle(e.target.value)} />}
+    </div>
+  )
+}
+
 function TipActions({ st, flash, reload }: { st: Any; flash: (t: string, bad?: boolean) => void; reload: () => Promise<void> }) {
   const [url, setUrl] = useState('')
   const [paste, setPaste] = useState('')
@@ -888,7 +974,7 @@ function TipActions({ st, flash, reload }: { st: Any; flash: (t: string, bad?: b
           </button>
         </>
       ) : (
-        <small className="td-muted">अभी सिर्फ़ एक अखबार ने छापी है — दूसरे अखबार में आते ही यह विकल्प खुल जाएगा (स्रोत हर 15 मिनट में पढ़े जाते हैं)।</small>
+        <SecondOutlet st={st} flash={flash} reload={reload} />
       )}
       <b>🔗 पुष्टि का आधिकारिक लिंक जोड़ें</b>
       <small className="td-muted">पुलिस / जनसंपर्क / कोर्ट / विभाग की वेबसाइट पर इसी खबर का पेज मिले तो उसका लिंक डालें — फिर “✍️ ड्राफ्ट बनाओ” खुल जाएगा। अखबार का लिंक नहीं चलेगा।</small>

@@ -279,3 +279,116 @@ export async function blankDraft(req: PayloadRequest, storyId: number | string) 
   await req.payload.update({ collection: 'news-stories' as any, id: storyId, data: { status: 'approved', article: art.id, reviewedBy: (req.user as any)?.id, reviewedAt: new Date().toISOString() } as any, depth: 0, overrideAccess: true })
   return art
 }
+
+const hostOf = (link?: string) => {
+  try {
+    return new URL(String(link)).hostname.split('.').slice(-2).join('.')
+  } catch {
+    return ''
+  }
+}
+
+/** Put a newspaper item on this card (another outlet's headline + link — never its text). */
+async function joinItem(req: PayloadRequest, storyId: number | string, item: any) {
+  await req.payload.update({ collection: 'news-items' as any, id: item.id, data: { story: relId(storyId) } as any, overrideAccess: true, depth: 0 })
+  const st: any = await req.payload.findByID({ collection: 'news-stories' as any, id: storyId, depth: 0, overrideAccess: true })
+  const ids: string[] = JSON.parse(st.sourceIds || '[]')
+  const sid = String(typeof item.source === 'object' ? item.source?.id : item.source)
+  if (!ids.includes(sid)) {
+    ids.push(sid)
+    await req.payload.update({
+      collection: 'news-stories' as any,
+      id: storyId,
+      depth: 0,
+      overrideAccess: true,
+      data: { sourceIds: JSON.stringify(ids), sourceCount: ids.length, signalCount: (st.signalCount || 0) + 1, lastSeenAt: new Date().toISOString() } as any,
+    })
+  }
+}
+
+/** 🔎 Same event in other newspapers (last 3 days), looser match than the automatic grouping. */
+export async function similarTips(req: PayloadRequest, storyId: number | string) {
+  const { similar } = await import('./cluster')
+  const st: any = await req.payload.findByID({ collection: 'news-stories' as any, id: storyId, depth: 0, overrideAccess: true })
+  const mine = (await req.payload.find({ collection: 'news-items' as any, where: { story: { equals: storyId } }, limit: 30, depth: 0, overrideAccess: true, select: { link: true } as any })).docs as any[]
+  const myHosts = new Set(mine.map((m) => hostOf(m.link)))
+  const pool = (
+    await req.payload.find({
+      collection: 'news-items' as any,
+      where: { and: [{ rights: { equals: 'signal' } }, { createdAt: { greater_than: new Date(Date.now() - 72 * 3600_000).toISOString() } }] },
+      sort: '-createdAt',
+      limit: 1500,
+      depth: 0,
+      overrideAccess: true,
+      select: { title: true, vec: true, link: true, story: true, source: true, publishedAt: true } as any,
+    })
+  ).docs as any[]
+  const me = { title: st.title, vec: st.vec }
+  const out: any[] = []
+  for (const it of pool) {
+    const h = hostOf(it.link)
+    if (!h || myHosts.has(h)) continue
+    if (String(typeof it.story === 'object' ? it.story?.id : it.story) === String(storyId)) continue
+    const r = similar(me, it, { cosine: 0.62, words: 0.18 })
+    if (r.match) out.push({ id: it.id, title: it.title, link: it.link, outlet: h, score: Math.round(r.score * 100), onCard: it.story ? true : false })
+  }
+  out.sort((a, b) => b.score - a.score)
+  const seen = new Set<string>()
+  return out.filter((o) => (seen.has(o.outlet) ? false : (seen.add(o.outlet), true))).slice(0, 8)
+}
+
+export async function attachTip(req: PayloadRequest, storyId: number | string, itemId: number | string) {
+  const item: any = await req.payload.findByID({ collection: 'news-items' as any, id: itemId, depth: 0, overrideAccess: true })
+  if (item.rights !== 'signal') throw new Error('Sirf akhbaar ki headline jod sakte hain')
+  await joinItem(req, storyId, item)
+  return { title: item.title }
+}
+
+/** ➕ Another newspaper's link: only its HEADLINE (og:title / <title>) is kept, never the article text. */
+export async function addOutletLink(req: PayloadRequest, storyId: number | string, rawUrl: string, typedTitle?: string) {
+  const { fetchText, linkKey, plain, robotsBlock } = await import('./feeds')
+  let url: URL
+  try {
+    url = new URL(String(rawUrl || '').trim())
+  } catch {
+    throw new Error('Poora link daalein (https:// se shuru)')
+  }
+  const host = hostOf(url.toString())
+  const mine = (await req.payload.find({ collection: 'news-items' as any, where: { story: { equals: storyId } }, limit: 30, depth: 0, overrideAccess: true, select: { link: true } as any })).docs as any[]
+  if (mine.some((m) => hostOf(m.link) === host)) throw new Error('Ye usi akhbaar ka link hai jo pehle se juda hai — kisi DOOSRE akhbaar/channel ka link dein')
+  let title = String(typedTitle || '').trim()
+  if (title.length < 15) {
+    const blocked = await robotsBlock(url.toString())
+    if (blocked) throw new Error('Ye site apne aap padhne nahi deti — us khabar ki headline niche likh dein')
+    try {
+      const page = await fetchText(url.toString(), { timeout: 15_000 })
+      title = plain((page.text.match(/<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)/i) || page.text.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '')
+        .replace(/\s*[|\-–—]\s*[^|\-–—]{2,40}$/, '')
+        .trim()
+    } catch {
+      throw new Error('Ye site apne aap nahi khuli — us khabar ki headline niche likh dein')
+    }
+    if (title.length < 15) throw new Error('Is page se headline nahi mili — headline niche likh dein')
+  }
+  const name = `Akhbaar link: ${host}`
+  const found = await req.payload.find({ collection: 'news-sources' as any, where: { name: { equals: name } }, limit: 1, depth: 0, overrideAccess: true })
+  const src: any =
+    found.docs[0] ||
+    (await req.payload.create({
+      collection: 'news-sources' as any,
+      overrideAccess: true,
+      data: { name, kind: 'signal', region: 'national', rights: 'signal', url: url.origin, feedType: 'page', lang: 'hi', creditLine: host, active: false } as any,
+    }))
+  const key = await linkKey(url.toString())
+  const have: any = (await req.payload.find({ collection: 'news-items' as any, where: { key: { equals: key } }, limit: 1, depth: 0, overrideAccess: true })).docs[0]
+  const item =
+    have ||
+    (await req.payload.create({
+      collection: 'news-items' as any,
+      overrideAccess: true,
+      depth: 0,
+      data: { key, source: src.id, title: title.slice(0, 300), link: url.toString(), rights: 'signal', publishedAt: new Date().toISOString(), lang: 'hi' } as any,
+    }))
+  await joinItem(req, storyId, item)
+  return { title: item.title }
+}

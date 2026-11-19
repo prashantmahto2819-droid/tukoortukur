@@ -6,7 +6,7 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 import { hasRole, isActiveUser } from '../../access'
 import { getSettings, keyStatus, usageSummary } from './ai'
-import { addOfficialLink, approveStory, blankDraft, bumpSources, relId, saveOfficialImage, type ApproveInput } from './approve'
+import { addOfficialLink, approveStory, blankDraft, bumpSources, relId, saveOfficialImage, type ApproveInput , similarTips, attachTip, addOutletLink} from './approve'
 import { draftStory, reporterBrief } from './draft'
 import { ensureDeskSchema, promoteTip, readSource, runDesk } from './runner'
 import { detectPlace, guessCategory } from './flags'
@@ -369,6 +369,48 @@ export const deskEndpoints: Endpoint[] = [
       if (it.rights === 'signal') return fail('Akhbaar ka text istemal nahi ho sakta')
       await req.payload.update({ collection: 'news-items' as any, id: it.id, data: { body: text.slice(0, 9000) } as any, depth: 0, overrideAccess: true })
       return json({ ok: true })
+    },
+  },
+  {
+    // 🔎 same event in other newspapers (headline + link only)
+    path: '/:id/similar',
+    method: 'get',
+    handler: async (req) => {
+      const id = req.routeParams?.id as string
+      if (!(await canWork(req, id))) return fail('Anumati nahi', 403)
+      try {
+        return json({ items: await similarTips(req, id) })
+      } catch (err) {
+        return fail(err)
+      }
+    },
+  },
+  {
+    path: '/:id/attach-tip',
+    method: 'post',
+    handler: async (req) => {
+      const id = req.routeParams?.id as string
+      if (!(await canWork(req, id))) return fail('Anumati nahi', 403)
+      try {
+        const b: Any = await (req as any).json?.().catch(() => ({}))
+        return json({ ok: true, ...(await attachTip(req, id, b.itemId)) })
+      } catch (err) {
+        return fail(err)
+      }
+    },
+  },
+  {
+    path: '/:id/add-outlet',
+    method: 'post',
+    handler: async (req) => {
+      const id = req.routeParams?.id as string
+      if (!(await canWork(req, id))) return fail('Anumati nahi', 403)
+      try {
+        const b: Any = await (req as any).json?.().catch(() => ({}))
+        return json({ ok: true, ...(await addOutletLink(req, id, b.url, b.title)) })
+      } catch (err) {
+        return fail(err)
+      }
     },
   },
   {
