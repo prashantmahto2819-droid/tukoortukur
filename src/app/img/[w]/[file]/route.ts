@@ -23,7 +23,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ w: strin
     const cache = (globalThis as any).caches?.default as Cache | undefined
     const cacheKey = new Request(new URL(`/img/${width}/${encodeURIComponent(filename)}`, req.url).toString())
     const hit = await cache?.match(cacheKey)
-    if (hit) return hit
+    if (hit && hit.ok && /^image\//.test(hit.headers.get('content-type') || '')) return hit
+    if (hit && cache) ctx.waitUntil(cache.delete(cacheKey)) // a bad copy from an earlier failure
 
     const obj = await (env as any).R2?.get(filename)
     if (!obj) return Response.redirect(new URL(original, req.url), 302)
@@ -33,12 +34,27 @@ export async function GET(req: Request, { params }: { params: Promise<{ w: strin
       return new Response(obj.body, { headers: { 'Content-Type': obj.httpMetadata?.contentType || 'image/*', 'Cache-Control': ONE_YEAR } })
     }
 
-    const out = await (env as any).IMAGES.input(obj.body)
-      .transform({ width, fit: 'scale-down' })
-      .output({ format: 'image/webp', quality: 78 })
-    const res = out.response({ headers: { 'Cache-Control': ONE_YEAR } }) as Response
-    if (cache) ctx.waitUntil(cache.put(cacheKey, res.clone()))
-    return res
+    try {
+      const out = await (env as any).IMAGES.input(obj.body)
+        .transform({ width, fit: 'scale-down' })
+        .output({ format: 'image/webp', quality: 78 })
+      const res = out.response({ headers: { 'Cache-Control': ONE_YEAR } }) as Response
+      // only keep real images (an over-quota / failed resize must not be cached or shown)
+      if (res.ok && /^image\//.test(res.headers.get('content-type') || '')) {
+        if (cache) ctx.waitUntil(cache.put(cacheKey, res.clone()))
+        return res
+      }
+    } catch {
+      // fall through to the original file
+    }
+    // resizing unavailable (e.g. Images quota): send the original photo itself, no redirect
+    const again = await (env as any).R2.get(filename)
+    if (again) {
+      return new Response(again.body, {
+        headers: { 'Content-Type': again.httpMetadata?.contentType || 'image/*', 'Cache-Control': 'public, max-age=3600' },
+      })
+    }
+    return Response.redirect(new URL(original, req.url), 302)
   } catch {
     return Response.redirect(new URL(original, req.url), 302)
   }
