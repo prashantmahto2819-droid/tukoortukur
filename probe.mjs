@@ -1,15 +1,15 @@
 const B = 'https://tukoortukur.com'
-for (const [m, p, body] of [
-  ['GET', '/admin/login'],
-  ['GET', '/admin'],
-  ['GET', '/api/users/me'],
-  ['POST', '/api/users/login', { email: 'probe-nobody@example.com', password: 'wrong-password' }],
-  ['GET', '/'],
-]) {
+const r = await fetch(B + '/india/indira-gandhi-birth-anniversary-pm-modi-tribute', { headers: { 'user-agent': 'Mozilla/5.0 probe' } })
+const t = await r.text()
+console.log('PAGE', r.status, t.length)
+const srcs = [...new Set([...t.matchAll(/(?:src|srcSet|srcset)="([^"]+)"/g)].flatMap((m) => m[1].split(',').map((x) => x.trim().split(' ')[0])).filter((u) => /img|media|api\//.test(u)))].slice(0, 12)
+for (const s of srcs) {
+  const u = s.startsWith('http') ? s : B + s.replace(/&amp;/g, '&')
   try {
-    const r = await fetch(B + p, { method: m, redirect: 'manual', headers: { 'content-type': 'application/json', 'user-agent': 'Mozilla/5.0 probe' }, body: body ? JSON.stringify(body) : undefined })
-    const t = await r.text()
-    console.log(m, p, r.status, r.headers.get('location') || '', t.replace(/\s+/g, ' ').slice(0, m === 'POST' || p.startsWith('/api') ? 400 : 150))
-    if (p === '/admin/login') console.log('HAS_FORM', /type="password"|password/.test(t), 'ERR', (t.match(/(Error|error)[^<]{0,200}/) || [''])[0])
-  } catch (e) { console.log(m, p, 'FETCH_ERR', String(e)) }
+    const x = await fetch(u, { redirect: 'manual', headers: { 'user-agent': 'Mozilla/5.0 probe' } })
+    const body = x.status >= 400 || x.status < 300 && !/image/.test(x.headers.get('content-type') || '') ? (await x.text()).slice(0, 200) : ''
+    console.log(x.status, x.headers.get('content-type'), x.headers.get('location') || '', u, body.replace(/\s+/g, ' '))
+    const loc = x.headers.get('location')
+    if (loc) { const y = await fetch(loc.startsWith('http') ? loc : B + loc); console.log('  ->', y.status, y.headers.get('content-type'), (y.status >= 400 ? (await y.text()).slice(0, 200) : '')) }
+  } catch (e) { console.log('ERR', u, String(e)) }
 }
