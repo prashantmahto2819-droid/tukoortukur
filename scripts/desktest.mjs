@@ -130,6 +130,17 @@ log('TIPS', tipsRes?.total, (tipsRes?.tips || []).slice(0, 6).map((t) => `${t.so
 if (tipsRes?.tips?.[0]) {
   const pr = await api('POST', `/api/news-stories/tips/${tipsRes.tips[0].id}/promote`)
   log('PROMOTE', pr.status, JSON.stringify(pr.j))
+  const sid = pr.j?.id || pr.j?.story?.id || pr.j?.storyId
+  if (sid) {
+    const sm = await api('GET', `/api/news-stories/${sid}/similar`, null, true)
+    log('SIMILAR', sm.status, JSON.stringify(sm.j).slice(0, 500))
+    const ao = await api('POST', `/api/news-stories/${sid}/add-outlet`, { url: 'https://www.example-khabar.in/news/test-123', title: tipsRes.tips[0].title + ' — doosre akhbaar mein' }, true)
+    log('ADD_OUTLET', ao.status, JSON.stringify(ao.j).slice(0, 300))
+    const same = await api('POST', `/api/news-stories/${sid}/add-outlet`, { url: 'https://www.example-khabar.in/news/test-456', title: 'Same paper second link test headline' }, true)
+    log('ADD_SAME_OUTLET (expect error)', same.status, JSON.stringify(same.j).slice(0, 200))
+    const hd = await api('POST', `/api/news-stories/${sid}/draft`, { fromHeadlines: true }, true)
+    log('HEADLINE_DRAFT_AFTER_OUTLET', hd.status, JSON.stringify(hd.j).slice(0, 300))
+  }
 }
 const placesRes = (await api('GET', '/api/news-stories/desk?view=inbox&hours=168', null, true)).j
 log('PLACES', JSON.stringify(placesRes?.places), 'tipsCount', placesRes?.counts?.tips)
