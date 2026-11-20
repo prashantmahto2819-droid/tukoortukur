@@ -46,8 +46,8 @@ export async function syncNotices(payload: Payload, force = false): Promise<{ ad
     if (!want.length) return { added: 0, sources: official.length }
     const links = [...new Set(want.map((x) => String(x.it.link)))]
     const have = new Set<string>()
-    for (let i = 0; i < links.length; i += 40) {
-      const r = await payload.find({ collection: 'notices' as any, where: { link: { in: links.slice(i, i + 40) } }, limit: 100, depth: 0, overrideAccess: true, select: { link: true } as any })
+    for (let i = 0; i < links.length; i += 20) {
+      const r = await payload.find({ collection: 'notices' as any, where: { link: { in: links.slice(i, i + 20) } }, limit: 100, pagination: false, depth: 0, overrideAccess: true, select: { link: true } as any })
       for (const n of r.docs as any[]) have.add(String(n.link))
     }
     let added = 0
