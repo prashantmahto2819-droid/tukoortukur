@@ -476,4 +476,41 @@ await b.close()
   log('PRIV_PAGE_CREATE', mk.status)
   for (const u of ['/privacy-policy', '/en/privacy-policy', '/about-us']) { const r = await fetch(base + u); const t = await r.text(); log('PRIV', u, r.status, 'addendum', t.includes('privacy-add'), (t.match(/<h2>([^<]*)<\/h2>/) || [])[1]) }
 }
+// 📍 city pages, 🎓 jobs, 📸 gallery
+{
+  const H = { Authorization: `JWT ${login.token}`, 'Content-Type': 'application/json' }
+  const f = async (m, path, data, h = H) => { const r = await fetch(base + path, { method: m, headers: h, body: data ? JSON.stringify(data) : undefined }); const t = await r.text(); let j = null; try { j = JSON.parse(t) } catch {}; return { s: r.status, j, t } }
+  for (const u of ['/city', '/city/raipur', '/en/city/raipur', '/city/durg-bhilai', '/city/bastar-jagdalpur', '/city/not-a-city']) {
+    const r = await fetch(base + u); const t = await r.text()
+    log('CITY_PAGE', u, r.status, '| h1:', (t.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1]?.replace(/<[^>]+>/g, '').trim(), '| stories', (t.match(/class="row-card"|class="lead/g) || []).length, '| robots', (t.match(/<meta name="robots" content="([^"]*)"/) || [])[1], '| title', (t.match(/<title>([^<]*)/) || [])[1]?.slice(0, 70))
+  }
+  const soon = new Date(Date.now() + 5 * 86400000).toISOString(), gone = new Date(Date.now() - 5 * 86400000).toISOString()
+  log('JOB_CREATE', (await f('POST', '/api/notices', { title: 'CGPSC राज्य सेवा परीक्षा 2026 — 246 पद', kind: 'job', org: 'CGPSC', scope: 'cg', posts: 246, qualification: 'स्नातक', lastDate: soon, link: 'https://psc.cg.gov.in/', details: 'आयु सीमा 21-40 वर्ष। ऑनलाइन आवेदन।' })).s,
+    (await f('POST', '/api/notices', { title: 'CG Vyapam शिक्षक भर्ती परीक्षा रिज़ल्ट', kind: 'result', org: 'CG Vyapam', link: 'https://vyapamcg.cgstate.gov.in/' })).s,
+    (await f('POST', '/api/notices', { title: 'पुरानी भर्ती', kind: 'job', org: 'SSC', scope: 'national', lastDate: gone, link: 'https://ssc.gov.in/' })).s,
+    'bad link (400):', (await f('POST', '/api/notices', { title: 'x', kind: 'job', org: 'x', link: 'http://middleman.example' })).s,
+    'anon create (403):', (await f('POST', '/api/notices', { title: 'x', kind: 'job', org: 'x', link: 'https://a.b' }, { 'Content-Type': 'application/json' })).s)
+  await new Promise((r) => setTimeout(r, 1000))
+  for (const u of ['/jobs?c=1', '/jobs?type=result&c=1', '/en/jobs?c=1']) { const r = await fetch(base + u); const t = await r.text(); log('JOBS_PAGE', u, r.status, 'items', (t.match(/class="nt(?: old)?"/g) || []).length, 'old', (t.match(/class="nt old"/g) || []).length, 'JobPosting', t.includes('JobPosting'), (t.match(/(\d+) दिन बाकी|(\d+) days left/) || [])[0]) }
+  const medias = (await f('GET', '/api/media?limit=2&depth=0')).j?.docs || []
+  const art = (await f('GET', '/api/articles?where[slug][equals]=raipur-road-test&depth=0&limit=1')).j?.docs?.[0]
+  const up = await f('PATCH', `/api/articles/${art.id}`, { gallery: [{ image: medias[0]?.id, caption: 'पहली तस्वीर: उद्घाटन' }, { image: medias[medias.length - 1]?.id, caption: 'दूसरी तस्वीर' }], _status: 'published' })
+  log('GALLERY_SAVE', up.s, up.t.slice(0, 160))
+  await new Promise((r) => setTimeout(r, 31000))
+  const ap = await fetch(base + '/india/raipur-road-test?g=' + Date.now()); const at = await ap.text()
+  log('GALLERY_ON_ARTICLE', ap.status, 'section', at.includes('class="gallery"'), 'figures', (at.match(/<figure/g) || []).length, 'caption', at.includes('पहली तस्वीर'))
+  const ph = await fetch(base + '/photos?g=' + Date.now()); const pt = await ph.text(); log('PHOTOS_PAGE', ph.status, 'cards', (pt.match(/class="card"/g) || []).length || (pt.match(/raipur-road-test/g) || []).length)
+  const b8 = await chromium.launch()
+  const p8 = await (await b8.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })).newPage()
+  const errs = []; p8.on('pageerror', (e) => errs.push(String(e).slice(0, 200)))
+  await p8.goto(base + '/india/raipur-road-test?g2=' + Date.now(), { waitUntil: 'networkidle', timeout: 120000 }).catch(() => {})
+  await p8.locator('.gallery').scrollIntoViewIfNeeded().catch(() => {}); await p8.waitForTimeout(800)
+  await p8.locator('.gal-btn.next').click().catch(() => {}); await p8.waitForTimeout(900)
+  log('GALLERY_UI', (await p8.locator('.gal-head').innerText().catch(() => 'NONE')).replace(/\s+/g, ' '))
+  await p8.screenshot({ path: `${out}/gallery.png` })
+  await p8.goto(base + '/jobs?c=2', { waitUntil: 'networkidle' }).catch(() => {}); await p8.screenshot({ path: `${out}/jobs.png`, fullPage: true })
+  await p8.goto(base + '/city/raipur?c=2', { waitUntil: 'networkidle' }).catch(() => {}); await p8.screenshot({ path: `${out}/city-page.png`, fullPage: true })
+  log('NEWPAGES_ERRORS', JSON.stringify(errs))
+  await b8.close()
+}
 log('DONE')
