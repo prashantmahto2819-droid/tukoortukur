@@ -341,4 +341,37 @@ await b.close()
   const lg = (await f('GET', '/api/globals/social-relay/log')).j
   log('BULL_LOG', JSON.stringify(lg?.rows?.filter((r) => r.article_id < 0)).slice(0, 500))
 }
+// 📨 reader tips
+{
+  const H = { Authorization: `JWT ${login.token}`, 'Content-Type': 'application/json' }
+  const J = { 'Content-Type': 'application/json' }
+  const f = async (m, path, data, h = J) => { const r = await fetch(base + path, { method: m, headers: h, body: data ? JSON.stringify(data) : undefined }); const t = await r.text(); let j = null; try { j = JSON.parse(t) } catch {}; return { s: r.status, j, t } }
+  log('TIP_SHORT (400)', (await f('POST', '/api/reader-tips/send', { name: 'A', message: 'hi' })).s)
+  log('TIP_BAD_PHONE (400)', (await f('POST', '/api/reader-tips/send', { name: 'सुरेश', phone: '12345', message: 'हमारे गाँव में तीन दिन से बिजली नहीं है, कोई सुनवाई नहीं।' })).s)
+  log('TIP_HONEYPOT', (await f('POST', '/api/reader-tips/send', { name: 'bot', message: 'x'.repeat(40), website: 'x' })).s)
+  log('TIP_PUBLIC_REST (403)', (await f('GET', '/api/reader-tips')).s)
+  const b4 = await chromium.launch()
+  const p4 = await (await b4.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })).newPage()
+  const errs = []
+  p4.on('pageerror', (e) => errs.push(String(e).slice(0, 200)))
+  const resp = await p4.goto(base + '/send-news', { waitUntil: 'networkidle', timeout: 120000 }).catch(() => null)
+  log('TIP_PAGE', resp?.status(), (await p4.locator('h1').innerText().catch(() => 'NONE')))
+  await p4.locator('.g-form input').nth(0).fill('सुरेश साहू')
+  await p4.locator('.g-form input[type=tel]').fill('9876543210')
+  await p4.selectOption('.g-form select', 'रायपुर').catch((e) => log('TIP_SELECT_ERR', String(e).slice(0, 120)))
+  await p4.locator('.g-form textarea').fill('हमारे वार्ड में तीन दिन से पानी की सप्लाई बंद है। नगर निगम में शिकायत की पर कोई नहीं आया।')
+  await p4.screenshot({ path: `${out}/tip.png`, fullPage: true })
+  await p4.locator('.g-form button[type=submit]').click()
+  await p4.waitForTimeout(3000)
+  log('TIP_AFTER_SUBMIT', (await p4.locator('.wrap.article').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(-160))
+  const en = await p4.goto(base + '/en/send-news', { waitUntil: 'domcontentloaded' }).catch(() => null)
+  log('TIP_PAGE_EN', en?.status(), (await p4.locator('h1').innerText().catch(() => 'NONE')))
+  await p4.goto(base + '/?t=' + Date.now(), { waitUntil: 'networkidle' }).catch(() => {})
+  log('TIP_LINKS home', await p4.locator('a.city-send').count(), 'footer', await p4.locator('footer a[href$="/send-news"]').count())
+  log('TIP_PAGE_ERRORS', JSON.stringify(errs))
+  await b4.close()
+  const list = await f('GET', '/api/reader-tips?depth=0', null, H)
+  log('TIP_ADMIN_LIST', list.s, list.j?.totalDocs, JSON.stringify(list.j?.docs?.map((d) => [d.status, d.name, d.phone, d.place, String(d.message).slice(0, 30)])))
+  const upd = await f('PATCH', `/api/reader-tips/${list.j?.docs?.[0]?.id}`, { status: 'checking', note: 'Phone par pushti ki' }, H); log('TIP_UPDATE', upd.s)
+}
 log('DONE')
