@@ -274,4 +274,52 @@ await b.close()
   log('READER_PAGE_ERRORS', JSON.stringify(errs))
   await b2.close()
 }
+// 💬 comments + 📊 poll
+{
+  const H = { Authorization: `JWT ${login.token}`, 'Content-Type': 'application/json' }
+  const J = { 'Content-Type': 'application/json' }
+  const f = async (m, path, data, h = J) => { const r = await fetch(base + path, { method: m, headers: h, body: data ? JSON.stringify(data) : undefined }); const t = await r.text(); let j = null; try { j = JSON.parse(t) } catch {}; return { s: r.status, j, t } }
+  const art = (await f('GET', '/api/articles?where[slug][equals]=raipur-road-test&depth=1&limit=1', null, H)).j?.docs?.[0]
+  log('C_ARTICLE', art?.id, art?.category?.slug)
+  const c1 = await f('POST', '/api/comments/post', { articleId: art.id, name: 'रमेश', text: 'बहुत अच्छी खबर है, धन्यवाद।' }); log('C_POST', c1.s, JSON.stringify(c1.j))
+  const c2 = await f('POST', '/api/comments/post', { articleId: art.id, name: 'Spam', text: 'Visit www.spam-site.com for offers' }); log('C_LINK (400 link)', c2.s, JSON.stringify(c2.j))
+  const c3 = await f('POST', '/api/comments/post', { articleId: art.id, name: 'Bot', text: 'hello there friend', website: 'http://x' }); log('C_HONEYPOT (ok, not saved)', c3.s)
+  const c4 = await f('POST', '/api/comments/post', { articleId: art.id, name: 'x', text: 'hi' }); log('C_SHORT (400)', c4.s)
+  const l0 = await f('GET', `/api/comments/for/${art.id}`); log('C_LIST_BEFORE_APPROVAL (0)', l0.j?.comments?.length)
+  const anon = await f('GET', '/api/comments'); log('C_PUBLIC_REST (403)', anon.s)
+  const adminList = await f('GET', '/api/comments?depth=0', null, H); log('C_ADMIN_LIST', adminList.s, adminList.j?.totalDocs, adminList.j?.docs?.map((d) => d.status + ':' + d.name).join(','))
+  const cid = adminList.j?.docs?.[0]?.id
+  const ap = await f('PATCH', `/api/comments/${cid}`, { status: 'approved', reply: 'धन्यवाद रमेश जी।' }, H); log('C_APPROVE', ap.s)
+  const l1 = await f('GET', `/api/comments/for/${art.id}`); log('C_LIST_AFTER', JSON.stringify(l1.j).slice(0, 300))
+  await f('POST', '/api/comments/post', { articleId: art.id, name: 'रमेश', text: 'दूसरी टिप्पणी यहाँ है।' }); await f('POST', '/api/comments/post', { articleId: art.id, name: 'रमेश', text: 'तीसरी टिप्पणी यहाँ है।' })
+  const c5 = await f('POST', '/api/comments/post', { articleId: art.id, name: 'रमेश', text: 'चौथी टिप्पणी यहाँ है।' }); log('C_RATE_LIMIT (429)', c5.s, JSON.stringify(c5.j))
+  const pc = await f('POST', '/api/polls', { question: 'क्या आपके शहर की सड़कें ठीक हैं?', active: true, options: [{ label: 'हाँ' }, { label: 'नहीं' }, { label: 'कह नहीं सकते' }] }, H); log('POLL_CREATE', pc.s, pc.t.slice(0, 120))
+  const pa = await f('GET', '/api/polls/active'); log('POLL_ACTIVE', JSON.stringify(pa.j).slice(0, 300))
+  const po = pa.j?.poll
+  if (po) {
+    const v1 = await f('POST', `/api/polls/${po.id}/vote`, { optionId: po.options[1].id }); log('POLL_VOTE', v1.s, JSON.stringify(v1.j).slice(0, 260))
+    const v2 = await f('POST', `/api/polls/${po.id}/vote`, { optionId: po.options[0].id }); log('POLL_VOTE_AGAIN (already, total 1)', v2.s, v2.j?.already, v2.j?.poll?.total)
+    const v3 = await f('POST', `/api/polls/${po.id}/vote`, { optionId: 'nope' }); log('POLL_BAD_OPTION (400)', v3.s)
+  }
+  const b3 = await chromium.launch()
+  const p3 = await (await b3.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })).newPage()
+  const errs = []
+  p3.on('pageerror', (e) => errs.push(String(e).slice(0, 200)))
+  await p3.goto(base + '/' + (art?.category?.slug || 'india') + '/raipur-road-test?c=' + Date.now(), { waitUntil: 'networkidle', timeout: 120000 }).catch(() => {})
+  await p3.locator('.comments').scrollIntoViewIfNeeded().catch(() => {})
+  await p3.waitForTimeout(2500)
+  log('C_UI', (await p3.locator('.comments').innerText().catch(() => 'NONE')).replace(/\s+/g, ' ').slice(0, 300))
+  await p3.screenshot({ path: `${out}/comments.png` })
+  await p3.goto(base + '/?p=' + Date.now(), { waitUntil: 'networkidle', timeout: 120000 }).catch(() => {})
+  await p3.waitForTimeout(1500)
+  await p3.locator('.poll').scrollIntoViewIfNeeded().catch(() => {})
+  log('POLL_UI', (await p3.locator('.poll').innerText().catch(() => 'NONE')).replace(/\s+/g, ' ').slice(0, 200))
+  await p3.locator('.poll-opts label').first().click().catch(() => {})
+  await p3.locator('.poll .btn').click().catch(() => {})
+  await p3.waitForTimeout(2500)
+  log('POLL_UI_AFTER', (await p3.locator('.poll').innerText().catch(() => 'NONE')).replace(/\s+/g, ' ').slice(0, 200))
+  await p3.screenshot({ path: `${out}/poll.png` })
+  log('READER2_PAGE_ERRORS', JSON.stringify(errs))
+  await b3.close()
+}
 log('DONE')
