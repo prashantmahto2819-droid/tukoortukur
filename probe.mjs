@@ -1,5 +1,4 @@
 const B = 'https://tukoortukur.com'
-const r = await fetch(B + '/scores?v=' + Date.now()); console.log('/scores', r.status)
-const s = await fetch(B + '/api/scoreboards/999999/seats'); console.log('seats unknown board', s.status, await s.text())
-console.log('paste-seats anon', (await fetch(B + '/api/scoreboards/1/paste-seats', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"clear":true}' })).status)
-const l = await fetch(B + '/api/scoreboards/live'); console.log('LIVE', l.status, (await l.text()).slice(0, 120))
+for (const p of ['/privacy', '/privacy-policy', '/en/privacy-policy']) { const r = await fetch(B + p + '?v=' + Date.now()); const t = await r.text(); console.log(p, r.status, 'addendum', t.includes('privacy-add')) }
+const h = await (await fetch(B + '/?v=' + Date.now())).text()
+console.log('footer privacy link', (h.match(/href="(\/[^"]*privacy[^"]*)"/) || [])[1])
