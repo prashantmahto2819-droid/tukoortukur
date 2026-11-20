@@ -468,4 +468,12 @@ await b.close()
   log('THEME_PAGE_ERRORS', JSON.stringify(errs))
   await b7.close()
 }
+// privacy addendum
+{
+  const H = { Authorization: `JWT ${login.token}`, 'Content-Type': 'application/json' }
+  const para = (text) => ({ root: { type: 'root', version: 1, direction: null, format: '', indent: 0, children: [{ type: 'paragraph', version: 1, direction: null, format: '', indent: 0, textFormat: 0, children: [{ type: 'text', version: 1, text, format: 0, detail: 0, mode: 'normal', style: '' }] }] } })
+  const mk = await fetch(base + '/api/pages', { method: 'POST', headers: H, body: JSON.stringify({ title: 'Privacy Policy', slug: 'privacy-policy', content: para('Editor ka likha privacy text.') }) })
+  log('PRIV_PAGE_CREATE', mk.status)
+  for (const u of ['/privacy-policy', '/en/privacy-policy', '/about-us']) { const r = await fetch(base + u); const t = await r.text(); log('PRIV', u, r.status, 'addendum', t.includes('privacy-add'), (t.match(/<h2>([^<]*)<\/h2>/) || [])[1]) }
+}
 log('DONE')
