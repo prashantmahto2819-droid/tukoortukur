@@ -241,4 +241,37 @@ await b.close()
   const m = (a[3].match(/\/api\/media\/file\/[^"\s]+/) || [])[0]
   if (m) { const r = await fetch(base + m.replace(/&amp;/g, '&')); log('MEDIA_CACHE', r.status, r.headers.get('cache-control')) }
 }
+// 📍 my city + 🔊 listen (anonymous reader, phone size)
+{
+  const H = { Authorization: `JWT ${login.token}`, 'Content-Type': 'application/json' }
+  const media = (await (await fetch(base + '/api/media?limit=1&depth=0', { headers: H })).json())?.docs?.[0]
+  const cat = (await (await fetch(base + '/api/categories?limit=1&depth=0', { headers: H })).json())?.docs?.[0]
+  const mk = await fetch(base + '/api/articles', { method: 'POST', headers: H, body: JSON.stringify({ title: 'रायपुर में नई सड़क का उद्घाटन, लोगों को मिलेगी राहत', slug: 'raipur-road-test', excerpt: 'रायपुर शहर में नई सड़क शुरू हुई।', location: 'रायपुर', category: cat?.id, heroImage: media?.id, _status: 'published', content: { root: { type: 'root', version: 1, direction: null, format: '', indent: 0, children: [{ type: 'paragraph', version: 1, direction: null, format: '', indent: 0, textFormat: 0, children: [{ type: 'text', version: 1, text: 'रायपुर में आज नई सड़क का उद्घाटन हुआ। इससे हजारों लोगों को फायदा होगा। अधिकारियों ने बताया कि काम समय पर पूरा हुआ।', format: 0, detail: 0, mode: 'normal', style: '' }] }] } } }) })
+  log('CITY_ARTICLE', mk.status)
+  const api1 = await fetch(base + '/api/articles/city?place=' + encodeURIComponent('रायपुर') + '&lang=hi'); log('CITY_API', api1.status, api1.headers.get('cache-control'), (await api1.text()).slice(0, 300))
+  const api2 = await fetch(base + '/api/articles/city?place=xyz'); log('CITY_API_BAD (400)', api2.status)
+  const b2 = await chromium.launch()
+  const c2 = await b2.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })
+  const p2 = await c2.newPage()
+  const errs = []
+  p2.on('pageerror', (e) => errs.push(String(e).slice(0, 200)))
+  await p2.goto(base + '/?t=' + Date.now(), { waitUntil: 'networkidle', timeout: 120000 }).catch(() => {})
+  log('CITY_SECTION', await p2.locator('.my-city').count(), '| options', await p2.locator('.city-select option').count())
+  await p2.selectOption('.city-select', 'रायपुर').catch((e) => log('SELECT_ERR', String(e).slice(0, 150)))
+  await p2.waitForTimeout(3500)
+  log('CITY_ITEMS', await p2.locator('.my-city .row-card').count(), '|', (await p2.locator('.my-city').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 250))
+  await p2.locator('.my-city').scrollIntoViewIfNeeded().catch(() => {})
+  await p2.screenshot({ path: `${out}/city.png` })
+  await p2.reload({ waitUntil: 'networkidle' }).catch(() => {})
+  await p2.waitForTimeout(2500)
+  log('CITY_REMEMBERED', await p2.locator('.my-city .row-card').count(), (await p2.locator('.my-city h2').innerText().catch(() => '')).trim())
+  await p2.goto(base + '/' + (cat?.slug || 'india') + '/raipur-road-test', { waitUntil: 'networkidle', timeout: 120000 }).catch(() => {})
+  log('LISTEN_BTN', await p2.locator('.listen-main').count(), (await p2.locator('.listen').innerText().catch(() => 'NONE')).replace(/\s+/g, ' '))
+  await p2.locator('.listen-main').click().catch((e) => log('LISTEN_CLICK_ERR', String(e).slice(0, 150)))
+  await p2.waitForTimeout(1500)
+  log('LISTEN_AFTER_CLICK', (await p2.locator('.listen').innerText().catch(() => 'NONE')).replace(/\s+/g, ' '), '| highlighted', await p2.locator('.tt-reading').count(), '| queue', await p2.evaluate(() => document.querySelectorAll('article.article h1, article.article .prose p').length))
+  await p2.screenshot({ path: `${out}/listen.png` })
+  log('READER_PAGE_ERRORS', JSON.stringify(errs))
+  await b2.close()
+}
 log('DONE')
