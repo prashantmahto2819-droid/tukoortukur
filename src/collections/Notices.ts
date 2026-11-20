@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
-import { isAdmin, isEditorOrAdmin } from '../access'
+import { hasRole, isAdmin, isEditorOrAdmin } from '../access'
+
 
 /**
  * 🎓 Jobs, results, admit cards and exam dates (the /jobs page).
@@ -17,6 +18,18 @@ export const Notices: CollectionConfig = {
   },
   access: { read: () => true, create: isEditorOrAdmin, update: isEditorOrAdmin, delete: isAdmin },
   defaultSort: '-createdAt',
+  endpoints: [
+    {
+      // POST /api/notices/sync — pull new official notices now (editors)
+      path: '/sync',
+      method: 'post',
+      handler: async (req) => {
+        if (!hasRole(req.user as any, 'admin', 'editor')) return Response.json({ error: 'Anumati nahi' }, { status: 403 })
+        const { syncNotices } = await import('../lib/notices')
+        return Response.json((await syncNotices(req.payload, true)) || { added: 0, sources: 0 })
+      },
+    },
+  ],
   fields: [
     { name: 'title', type: 'text', required: true, label: 'Sheershak (jaise: CGPSC राज्य सेवा परीक्षा 2026 — 246 पद)', maxLength: 160 },
     {
@@ -71,5 +84,6 @@ export const Notices: CollectionConfig = {
     },
     { name: 'details', type: 'textarea', label: 'Zaroori baatein (2-4 line: umr seema, shulk, kaise aavedan karein)', maxLength: 800 },
     { name: 'article', type: 'relationship', relationTo: 'articles', label: 'Is par hamari poori khabar (ho to)' },
+    { name: 'auto', type: 'checkbox', defaultValue: false, label: '🤖 Adhikarik site se apne aap aayi (tithi / vivaran aap jod sakte hain)', admin: { position: 'sidebar' } },
   ],
 }

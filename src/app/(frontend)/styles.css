@@ -866,3 +866,5 @@ a.col-latest:hover { color: var(--blue-t); }
   .ep-lead { grid-template-columns: 1.2fr 1fr; }
   a { text-decoration: none !important; }
 }
+
+.nt-auto { margin: 0 0 8px; font-size: 13.5px; color: var(--muted); }

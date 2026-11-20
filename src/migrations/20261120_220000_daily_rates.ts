@@ -17,6 +17,11 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   	\`created_at\` text
   );
   `)
+  try {
+    await db.run(sql`ALTER TABLE \`notices\` ADD \`auto\` integer DEFAULT false;`)
+  } catch (err: any) {
+    if (!/duplicate column/i.test(`${err?.message || ''} ${err?.cause?.message || ''}`)) throw err
+  }
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {

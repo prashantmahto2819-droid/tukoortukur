@@ -81,6 +81,7 @@ export default async function JobsPage({ searchParams }: Props) {
           {n.lastDate ? <span>{n.kind === 'job' || n.kind === 'admission' ? (hi ? 'अंतिम तिथि' : 'Last date') : hi ? 'तारीख़' : 'Date'}: <b>{day(n.lastDate, hi)}</b></span> : null}
         </p>
         {n.details && <p className="nt-details">{n.details}</p>}
+        {n.auto && !n.details && !n.lastDate && <p className="nt-auto">{hi ? 'आधिकारिक साइट पर जारी सूचना — तारीख़ और शर्तें नोटिस में देखें।' : 'Notice published on the official site — see it for dates and conditions.'}</p>}
         <div className="nt-links">
           <a className="btn btn-sm" href={n.link} target="_blank" rel="noopener nofollow">
             {hi ? 'आधिकारिक नोटिस / आवेदन' : 'Official notice / apply'} ↗

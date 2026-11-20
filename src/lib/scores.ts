@@ -312,6 +312,7 @@ export async function tickScores(payload: Payload) {
   try {
     await refreshCricket(payload)
     await import('./weather').then((m) => m.refreshWeather(payload)).catch(() => null)
+    await import('./notices').then((m) => m.syncNotices(payload)).catch(() => null)
     if (Date.now() - lastTick < 170_000) return
     lastTick = Date.now()
     const res = await payload.find({

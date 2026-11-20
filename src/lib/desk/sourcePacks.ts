@@ -88,6 +88,24 @@ const office = (name: string, credit: string, urls: string[], extra: Partial<Can
   ]),
 })
 
+const JOBS = 'advt|advertis|recruit|vacanc|bharti|result|admit|notif|notice|exam|pariksha|selection|merit|counsel|syllabus|answer|\\.pdf'
+/** A recruitment / exam body's own site: its notices feed the /jobs page. */
+const jobs = (name: string, credit: string, urls: string[], extra: Partial<Candidate> = {}): Candidate => ({
+  name,
+  region: 'national',
+  kind: 'govt',
+  rights: 'open',
+  lang: 'hi',
+  creditLine: `स्रोत: ${credit}`,
+  category: 'jobs-education',
+  intervalMin: 60,
+  ...extra,
+  tries: urls.flatMap((u) => [
+    { url: u, feedType: 'rss' as const },
+    { url: u, feedType: 'page' as const, linkPattern: JOBS },
+  ]),
+})
+
 const paper = (name: string, url: string, category?: string): Candidate => ({
   name,
   region: 'national',
@@ -146,6 +164,27 @@ export const PACKS: Pack[] = [
       office('मुख्यमंत्री छत्तीसगढ़', 'मुख्यमंत्री कार्यालय, छत्तीसगढ़', ['https://cmo.cg.gov.in/', 'https://cgstate.gov.in/'], { region: 'cg', category: 'chhattisgarh' }),
       office('छत्तीसगढ़ राज्य निर्वाचन आयोग', 'राज्य निर्वाचन आयोग, छत्तीसगढ़', ['https://sec.cg.gov.in/', 'https://cgsec.gov.in/'], { region: 'cg', category: 'politics' }),
       office('मुख्य निर्वाचन पदाधिकारी, छत्तीसगढ़', 'मुख्य निर्वाचन पदाधिकारी, छत्तीसगढ़', ['https://ceochhattisgarh.nic.in/'], { region: 'cg', category: 'politics' }),
+    ],
+  },
+  {
+    id: 'govt-jobs',
+    label: '🎓 सरकारी नौकरी, रिज़ल्ट और परीक्षा — आधिकारिक साइटें',
+    note: 'CGPSC, व्यापम, MPPSC, UPSC, SSC, बोर्ड आदि की अपनी साइटों की सूचनाएँ। जो भर्ती / रिज़ल्ट / एडमिट कार्ड / परीक्षा की हों, वे अपने-आप “नौकरी-रिज़ल्ट” पेज पर आधिकारिक लिंक के साथ जुड़ती हैं।',
+    candidates: [
+      jobs('CGPSC — छत्तीसगढ़ लोक सेवा आयोग', 'CGPSC', ['https://psc.cg.gov.in/'], { region: 'cg' }),
+      jobs('CG व्यापम', 'छत्तीसगढ़ व्यावसायिक परीक्षा मंडल', ['https://vyapamcg.cgstate.gov.in/', 'https://vyapam.cgstate.gov.in/'], { region: 'cg' }),
+      jobs('छत्तीसगढ़ रोजगार', 'रोजगार एवं प्रशिक्षण संचालनालय, छत्तीसगढ़', ['https://erojgar.cg.gov.in/'], { region: 'cg' }),
+      jobs('CG बोर्ड (CGBSE)', 'छत्तीसगढ़ माध्यमिक शिक्षा मंडल', ['https://cgbse.nic.in/'], { region: 'cg' }),
+      jobs('CG उच्च न्यायालय — भर्ती', 'छत्तीसगढ़ उच्च न्यायालय', ['https://highcourt.cg.gov.in/'], { region: 'cg' }),
+      jobs('MPPSC — मध्य प्रदेश लोक सेवा आयोग', 'MPPSC', ['https://mppsc.mp.gov.in/']),
+      jobs('MP कर्मचारी चयन मंडल (ESB)', 'मध्य प्रदेश कर्मचारी चयन मंडल', ['https://esb.mp.gov.in/']),
+      jobs('MP बोर्ड (MPBSE)', 'माध्यमिक शिक्षा मंडल, मध्य प्रदेश', ['https://mpbse.nic.in/']),
+      jobs('UPSC', 'संघ लोक सेवा आयोग', ['https://upsc.gov.in/'], { lang: 'en' }),
+      jobs('SSC — कर्मचारी चयन आयोग', 'कर्मचारी चयन आयोग', ['https://ssc.gov.in/'], { lang: 'en' }),
+      jobs('IBPS', 'IBPS', ['https://www.ibps.in/'], { lang: 'en' }),
+      jobs('NTA — राष्ट्रीय परीक्षा एजेंसी', 'राष्ट्रीय परीक्षा एजेंसी', ['https://nta.ac.in/', 'https://www.nta.ac.in/'], { lang: 'en' }),
+      jobs('CBSE', 'केंद्रीय माध्यमिक शिक्षा बोर्ड', ['https://www.cbse.gov.in/'], { lang: 'en' }),
+      jobs('रेलवे भर्ती बोर्ड (RRB) बिलासपुर', 'रेलवे भर्ती बोर्ड, बिलासपुर', ['https://rrbbilaspur.gov.in/'], { region: 'cg', lang: 'en' }),
     ],
   },
   {
