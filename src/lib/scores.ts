@@ -440,6 +440,16 @@ export const scoreEndpoints: Endpoint[] = [
     },
   },
   {
+    // POST /api/scoreboards/weather-refresh — fetch the weather now (shows why it failed, if it did)
+    path: '/weather-refresh',
+    method: 'post',
+    handler: async (req) => {
+      if (!mgr(req)) return Response.json({ error: 'Anumati nahi' }, { status: 403 })
+      const { refreshWeather } = await import('./weather')
+      return Response.json(await refreshWeather(req.payload, true))
+    },
+  },
+  {
     // POST /api/scoreboards/cricket-refresh — fetch cricket now (shows why it is off / failing)
     path: '/cricket-refresh',
     method: 'post',
