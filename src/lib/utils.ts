@@ -60,3 +60,6 @@ export const truncate = (s: string | undefined | null, n: number) => (!s ? '' : 
 
 export const escapeXml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
+
+/** Robots meta for every indexable page: lets Google show large image previews (needed for Discover). */
+export const ROBOTS_FULL = { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 } as const

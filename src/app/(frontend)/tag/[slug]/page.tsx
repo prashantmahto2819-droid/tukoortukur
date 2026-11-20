@@ -8,6 +8,7 @@ import { getPayload } from '@/lib/payload'
 import { listArticles } from '@/lib/queries'
 import { ArrowIcon } from '@/components/Icons'
 import { alternatesFor, getLang, t } from '@/lib/i18n'
+import { ROBOTS_FULL } from '@/lib/utils'
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ page?: string }> }
 
@@ -24,7 +25,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const alt = alternatesFor(lang, `/tag/${tag.slug}`)
   const has = (await listArticles({ where: { tags: { in: [tag.id] } }, limit: 1 })).totalDocs > 0
   return {
-    robots: has ? undefined : { index: false, follow: true },
+    robots: has ? ROBOTS_FULL : { index: false, follow: true },
     title: `${tag.name} — ${t(lang, 'latest')}${n > 1 ? ` — ${t(lang, 'page')} ${n}` : ''}`,
     description: lang === 'en' ? `All the latest news and updates on ${tag.name}.` : `${tag.name} से जुड़ी सभी ताज़ा ख़बरें और अपडेट।`,
     alternates: n > 1 ? { ...alt, canonical: `${alt.canonical}?page=${n}` } : alt,

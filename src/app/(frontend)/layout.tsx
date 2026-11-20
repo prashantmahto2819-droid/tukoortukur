@@ -12,7 +12,7 @@ import { PushPrompt } from '@/components/client/Push'
 import { BottomNav } from '@/components/BottomNav'
 import { getSettings } from '@/lib/queries'
 import { looksHindi, getLang, getPath, lp, t } from '@/lib/i18n'
-import { absUrl, mediaOf, siteUrl } from '@/lib/utils'
+import { absUrl, mediaOf, ROBOTS_FULL, siteUrl } from '@/lib/utils'
 import './styles.css'
 
 // Content changes every minute — always render fresh. Edge caching is set up with a
@@ -50,7 +50,7 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     openGraph: { siteName: name, locale: lang === 'en' ? 'en_IN' : 'hi_IN', type: 'website', images: [share?.url || '/og-default.png'] },
     twitter: { card: 'summary_large_image', images: [share?.url || '/og-default.png'] },
-    robots: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 },
+    robots: ROBOTS_FULL,
     verification: s?.googleSiteVerification ? { google: s.googleSiteVerification } : undefined,
   }
 }

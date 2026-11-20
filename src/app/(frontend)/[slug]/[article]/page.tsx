@@ -4,7 +4,7 @@ import { cache } from 'react'
 import { ArticleView } from '@/components/ArticleView'
 import { getArticle, memo } from '@/lib/queries'
 import { getPayload } from '@/lib/payload'
-import { absUrl, articlePath, catOf, mediaOf } from '@/lib/utils'
+import { absUrl, articlePath, catOf, mediaOf, ROBOTS_FULL } from '@/lib/utils'
 import { alternatesFor, getLang, looksHindi, lp } from '@/lib/i18n'
 
 type Props = { params: Promise<{ slug: string; article: string }> }
@@ -48,7 +48,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       const k = [a.seo?.focusKeyword, ...(Array.isArray(a.tags) ? a.tags.map((x: any) => (typeof x === 'object' ? x?.name : null)) : [])].filter(Boolean) as string[]
       return k.length ? k : undefined
     })(),
-    robots: a.seo?.noIndex || untranslated ? { index: false, follow: true } : undefined,
+    robots: a.seo?.noIndex || untranslated ? { index: false, follow: true } : ROBOTS_FULL,
     openGraph: {
       siteName: 'Tukoor Tukur',
       type: 'article',

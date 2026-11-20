@@ -13,7 +13,7 @@ import { SliderSlot } from '@/components/SliderSlot'
 import { getPayload } from '@/lib/payload'
 import { alternatesFor, getLang, lp, t } from '@/lib/i18n'
 import { getAllCategories, getCategoryBySlug, getChildCategories, listByCategory, listStories } from '@/lib/queries'
-import { absUrl } from '@/lib/utils'
+import { absUrl, ROBOTS_FULL } from '@/lib/utils'
 
 /** First ~155 characters of a page's text, for its Google description. */
 const pagePlain = (content: any) => {
@@ -56,7 +56,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
       title: n > 1 ? `${title} — ${t(lang, 'page')} ${n}` : title,
       description,
       alternates: n > 1 ? { ...alt, canonical: `${alt.canonical}?page=${n}` } : alt,
-      robots: cat.seo?.noIndex ? { index: false } : undefined,
+      robots: cat.seo?.noIndex ? { index: false } : ROBOTS_FULL,
       openGraph: { siteName: 'Tukoor Tukur', locale: lang === 'en' ? 'en_IN' : 'hi_IN', type: 'website', title, description, url: absUrl(lp(lang, `/${slug}`)), images: ['/og-default.png'] },
       twitter: { card: 'summary_large_image', title, description, images: ['/og-default.png'] },
     }
@@ -67,7 +67,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
       title: p.seo?.metaTitle || p.title,
       description: p.seo?.metaDescription || pagePlain(p.content),
       alternates: alternatesFor(lang, `/${slug}`),
-      robots: p.seo?.noIndex ? { index: false, follow: true } : undefined,
+      robots: p.seo?.noIndex ? { index: false, follow: true } : ROBOTS_FULL,
     }
   return {}
 }
