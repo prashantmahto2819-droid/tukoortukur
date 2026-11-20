@@ -70,6 +70,13 @@ export const SiteSettings: GlobalConfig = {
           description:
             'IT Rules 2021 ke tahat digital news publisher ko Grievance Officer ki jaankari site par dikhani zaroori hai.',
           fields: [
+            {
+              name: 'hideAiNote',
+              type: 'checkbox',
+              defaultValue: false,
+              label: '🤖 Khabar ke neeche "AI ki sahayta li gayi" wali line na dikhayein',
+              admin: { description: 'Band rakhna behtar hai (paardarshita, Google aur pathak dono ke liye). Chalu karne par line khabar se hat jaati hai; Editorial Policy page mein AI ke istemal ka zikr zaroor rakhein.' },
+            },
             { name: 'publisherName', type: 'text', label: 'Publisher / Company ka naam' },
             { name: 'editorName', type: 'text', label: 'Editor (Sampadak) ka naam' },
             { name: 'registeredAddress', type: 'textarea', label: 'Registered address (India)' },

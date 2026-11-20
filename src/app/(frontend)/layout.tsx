@@ -8,6 +8,7 @@ import { AdSlot, MobileStickyAd } from '@/components/AdSlot'
 import { JsonLd } from '@/components/JsonLd'
 import { CookieConsent } from '@/components/client/CookieConsent'
 import { BackToTop } from '@/components/client/BackToTop'
+import { InstallPrompt } from '@/components/client/InstallPrompt'
 import { PushPrompt } from '@/components/client/Push'
 import { BottomNav } from '@/components/BottomNav'
 import { getSettings } from '@/lib/queries'
@@ -83,6 +84,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main id="main">{children}</main>
         <BackToTop label={t(lang, 'backToTop')} />
         <PushPrompt lang={lang} labels={pushLabels(lang)} />
+        <InstallPrompt lang={lang} />
         <BottomNav />
         <div className="wrap">
           <AdSlot pos="footer" />

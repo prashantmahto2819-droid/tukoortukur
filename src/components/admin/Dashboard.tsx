@@ -272,6 +272,40 @@ export async function Dashboard(props: ServerProps) {
       tone: staffPending ? 'warn' : undefined,
     })
 
+  // 📈 Team report (managers): who published how much in 7 / 30 days, and how it was read
+  const report: { name: string; d7: number; d30: number; views: number; ai: number }[] = []
+  if (isMgr) {
+    const since30 = new Date(Date.now() - 30 * 86400_000).toISOString()
+    const since7 = Date.now() - 7 * 86400_000
+    const [arts, staff] = await Promise.all([
+      safe(
+        payload.find({
+          collection: 'articles',
+          where: { and: [{ _status: { equals: 'published' } }, { publishedAt: { greater_than: since30 } }] },
+          select: { author: true, views: true, publishedAt: true, aiAssisted: true } as any,
+          limit: 500,
+          depth: 0,
+          pagination: false,
+          overrideAccess: true,
+        }).then((r) => r.docs as Any[]),
+        [] as Any[],
+      ),
+      safe(payload.find({ collection: 'users', limit: 200, depth: 0, pagination: false, overrideAccess: true }).then((r) => r.docs as Any[]), [] as Any[]),
+    ])
+    const names = new Map(staff.map((x) => [String(x.id), x.name || x.email || `#${x.id}`]))
+    const by = new Map<string, { name: string; d7: number; d30: number; views: number; ai: number }>()
+    for (const a of arts) {
+      const id = a.author && typeof a.author === 'object' ? String(a.author.id) : a.author != null ? String(a.author) : ''
+      const row = by.get(id) || { name: id ? names.get(id) || `#${id}` : '(bina lekhak)', d7: 0, d30: 0, views: 0, ai: 0 }
+      row.d30++
+      if (Date.parse(a.publishedAt) > since7) row.d7++
+      row.views += Number(a.views) || 0
+      if (a.aiAssisted) row.ai++
+      by.set(id, row)
+    }
+    report.push(...[...by.values()].sort((a, b) => b.d30 - a.d30).slice(0, 25))
+  }
+
   return (
     <div className="tt-dash">
       <div className="tt-hello">
@@ -523,6 +557,43 @@ export async function Dashboard(props: ServerProps) {
                 Push & Alerts settings
               </a>
             </form>
+          </section>
+        )}
+
+        {isMgr && (
+          <section className="tt-card" id="report">
+            <h3>📈 Team report (pichhle 30 din)</h3>
+            {report.length ? (
+              <table className="tt-table">
+                <thead>
+                  <tr>
+                    <th>Lekhak</th>
+                    <th>7 din</th>
+                    <th>30 din</th>
+                    <th>Views</th>
+                    <th>Prati khabar</th>
+                    <th>🤖 AI se</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.map((r) => (
+                    <tr key={r.name}>
+                      <td>{r.name}</td>
+                      <td>{n(r.d7)}</td>
+                      <td>{n(r.d30)}</td>
+                      <td>{n(r.views)}</td>
+                      <td>{n(Math.round(r.views / Math.max(1, r.d30)))}</td>
+                      <td>{n(r.ai)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="tt-muted">Pichhle 30 din mein koi khabar publish nahi hui.</p>
+            )}
+            <p className="tt-muted" style={{ marginTop: 8 }}>
+              Views = in khabron ke ab tak ke kul views. Ginti prakashan ki taarikh se hai.
+            </p>
           </section>
         )}
 

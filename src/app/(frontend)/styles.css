@@ -822,6 +822,24 @@ a.col-latest:hover { color: var(--blue-t); }
 .aaj-grid dd { margin: 2px 0 0; font-size: 17px; font-weight: 700; color: var(--ink); }
 .aaj-note { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
 .aaj-note a { color: var(--blue-t); text-decoration: underline; }
+.fact-box { margin: 12px 0; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); border-left: 6px solid var(--muted); background: var(--wash); display: grid; gap: 8px; }
+.fact-box p { margin: 0; }
+.fact-box small { display: block; font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.fact-box .fact-claim { font-size: 17px; color: var(--ink); }
+.fact-box .fact-verdict b { font-size: 20px; }
+.fact-box.ok { border-left-color: #1a7f37; } .fact-box.ok b { color: #1a7f37; }
+.fact-box.mid { border-left-color: #c77700; } .fact-box.mid b { color: #c77700; }
+.fact-box.no { border-left-color: var(--red); } .fact-box.no b { color: var(--red-t); }
+.fact-row { margin: 0 0 6px; }
+.fact-chip { margin: 14px 0 -4px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-size: 14px; color: var(--ink-soft); }
+.fact-chip b { flex: 0 0 auto; padding: 2px 10px; border-radius: 999px; background: var(--wash); border: 1px solid var(--line); }
+.fact-chip.ok b { color: #1a7f37; } .fact-chip.mid b { color: #c77700; } .fact-chip.no b { color: var(--red-t); }
+.install-bar { position: fixed; left: 10px; right: 10px; bottom: calc(74px + env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22); max-width: 460px; margin: 0 auto; }
+.install-bar img { border-radius: 10px; }
+.install-bar p { margin: 0; flex: 1; min-width: 0; display: grid; color: var(--ink); font-size: 14px; }
+.install-bar small { color: var(--muted); }
+.install-x { border: 0; background: none; color: var(--muted); font-size: 18px; padding: 6px; cursor: pointer; }
+@media (min-width: 1000px) { .install-bar { left: auto; right: 24px; bottom: 90px; } }
 .aaj-sub { font-size: 16px; margin: 16px 0 8px; }
 .aaj-sub.ok { color: #1a7f37; }
 .aaj-sub.no { color: var(--red-t); }

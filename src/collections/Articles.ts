@@ -323,6 +323,33 @@ export const Articles: CollectionConfig = {
               label: '🤖 AI sahayta se taiyaar (khabar ke neeche paardarshita line dikhegi)',
               admin: { description: 'AI News Desk se bani khabar par apne aap lagta hai.' },
             },
+            {
+              type: 'collapsible',
+              label: '✅ Fact check (sirf tab bharein jab ye khabar kisi daave ki jaanch ho)',
+              admin: { initCollapsed: true },
+              fields: [
+                {
+                  name: 'factClaim',
+                  type: 'textarea',
+                  maxLength: 400,
+                  label: 'Daava (jo viral hai / jo kaha gaya)',
+                  admin: { description: 'Ek-do line mein, jaisa daava kiya gaya. Jaise: "Raipur mein kal se sabhi school 10 din band rahenge"' },
+                },
+                {
+                  name: 'factVerdict',
+                  type: 'select',
+                  label: 'Hamari jaanch ka nateeja',
+                  options: [
+                    { label: '✅ Sahi (True)', value: 'true' },
+                    { label: '🟡 Aadha sach (Partly true)', value: 'partly' },
+                    { label: '🟠 Bhraamak (Misleading)', value: 'misleading' },
+                    { label: '❌ Galat / Farzi (False)', value: 'false' },
+                    { label: '❔ Pushti nahi hui (Unverified)', value: 'unverified' },
+                  ],
+                  admin: { description: 'Daava + nateeja dono bharne par khabar "Fact Check" page par aati hai aur upar nateeje ka label dikhta hai. Khabar mein saboot ke link zaroor dein.' },
+                },
+              ],
+            },
           ],
         },
         {

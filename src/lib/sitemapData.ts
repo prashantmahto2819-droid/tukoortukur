@@ -88,6 +88,7 @@ export async function mainEntries(): Promise<Entry[]> {
     ...both('/epaper', { priority: 0.6, changefreq: 'daily' }),
     ...both('/aaj', { priority: 0.8, changefreq: 'daily' }),
     ...both('/jobs', { priority: 0.7, changefreq: 'daily' }),
+    ...both('/fact-check', { priority: 0.6, changefreq: 'daily' }),
     ...both('/rashifal', { priority: 0.7, changefreq: 'daily' }),
     ...both('/photos', { priority: 0.5 }),
     ...cats.filter((c: any) => !c.seo?.noIndex).flatMap((c: any) => both(`/${c.slug}`, { changefreq: 'hourly', priority: 0.8 })),

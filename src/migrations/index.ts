@@ -16,6 +16,7 @@ import * as migration_20261120_150000_reader_tips from './20261120_150000_reader
 import * as migration_20261120_160000_scoreboards from './20261120_160000_scoreboards';
 import * as migration_20261120_210000_notices_gallery from './20261120_210000_notices_gallery';
 import * as migration_20261120_220000_daily_rates from './20261120_220000_daily_rates';
+import * as migration_20261121_010000_factcheck from './20261121_010000_factcheck';
 
 export const migrations = [
   {
@@ -107,5 +108,10 @@ export const migrations = [
     up: migration_20261120_220000_daily_rates.up,
     down: migration_20261120_220000_daily_rates.down,
     name: '20261120_220000_daily_rates',
+  },
+  {
+    up: migration_20261121_010000_factcheck.up,
+    down: migration_20261121_010000_factcheck.down,
+    name: '20261121_010000_factcheck',
   },
 ];

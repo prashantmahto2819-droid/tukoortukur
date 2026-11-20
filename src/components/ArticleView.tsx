@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { AdSlot } from './AdSlot'
 import { Card, SectionHead } from './Cards'
 import { JsonLd } from './JsonLd'
+import { verdictOf } from '@/lib/fact'
 import { RichText } from './RichText'
 import { Sidebar } from './Sidebar'
 import { ShareBar } from './client/ShareBar'
@@ -51,6 +52,7 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
     a.updatedAt && a.publishedAt && new Date(a.updatedAt).getTime() - new Date(a.publishedAt).getTime() > 10 * 60 * 1000
   const logo = mediaOf(settings?.logo)
   const siteName = settings?.siteName || 'Tukoor Tukur'
+  const fact = verdictOf(a)
 
   return (
     <div className="wrap grid-main">
@@ -91,6 +93,20 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
           </p>
         )}
         <h1>{a.title}</h1>
+        {fact && (
+          <aside className={`fact-box ${fact.cls}`}>
+            <p className="fact-claim">
+              <small>{lang === 'hi' ? 'दावा' : 'Claim'}</small>
+              {a.factClaim}
+            </p>
+            <p className="fact-verdict">
+              <small>{lang === 'hi' ? 'हमारी जाँच' : 'Our finding'}</small>
+              <b>
+                {fact.icon} {lang === 'hi' ? fact.hi : fact.en}
+              </b>
+            </p>
+          </aside>
+        )}
         <ReadingTools labels={{ smaller: t(lang, 'smaller'), bigger: t(lang, 'bigger') }} />
         <ListenButton
           lang={lang}
@@ -229,7 +245,7 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
             )}
           </p>
         )}
-        {a.aiAssisted && <p className="note ai-note">🤖 {t(lang, 'aiAssisted')}</p>}
+        {a.aiAssisted && !settings?.hideAiNote && <p className="note ai-note">🤖 {t(lang, 'aiAssisted')}</p>}
 
         {a.articleType && a.articleType !== 'news' && (
           <aside className="writer-box">
@@ -382,6 +398,23 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
                   }
                 : {}),
             },
+            ...(fact
+              ? [
+                  {
+                    '@context': 'https://schema.org',
+                    '@type': 'ClaimReview',
+                    url,
+                    datePublished: a.publishedAt,
+                    claimReviewed: a.factClaim,
+                    author: { '@type': 'NewsMediaOrganization', name: siteName, url: absUrl('/') },
+                    reviewRating: {
+                      '@type': 'Rating',
+                      alternateName: lang === 'hi' ? fact.hi : fact.en,
+                      ...(fact.rating ? { ratingValue: fact.rating, bestRating: 5, worstRating: 1 } : {}),
+                    },
+                  },
+                ]
+              : []),
             {
               '@context': 'https://schema.org',
               '@type': 'BreadcrumbList',

@@ -1468,6 +1468,20 @@
           "notNull": false,
           "autoincrement": false,
           "default": "'draft'"
+        },
+        "fact_claim": {
+          "name": "fact_claim",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "fact_verdict": {
+          "name": "fact_verdict",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
@@ -2311,6 +2325,20 @@
         "autosave": {
           "name": "autosave",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version_fact_claim": {
+          "name": "version_fact_claim",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version_fact_verdict": {
+          "name": "version_fact_verdict",
+          "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -11266,6 +11294,14 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "hide_ai_note": {
+          "name": "hide_ai_note",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": false
         }
       },
       "indexes": {
