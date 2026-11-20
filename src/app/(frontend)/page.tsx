@@ -12,6 +12,8 @@ import {
   TrendingStrip,
 } from '@/components/Cards'
 import { Sidebar } from '@/components/Sidebar'
+import { MyCity } from '@/components/client/MyCity'
+import { PLACE_LIST } from '@/lib/desk/flags'
 import { SliderSlot, resolvePlaced } from '@/components/SliderSlot'
 import { articlePath } from '@/lib/utils'
 import { getLang, lp, t } from '@/lib/i18n'
@@ -122,6 +124,22 @@ export default async function HomePage() {
           </section>
 
           <TrendingStrip items={trending} />
+
+          <MyCity
+            lang={lang}
+            places={PLACE_LIST.map((p) => ({ name: p.name, en: p.en, cg: p.cg }))}
+            labels={{
+              title: t(lang, 'myCity'),
+              choose: t(lang, 'myCityChoose'),
+              pick: t(lang, 'myCityPick'),
+              change: t(lang, 'myCityChange'),
+              empty: t(lang, 'myCityEmpty'),
+              more: t(lang, 'myCityMore'),
+              cg: t(lang, 'myCityCg'),
+              other: t(lang, 'myCityOther'),
+              loading: t(lang, 'loading'),
+            }}
+          />
 
           {latestRest.length > 0 && (
             <section>

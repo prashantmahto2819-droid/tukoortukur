@@ -91,6 +91,24 @@ export function detectPlace(title: string): string | null {
 }
 const CG_PLACES = PLACES.filter((p) => p[2])
 
+/** Plain search words of a place, taken from its pattern ("रायपुर|raipur" → ["रायपुर", "raipur"]). */
+const termsOf = (re: RegExp) =>
+  re.source
+    .replace(/\\b|\(\?![^)]*\)/g, '')
+    .split('|')
+    .map((x) => x.trim())
+    .filter((x) => x.length > 2)
+
+const titleCase = (x: string) => x.replace(/(^|[\s-])([a-z])/g, (_, a, b) => a + b.toUpperCase())
+
+/** For readers ("आपके शहर की खबरें"): every place with its Hindi name, English name and search words. */
+export const PLACE_LIST = PLACES.map(([name, re, cg]) => {
+  const terms = termsOf(re)
+  const latin = terms.filter((x) => /^[a-z\s-]+$/i.test(x))
+  return { name, en: titleCase(latin.join('-') || name), terms, cg }
+})
+
+
 const STATES: [string, RegExp][] = [
   ['bihar', /बिहार|पटना|मुजफ्फरपुर|भागलपुर|दरभंगा|\bbihar|patna/i],
   ['uttar-pradesh', /उत्तर प्रदेश|यूपी|लखनऊ|कानपुर|वाराणसी|प्रयागराज|आगरा|मेरठ|गोरखपुर|नोएडा|गाजियाबाद|अयोध्या|uttar pradesh|lucknow|varanasi|noida|ayodhya/i],

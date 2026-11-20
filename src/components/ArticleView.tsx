@@ -6,6 +6,7 @@ import { RichText } from './RichText'
 import { Sidebar } from './Sidebar'
 import { ShareBar } from './client/ShareBar'
 import { ReadingTools } from './client/ReadingTools'
+import { ListenButton } from './client/ListenButton'
 import { ViewTracker } from './client/ViewTracker'
 import { SliderSlot } from './SliderSlot'
 import { getAllCategories, getRelated, getSettings, listArticles } from '@/lib/queries'
@@ -88,6 +89,17 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
         )}
         <h1>{a.title}</h1>
         <ReadingTools labels={{ smaller: t(lang, 'smaller'), bigger: t(lang, 'bigger') }} />
+        <ListenButton
+          lang={lang}
+          labels={{
+            listen: t(lang, 'listen'),
+            pause: t(lang, 'listenPause'),
+            resume: t(lang, 'listenResume'),
+            stop: t(lang, 'listenStop'),
+            speed: t(lang, 'listenSpeed'),
+            noVoice: t(lang, 'listenNoVoice'),
+          }}
+        />
         {a.excerpt && <p className="dek">{a.excerpt}</p>}
 
         <div className="byline">
