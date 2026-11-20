@@ -148,27 +148,38 @@ export const deskEndpoints: Endpoint[] = [
       const sort = view === 'approved' || view === 'rejected' ? '-reviewedAt' : sortQ === 'new' ? '-lastSeenAt' : sortQ === 'sources' ? '-sourceCount' : '-score'
       // section-wise: the best few of every category on one screen (only when no single story / category is asked for)
       const grouped = q.get('group') === '1' && !one && !catQ && !['approved', 'rejected'].includes(view)
-      const res = await req.payload.find({
-        collection: 'news-stories' as any,
-        where,
-        sort: grouped ? '-score' : sort,
-        limit: grouped ? 160 : 20,
-        page: grouped ? 1 : page,
-        depth: 1,
-        overrideAccess: true,
-        select: CARD_FIELDS,
-      })
       const PER_SECTION = 5
-      const picked: Any[] = []
       const sectionCount: Record<string, number> = {}
+      let res: Any
+      let docs: Any[]
       if (grouped) {
-        for (const d of res.docs as Any[]) {
+        // 1) light pass: which stories are the best few of each category  2) load only those in full
+        // (two steps keep every query under D1's 100-value limit)
+        const light = await req.payload.find({
+          collection: 'news-stories' as any,
+          where,
+          sort: '-score',
+          limit: 200,
+          depth: 0,
+          overrideAccess: true,
+          select: { category: true, score: true } as any,
+        })
+        const ids: (number | string)[] = []
+        for (const d of light.docs as Any[]) {
           const cid = String(typeof d.category === 'object' ? d.category?.id ?? '' : d.category ?? '')
           sectionCount[cid] = (sectionCount[cid] || 0) + 1
-          if (sectionCount[cid] <= PER_SECTION && picked.length < 70) picked.push(d)
+          if (sectionCount[cid] <= PER_SECTION && ids.length < 60) ids.push(d.id)
         }
+        res = ids.length
+          ? await req.payload.find({ collection: 'news-stories' as any, where: { id: { in: ids } }, sort: '-score', limit: 60, depth: 1, overrideAccess: true, select: CARD_FIELDS })
+          : { docs: [] }
+        res.totalDocs = light.totalDocs
+        res.totalPages = 1
+        docs = res.docs as Any[]
+      } else {
+        res = await req.payload.find({ collection: 'news-stories' as any, where, sort, limit: 20, page, depth: 1, overrideAccess: true, select: CARD_FIELDS })
+        docs = res.docs as Any[]
       }
-      const docs = grouped ? picked : (res.docs as Any[])
       // priority tier from where a card's score stands among the cards on screen
       const scores = docs.map((d) => Number(d.score) || 0).sort((x, y) => y - x)
       const hiCut = scores[Math.max(0, Math.ceil(scores.length * 0.2) - 1)] ?? 0
