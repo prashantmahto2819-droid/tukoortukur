@@ -225,4 +225,20 @@ await b.close()
   const l2 = await fetch(base + '/api/users/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'a@b.co', password: 'NewPassw0rd!1' }) }); log('LOGIN_NEW_PASSWORD', l2.status)
   const l3 = await fetch(base + '/api/users/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'a@b.co', password: 'Passw0rd!x' }) }); log('LOGIN_OLD_PASSWORD (401)', l3.status)
 }
+// ⚡ edge cache: MISS → HIT → (after 65s) STALE + background refresh → HIT ; robots meta ; media cache header
+{
+  const hit = async (path) => { const r = await fetch(base + path, { redirect: 'manual' }); const t = await r.text(); return [r.status, r.headers.get('x-tt-cache'), r.headers.get('cache-control'), t] }
+  const u = '/?cachetest=' + Date.now()
+  const a = await hit(u), b = await hit(u)
+  log('CACHE_1', a[0], a[1], '| CACHE_2', b[0], b[1], b[2])
+  await new Promise((r) => setTimeout(r, 65000))
+  const c = await hit(u)
+  await new Promise((r) => setTimeout(r, 8000))
+  const d = await hit(u)
+  log('CACHE_AFTER_65s', c[0], c[1], '| THEN', d[0], d[1])
+  const art = (a[3].match(/href="(\/[a-z-]+\/[a-z0-9-]{8,})"/) || [])[1]
+  if (art) { const x = await hit(art); log('ARTICLE_ROBOTS', art, JSON.stringify(x[3].match(/<meta name="robots"[^>]*>/))) }
+  const m = (a[3].match(/\/api\/media\/file\/[^"\s]+/) || [])[0]
+  if (m) { const r = await fetch(base + m.replace(/&amp;/g, '&')); log('MEDIA_CACHE', r.status, r.headers.get('cache-control')) }
+}
 log('DONE')
