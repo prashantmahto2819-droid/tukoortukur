@@ -13,6 +13,7 @@ import {
 } from '@/components/Cards'
 import { Sidebar } from '@/components/Sidebar'
 import { MyCity } from '@/components/client/MyCity'
+import { PollBox } from '@/components/client/PollBox'
 import { PLACE_LIST } from '@/lib/desk/flags'
 import { SliderSlot, resolvePlaced } from '@/components/SliderSlot'
 import { articlePath } from '@/lib/utils'
@@ -138,6 +139,17 @@ export default async function HomePage() {
               cg: t(lang, 'myCityCg'),
               other: t(lang, 'myCityOther'),
               loading: t(lang, 'loading'),
+            }}
+          />
+
+          <PollBox
+            labels={{
+              title: t(lang, 'pollTitle'),
+              vote: t(lang, 'pollVote'),
+              votes: t(lang, 'pollVotes'),
+              thanks: t(lang, 'pollThanks'),
+              already: t(lang, 'pollAlready'),
+              error: t(lang, 'pollError'),
             }}
           />
 

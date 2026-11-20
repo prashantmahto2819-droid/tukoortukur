@@ -7,6 +7,7 @@ import { Sidebar } from './Sidebar'
 import { ShareBar } from './client/ShareBar'
 import { ReadingTools } from './client/ReadingTools'
 import { ListenButton } from './client/ListenButton'
+import { Comments } from './client/Comments'
 import { ViewTracker } from './client/ViewTracker'
 import { SliderSlot } from './SliderSlot'
 import { getAllCategories, getRelated, getSettings, listArticles } from '@/lib/queries'
@@ -243,6 +244,28 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
           title={a.title}
           labels={{ share: t(lang, 'share'), copyLink: t(lang, 'copyLink'), copied: t(lang, 'copied') }}
         />
+
+        {!a.sensitiveCase && typeof a.id === 'number' && (
+          <Comments
+            articleId={a.id}
+            lang={lang}
+            labels={{
+              title: t(lang, 'cTitle'),
+              none: t(lang, 'cNone'),
+              name: t(lang, 'cName'),
+              text: t(lang, 'cText'),
+              send: t(lang, 'cSend'),
+              sending: t(lang, 'cSending'),
+              thanks: t(lang, 'cThanks'),
+              rules: t(lang, 'cRules'),
+              short: t(lang, 'cShort'),
+              link: t(lang, 'cLink'),
+              slow: t(lang, 'cSlow'),
+              error: t(lang, 'cError'),
+              reply: t(lang, 'cReply'),
+            }}
+          />
+        )}
         {(
           <aside className="follow-strip">
             <div>
