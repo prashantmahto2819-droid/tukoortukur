@@ -592,4 +592,31 @@ await b.close()
   log('DESK_UI_OPEN', await pd.locator('.td-card.open').count(), 'errors', JSON.stringify(errs))
   await bd.close()
 }
+// ✅ fact check, 📈 team report, AI-line switch, install bar
+{
+  const H = { Authorization: `JWT ${login.token}`, 'Content-Type': 'application/json' }
+  const f = async (m, path, data, h = H) => { const r = await fetch(base + path, { method: m, headers: h, body: data ? JSON.stringify(data) : undefined }); const t = await r.text(); let j = null; try { j = JSON.parse(t) } catch {}; return { s: r.status, j, t } }
+  const strip = (t) => t.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+  const cats = await f('GET', '/api/categories?limit=1'); const med = await f('GET', '/api/media?limit=1')
+  const para = (x) => ({ root: { type: 'root', version: 1, direction: null, format: '', indent: 0, children: [{ type: 'paragraph', version: 1, direction: null, format: '', indent: 0, textFormat: 0, children: [{ type: 'text', version: 1, text: x, format: 0, detail: 0, mode: 'normal', style: '' }] }] } })
+  const mk = await f('POST', '/api/articles', { title: 'क्या रायपुर में 10 दिन स्कूल बंद रहेंगे? जानिए सच', slug: 'fact-school-test', excerpt: 'वायरल मैसेज की पड़ताल।', category: cats.j?.docs?.[0]?.id, heroImage: med.j?.docs?.[0]?.id, _status: 'published', aiAssisted: true, factClaim: 'रायपुर में कल से सभी स्कूल 10 दिन बंद रहेंगे', factVerdict: 'false', content: para('शिक्षा विभाग ने ऐसा कोई आदेश जारी नहीं किया है।') })
+  log('FACT_CREATE', mk.s, mk.j?.doc?.factVerdict, mk.j?.errors ? JSON.stringify(mk.j.errors).slice(0, 300) : '')
+  await new Promise((r) => setTimeout(r, 65000))
+  const fc = await fetch(base + '/fact-check?t=' + Date.now()); const ft = strip(await fc.text()); const fi = ft.indexOf('✅ फ़ैक्ट चेक'); log('FACT_PAGE', fc.status, ft.slice(fi, fi + 420))
+  const ar = await fetch(base + '/fact-school-test?t=' + Date.now()); const raw = await ar.text(); const at = strip(raw)
+  const ai = at.indexOf('दावा'); log('FACT_ARTICLE', ar.status, at.slice(ai, ai + 160), '| ClaimReview:', raw.includes('ClaimReview'), '| AI line:', at.includes('AI की सहायता'))
+  log('AI_SWITCH_SAVE', (await f('POST', '/api/globals/site-settings', { hideAiNote: true })).s)
+  await new Promise((r) => setTimeout(r, 65000))
+  log('AI_LINE_AFTER_SWITCH', strip(await (await fetch(base + '/fact-school-test?u=' + Date.now())).text()).includes('AI की सहायता'))
+  await f('POST', '/api/globals/site-settings', { hideAiNote: false })
+  const bz = await chromium.launch(); const cz = await bz.newContext({ viewport: { width: 1280, height: 900 } })
+  await cz.addCookies([{ name: 'payload-token', value: login.token, url: base }])
+  const pz = await cz.newPage(); await pz.goto(base + '/admin', { waitUntil: 'networkidle', timeout: 120000 }).catch(() => {})
+  log('TEAM_REPORT', (await pz.locator('#report').innerText().catch((e) => 'ERR ' + e)).replace(/\s+/g, ' ').slice(0, 400))
+  await pz.locator('#report').screenshot({ path: `${out}/report.png` }).catch(() => {})
+  const cm = await bz.newContext({ viewport: { width: 390, height: 800 } }); const pm = await cm.newPage()
+  await pm.goto(base + '/fact-school-test', { waitUntil: 'networkidle', timeout: 120000 }).catch(() => {}); await pm.screenshot({ path: `${out}/fact-article.png` })
+  await pm.goto(base + '/fact-check', { waitUntil: 'networkidle', timeout: 120000 }).catch(() => {}); await pm.screenshot({ path: `${out}/fact-page.png` })
+  await bz.close()
+}
 log('DONE')
