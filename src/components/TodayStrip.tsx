@@ -14,7 +14,7 @@ export async function TodayStrip() {
   return (
     <Link href={lp(lang, '/aaj')} className="today-strip" aria-label={hi ? 'आज का पंचांग, मौसम और भाव' : "Today's panchang, weather and rates"}>
       <span>
-        🕉️ <b>{hi ? `${p.paksha} ${p.tithi}` : `${p.pakshaEn} ${p.tithiEn}`}</b>
+        🕉️ <b>{hi ? p.nowTithi : p.nowTithiEn}</b>
       </span>
       <span>
         🌅 {clock(p.sunrise, hi)} · 🌇 {clock(p.sunset, hi)}

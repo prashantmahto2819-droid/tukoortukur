@@ -125,6 +125,13 @@ export function panchang(ms: number, place = { name: 'रायपुर', nameE
   const yogaNo = Math.floor(norm(moonSid(at) + sunSid(at)) / (360 / 27))
   const k = Math.floor(e / 6) // 0..59
   const karana = k === 0 ? 'किंस्तुघ्न' : k >= 57 ? ['शकुनि', 'चतुष्पद', 'नाग'][k - 57] : KARANA_MOVE[(k - 1) % 7]
+  const tName = (n: number) => {
+    const i = ((n % 30) + 30) % 30
+    return { hi: i % 15 === 14 ? (i < 15 ? 'पूर्णिमा' : 'अमावस्या') : TITHI[i % 15], en: i % 15 === 14 ? (i < 15 ? 'Purnima' : 'Amavasya') : TITHI_EN[i % 15], shukla: i < 15 }
+  }
+  // what is running right now (the strip on the home page shows this, the table shows the sunrise values)
+  const nowNo = Math.floor(elong(ms) / 12)
+  const now = tName(nowNo)
   const local = new Date(at + 5.5 * 3600000)
   const wd = local.getUTCDay()
   const part = (sunset - sunrise) / 8
@@ -138,9 +145,15 @@ export function panchang(ms: number, place = { name: 'रायपुर', nameE
     tithi,
     tithiEn,
     tithiEnds: endOf(at, elong, 12),
+    tithiNext: tName(tithiNo + 1).hi,
+    tithiNextEn: tName(tithiNo + 1).en,
+    nowTithi: `${now.shukla ? 'शुक्ल पक्ष' : 'कृष्ण पक्ष'} ${now.hi}`,
+    nowTithiEn: `${now.shukla ? 'Shukla Paksha' : 'Krishna Paksha'} ${now.en}`,
     nakshatra: NAK[nakNo],
     nakshatraEn: NAK_EN[nakNo],
     nakshatraEnds: endOf(at, moonSid, 360 / 27),
+    nakshatraNext: NAK[(nakNo + 1) % 27],
+    nakshatraNextEn: NAK_EN[(nakNo + 1) % 27],
     yoga: YOGA[yogaNo],
     karana,
     moonRashi: RASHI[Math.floor(moonSid(at) / 30)],

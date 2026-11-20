@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { EpaperView } from '@/components/EpaperView'
-import { latestEdition } from '@/lib/epaper'
+import { getEdition, istDate, latestEdition } from '@/lib/epaper'
 import { alternatesFor, getLang } from '@/lib/i18n'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,5 +15,14 @@ export async function generateMetadata(): Promise<Metadata> {
 /** 📰 The newest e-paper that is already out. */
 export default async function EpaperPage() {
   const lang = await getLang()
-  return <EpaperView date={latestEdition()} lang={lang} />
+  // the newest edition that actually has stories (looks back a week)
+  let date = latestEdition()
+  for (let i = 0; i < 7; i++) {
+    const d = istDate(Date.parse(`${latestEdition()}T12:00:00Z`) - i * 86400_000)
+    if ((await getEdition(d, lang)).total > 0) {
+      date = d
+      break
+    }
+  }
+  return <EpaperView date={date} lang={lang} />
 }

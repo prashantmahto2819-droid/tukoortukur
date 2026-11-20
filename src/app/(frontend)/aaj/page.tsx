@@ -27,8 +27,8 @@ export default async function TodayPage() {
     ? [
         ['वार', p.vara],
         ['पक्ष', p.paksha],
-        ['तिथि', `${p.tithi} — ${clock(p.tithiEnds, hi)} तक${new Date(p.tithiEnds + 19800000).getUTCDate() !== new Date(p.sunrise + 19800000).getUTCDate() ? ' (अगले दिन)' : ''}`],
-        ['नक्षत्र', `${p.nakshatra} — ${clock(p.nakshatraEnds, hi)} तक${new Date(p.nakshatraEnds + 19800000).getUTCDate() !== new Date(p.sunrise + 19800000).getUTCDate() ? ' (अगले दिन)' : ''}`],
+        ['तिथि', `${p.tithi} — ${clock(p.tithiEnds, hi)} तक${new Date(p.tithiEnds + 19800000).getUTCDate() !== new Date(p.sunrise + 19800000).getUTCDate() ? ' (अगले दिन)' : ''}, फिर ${p.tithiNext}`],
+        ['नक्षत्र', `${p.nakshatra} — ${clock(p.nakshatraEnds, hi)} तक${new Date(p.nakshatraEnds + 19800000).getUTCDate() !== new Date(p.sunrise + 19800000).getUTCDate() ? ' (अगले दिन)' : ''}, फिर ${p.nakshatraNext}`],
         ['योग', p.yoga],
         ['करण', p.karana],
         ['चंद्र राशि', p.moonRashi],
@@ -41,8 +41,8 @@ export default async function TodayPage() {
     : [
         ['Day', p.varaEn],
         ['Paksha', p.pakshaEn],
-        ['Tithi', `${p.tithiEn} — till ${clock(p.tithiEnds, hi)}`],
-        ['Nakshatra', `${p.nakshatraEn} — till ${clock(p.nakshatraEnds, hi)}`],
+        ['Tithi', `${p.tithiEn} — till ${clock(p.tithiEnds, hi)}, then ${p.tithiNextEn}`],
+        ['Nakshatra', `${p.nakshatraEn} — till ${clock(p.nakshatraEnds, hi)}, then ${p.nakshatraNextEn}`],
         ['Yoga', p.yoga],
         ['Karana', p.karana],
         ['Moon sign', p.moonRashi],
@@ -63,8 +63,10 @@ export default async function TodayPage() {
         [hi ? 'रसोई गैस' : 'LPG cylinder', r.lpg, '14.2 kg'],
       ]
     : []
-  const dLabel = (iso: string, i: number) =>
-    i === 0 ? (hi ? 'आज' : 'Today') : i === 1 ? (hi ? 'कल' : 'Tomorrow') : new Intl.DateTimeFormat(hi ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(iso))
+  const todayIst = new Date(Date.now() + 19800000).toISOString().slice(0, 10)
+  const tomorrowIst = new Date(Date.now() + 19800000 + 86400000).toISOString().slice(0, 10)
+  const dLabel = (iso: string) =>
+    iso === todayIst ? (hi ? 'आज' : 'Today') : iso === tomorrowIst ? (hi ? 'कल' : 'Tomorrow') : new Intl.DateTimeFormat(hi ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(iso))
   return (
     <div className="wrap" style={{ padding: '22px 16px 44px', maxWidth: 980 }}>
       <header className="page-head">
@@ -112,9 +114,9 @@ export default async function TodayPage() {
                       {hi ? `नमी ${c.now.humidity}% · हवा ${c.now.wind} किमी/घं` : `Humidity ${c.now.humidity}% · Wind ${c.now.wind} km/h`}
                     </small>
                     <ul>
-                      {c.days.map((x, i) => (
+                      {c.days.map((x) => (
                         <li key={x.date}>
-                          <span>{dLabel(x.date, i)}</span>
+                          <span>{dLabel(x.date)}</span>
                           <span>{symbol(x.code || c.now.code).icon}</span>
                           <span>
                             {x.max}° / {x.min}°
