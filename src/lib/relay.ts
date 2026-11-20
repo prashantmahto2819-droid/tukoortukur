@@ -322,6 +322,15 @@ export const relayEndpoints: Endpoint[] = [
     },
   },
   {
+    // POST /api/globals/social-relay/bulletin-tick — what the cron does (admin can trigger the check by hand)
+    path: '/bulletin-tick',
+    method: 'post',
+    handler: async (req) => {
+      if (!adminOnly(req)) return Response.json({ error: 'Sirf Admin' }, { status: 403 })
+      return Response.json({ result: await maybeSendBulletin(req.payload) })
+    },
+  },
+  {
     // POST /api/globals/social-relay/bulletin — send it now (admin's own click)
     path: '/bulletin',
     method: 'post',
