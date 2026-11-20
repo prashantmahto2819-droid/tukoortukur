@@ -868,3 +868,4 @@ a.col-latest:hover { color: var(--blue-t); }
 }
 
 .nt-auto { margin: 0 0 8px; font-size: 13.5px; color: var(--muted); }
+.ep-item p { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
