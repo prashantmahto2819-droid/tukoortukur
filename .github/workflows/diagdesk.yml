@@ -32,7 +32,7 @@ jobs:
           tail -25 build.log >> ci.log
       - name: Worker + tests
         run: |
-          printf 'PAYLOAD_SECRET=diag-secret-123\nSITE_URL=http://localhost:8787\nNEWSDESK_MOCK=1\nTG_TEST_TOKEN=123456:fakeTokenForCi\nADMIN_RESET_TOKEN=ci-reset-token-1234567890-abcdef\n' > .dev.vars
+          printf 'PAYLOAD_SECRET=diag-secret-123\nSITE_URL=http://localhost:8787\nNEWSDESK_MOCK=1\nTG_TEST_TOKEN=123456:fakeTokenForCi\nADMIN_RESET_TOKEN=ci-reset-token-1234567890-abcdef\nCRICKET_API_KEY=mock-for-tests\nCRICKET_POLL_MIN=1\n' > .dev.vars
           (npx wrangler dev --env ci --port 8787 --ip 127.0.0.1 --test-scheduled > worker.log 2>&1 &)
           for i in $(seq 1 120); do curl -s -o /dev/null http://localhost:8787/admin/login && break; sleep 2; done
           curl -s -X POST http://localhost:8787/api/users/first-register -H 'Content-Type: application/json' -d '{"email":"a@b.co","password":"Passw0rd!x","name":"Admin"}' -o /dev/null
