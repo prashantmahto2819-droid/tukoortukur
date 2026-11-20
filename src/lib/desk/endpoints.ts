@@ -144,18 +144,55 @@ export const deskEndpoints: Endpoint[] = [
       if (!isMgr(req) && view !== 'mine') and.push({ assignedTo: { equals: req.user!.id } })
       const one = q.get('story')
       const where = one ? { id: { equals: one } } : { and }
+      const sortQ = q.get('sort') || 'priority'
+      const sort = view === 'approved' || view === 'rejected' ? '-reviewedAt' : sortQ === 'new' ? '-lastSeenAt' : sortQ === 'sources' ? '-sourceCount' : '-score'
+      // section-wise: the best few of every category on one screen (only when no single story / category is asked for)
+      const grouped = q.get('group') === '1' && !one && !catQ && !['approved', 'rejected'].includes(view)
       const res = await req.payload.find({
         collection: 'news-stories' as any,
         where,
-        sort: view === 'approved' || view === 'rejected' ? '-reviewedAt' : '-score',
-        limit: 20,
-        page,
+        sort: grouped ? '-score' : sort,
+        limit: grouped ? 160 : 20,
+        page: grouped ? 1 : page,
         depth: 1,
         overrideAccess: true,
         select: CARD_FIELDS,
       })
-      const items = await cardItems(req, res.docs.map((d: any) => d.id))
-      const stories = (res.docs as Any[]).map((d) => ({
+      const PER_SECTION = 5
+      const picked: Any[] = []
+      const sectionCount: Record<string, number> = {}
+      if (grouped) {
+        for (const d of res.docs as Any[]) {
+          const cid = String(typeof d.category === 'object' ? d.category?.id ?? '' : d.category ?? '')
+          sectionCount[cid] = (sectionCount[cid] || 0) + 1
+          if (sectionCount[cid] <= PER_SECTION && picked.length < 70) picked.push(d)
+        }
+      }
+      const docs = grouped ? picked : (res.docs as Any[])
+      // priority tier from where a card's score stands among the cards on screen
+      const scores = docs.map((d) => Number(d.score) || 0).sort((x, y) => y - x)
+      const hiCut = scores[Math.max(0, Math.ceil(scores.length * 0.2) - 1)] ?? 0
+      const midCut = scores[Math.max(0, Math.ceil(scores.length * 0.55) - 1)] ?? 0
+      const prioOf = (d: Any) => {
+        const sc = Number(d.score) || 0
+        if (d.isBreaking || (sc >= hiCut && sc > 0)) return 'high'
+        return sc >= midCut && sc > 0 ? 'mid' : 'low'
+      }
+      const whyOf = (d: Any) =>
+        [
+          d.isBreaking ? 'ब्रेकिंग' : '',
+          d.officialCount > 0 ? 'आधिकारिक स्रोत' : '',
+          d.sourceCount >= 3 ? `${d.sourceCount} जगह छपी` : '',
+          d.trendHits ? 'लोग खोज रहे हैं' : '',
+          d.region === 'cg' ? 'छत्तीसगढ़' : '',
+          Date.now() - Date.parse(d.firstSeenAt || d.lastSeenAt || 0) < 2 * H ? 'अभी-अभी' : '',
+        ]
+          .filter(Boolean)
+          .slice(0, 4)
+      const items = await cardItems(req, docs.map((d: any) => d.id))
+      const stories = docs.map((d) => ({
+        prio: prioOf(d),
+        why: whyOf(d),
         ...d,
         category: typeof d.category === 'object' ? d.category?.id : d.category,
         image: mediaCard(d.image),
@@ -217,9 +254,12 @@ export const deskEndpoints: Endpoint[] = [
       return json({
         view,
         page,
-        totalPages: res.totalPages,
+        totalPages: grouped ? 1 : res.totalPages,
         total: res.totalDocs,
         stories,
+        grouped,
+        sectionCount: grouped ? sectionCount : undefined,
+        sort: sortQ,
         counts: { inbox, breaking, cg, drafted, mine, approvedToday, trending, tips },
         places,
         catCount,

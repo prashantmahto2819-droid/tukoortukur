@@ -92,6 +92,25 @@ export function NewsDeskClient({ role, initialStory, initialTab }: { role: strin
   const [hours, setHours] = useState(48)
   const [place, setPlace] = useState('')
   const [cat, setCat] = useState('')
+  const [sort, setSort] = useState('priority')
+  // 'sections' = the best few of every category on one screen; 'list' = one long list
+  const [mode, setModeState] = useState<'sections' | 'list'>('sections')
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('tt-desk-mode') === 'list') setModeState('list')
+    } catch {
+      /* ignore */
+    }
+  }, [])
+  const setMode = (m: 'sections' | 'list') => {
+    setModeState(m)
+    setPage(1)
+    try {
+      localStorage.setItem('tt-desk-mode', m)
+    } catch {
+      /* ignore */
+    }
+  }
   const [page, setPage] = useState(1)
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState<{ t: string; bad?: boolean } | null>(null)
@@ -108,13 +127,15 @@ export function NewsDeskClient({ role, initialStory, initialTab }: { role: strin
     if (q.trim()) p.set('q', q.trim())
     if (place) p.set('place', place)
     if (cat) p.set('category', cat)
+    if (sort !== 'priority') p.set('sort', sort)
+    if (mode === 'sections' && !cat && view !== 'one' && view !== 'tips') p.set('group', '1')
     if (view === 'one' && story.current) p.set('story', story.current)
     try {
       setData(await api(`/desk?${p}`))
     } catch (e: any) {
       flash(e.message, true)
     }
-  }, [view, hours, page, q, place, cat, flash])
+  }, [view, hours, page, q, place, cat, sort, mode, flash])
 
   useEffect(() => {
     load()
@@ -209,6 +230,10 @@ export function NewsDeskClient({ role, initialStory, initialTab }: { role: strin
           setPlace={setPlace}
           cat={cat}
           setCat={setCat}
+          sort={sort}
+          setSort={(v) => (setPage(1), setSort(v))}
+          mode={mode}
+          setMode={setMode}
           page={page}
           setPage={setPage}
           openId={openId}
@@ -240,6 +265,10 @@ function Cards(p: {
   setPlace: (v: string) => void
   cat: string
   setCat: (v: string) => void
+  sort: string
+  setSort: (v: string) => void
+  mode: 'sections' | 'list'
+  setMode: (m: 'sections' | 'list') => void
   page: number
   setPage: (n: number) => void
   openId: string | null
@@ -282,14 +311,10 @@ function Cards(p: {
           <option value={72}>पिछले 3 दिन</option>
           <option value={168}>पिछले 7 दिन</option>
         </select>
-        <select value={p.cat} onChange={(e) => (p.setPage(1), p.setCat(e.target.value))}>
-          <option value="">🗂️ सभी कैटेगरी</option>
-          {(data?.categories || []).map((c: Any) => (
-            <option key={c.id} value={c.id}>
-              {c.parent ? '— ' : ''}
-              {c.name} ({data?.catCount?.[String(c.id)] || 0})
-            </option>
-          ))}
+        <select value={p.sort} onChange={(e) => p.setSort(e.target.value)} disabled={p.mode === 'sections' && !p.cat} title="क्रम">
+          <option value="priority">⭐ ज़रूरी पहले</option>
+          <option value="new">🕒 नई पहले</option>
+          <option value="sources">📰 ज़्यादा जगह छपी पहले</option>
         </select>
         <select value={p.place} onChange={(e) => (p.setPage(1), p.setPlace(e.target.value))}>
           <option value="">📍 सभी शहर / ज़िले</option>
@@ -306,6 +331,29 @@ function Cards(p: {
           </small>
         )}
       </div>
+
+      {p.view !== 'tips' && data && (
+        <div className="td-secbar">
+          <div className="td-mode" role="group" aria-label="दिखाने का तरीका">
+            <button className={p.mode === 'sections' && !p.cat ? 'on' : ''} onClick={() => (p.setCat(''), p.setMode('sections'))}>
+              📑 सेक्शन-वार
+            </button>
+            <button className={p.mode === 'list' && !p.cat ? 'on' : ''} onClick={() => (p.setCat(''), p.setMode('list'))}>
+              📋 एक सूची
+            </button>
+          </div>
+          <div className="td-chips">
+            {(data.categories || [])
+              .filter((c: Any) => (data.catCount?.[String(c.id)] || 0) > 0 || String(c.id) === p.cat)
+              .sort((a: Any, b: Any) => (data.catCount?.[String(b.id)] || 0) - (data.catCount?.[String(a.id)] || 0))
+              .map((c: Any) => (
+                <button key={c.id} className={String(c.id) === p.cat ? 'on' : ''} onClick={() => (p.setPage(1), p.setCat(String(c.id) === p.cat ? '' : String(c.id)))}>
+                  {c.name} <span>{data.catCount?.[String(c.id)] || 0}</span>
+                </button>
+              ))}
+          </div>
+        </div>
+      )}
 
       {data && data.sourceCount === 0 && (
         <div className="td-empty-big">
@@ -338,20 +386,61 @@ function Cards(p: {
         </div>
       )}
 
-      <div className="td-list">
-        {p.view !== 'tips' && data?.stories.map((st: Any) => (
-          <Card
-            key={st.id}
-            st={st}
-            data={data}
-            mgr={p.mgr}
-            open={p.openId === String(st.id)}
-            toggle={() => p.setOpenId(p.openId === String(st.id) ? null : String(st.id))}
-            reload={p.reload}
-            flash={p.flash}
-          />
-        ))}
-      </div>
+      {p.view !== 'tips' && data?.grouped ? (
+        <div className="td-sections">
+          {[...(data.categories || []), { id: '', name: 'बिना कैटेगरी' }]
+            .map((c: Any) => ({ c, list: data.stories.filter((st: Any) => String(st.category ?? '') === String(c.id)) }))
+            .filter((x: Any) => x.list.length)
+            .sort((a: Any, b: Any) => Number(b.list.some((s: Any) => s.prio === 'high')) - Number(a.list.some((s: Any) => s.prio === 'high')) || (b.list[0]?.score || 0) - (a.list[0]?.score || 0))
+            .map(({ c, list }: Any) => {
+              const total = data.sectionCount?.[String(c.id)] || list.length
+              return (
+                <section key={c.id || 'none'} className="td-sec">
+                  <header>
+                    <h2>
+                      {c.name} <span>{total}</span>
+                    </h2>
+                    {c.id && total > list.length && (
+                      <button className="tt-btn td-mini" onClick={() => (p.setPage(1), p.setCat(String(c.id)))}>
+                        सभी {total} देखें →
+                      </button>
+                    )}
+                  </header>
+                  <div className="td-list">
+                    {list.map((st: Any) => (
+                      <Card
+                        key={st.id}
+                        st={st}
+                        data={data}
+                        mgr={p.mgr}
+                        open={p.openId === String(st.id)}
+                        toggle={() => p.setOpenId(p.openId === String(st.id) ? null : String(st.id))}
+                        reload={p.reload}
+                        flash={p.flash}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )
+            })}
+        </div>
+      ) : (
+        <div className="td-list">
+          {p.view !== 'tips' &&
+            data?.stories.map((st: Any) => (
+              <Card
+                key={st.id}
+                st={st}
+                data={data}
+                mgr={p.mgr}
+                open={p.openId === String(st.id)}
+                toggle={() => p.setOpenId(p.openId === String(st.id) ? null : String(st.id))}
+                reload={p.reload}
+                flash={p.flash}
+              />
+            ))}
+        </div>
+      )}
 
       {p.view !== 'tips' && data && data.totalPages > 1 && (
         <div className="td-pager">
@@ -469,9 +558,11 @@ function Card({ st, data, mgr, open, toggle, reload, flash }: { st: Any; data: A
     run('draft', () => api(`/${st.id}/draft`, { method: 'POST', body: { strong } }), strong ? 'बेहतर मॉडल से नया ड्राफ्ट बन गया ✍️' : 'ड्राफ्ट तैयार ✍️ — जाँचें, फोटो चुनें और मंज़ूर करें')
 
   return (
-    <article className={`td-card ${open ? 'open' : ''} ${st.isBreaking ? 'brk' : ''} ${st.sensitive ? 'sens' : ''}`}>
+    <article className={`td-card p-${st.prio || 'low'} ${open ? 'open' : ''} ${st.isBreaking ? 'brk' : ''} ${st.sensitive ? 'sens' : ''}`}>
       <div className="td-card-top">
         <div className="td-badges">
+          {!done && st.prio === 'high' && <span className="b prio-high">🔥 सबसे ज़रूरी</span>}
+          {!done && st.prio === 'mid' && <span className="b prio-mid">⭐ ज़रूरी</span>}
           {st.isBreaking && <span className="b red">🔴 संभावित ब्रेकिंग</span>}
           {st.region && <span className="b">{REGION[st.region]}</span>}
           {st.place && <span className="b place">📍 {st.place}</span>}
@@ -493,6 +584,7 @@ function Card({ st, data, mgr, open, toggle, reload, flash }: { st: Any; data: A
       <h3 className="td-title" onClick={toggle}>
         {st.headline || st.title}
       </h3>
+      {!done && st.why?.length > 0 && <p className="td-why">क्यों ज़रूरी: {st.why.join(' · ')}</p>}
       <p className="td-meta">
         {st.sourceCount} स्रोत · {st.officialCount} आधिकारिक · {st.signalCount} अखबार
         {st.items?.[0] && ` · ${st.items.map((i: Any) => i.source).filter((v: any, i: number, a: any[]) => v && a.indexOf(v) === i).slice(0, 4).join(', ')}`}
