@@ -291,6 +291,18 @@ export const Articles: CollectionConfig = {
               fields: [{ name: 'point', type: 'text', required: true, localized: true }],
             },
             {
+              name: 'gallery',
+              type: 'array',
+              label: '📸 Photo gallery (aur tasveerein — khabar ke neeche slide hongi)',
+              labels: { singular: 'Photo', plural: 'Photos' },
+              maxRows: 15,
+              admin: { initCollapsed: true, description: 'Sirf apni ya anumati wali tasveerein. Har photo ke saath chhota caption likhein.' },
+              fields: [
+                { name: 'image', type: 'upload', relationTo: 'media', required: true },
+                { name: 'caption', type: 'text', maxLength: 200 },
+              ],
+            },
+            {
               type: 'row',
               fields: [
                 {

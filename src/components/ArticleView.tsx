@@ -9,6 +9,7 @@ import { ReadingTools } from './client/ReadingTools'
 import { ListenButton } from './client/ListenButton'
 import { Comments } from './client/Comments'
 import { SaveButton } from './client/SaveButton'
+import { Gallery } from './client/Gallery'
 import { ViewTracker } from './client/ViewTracker'
 import { SliderSlot } from './SliderSlot'
 import { getAllCategories, getRelated, getSettings, listArticles } from '@/lib/queries'
@@ -204,6 +205,17 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
             <RichText data={part2} />
           </>
         )}
+
+        {(() => {
+          const photos = (a.gallery || [])
+            .map((g: any) => {
+              const m = mediaOf(g?.image)
+              const src = imgSrc(g?.image, 1200) || m?.url
+              return src ? { src, srcSet: imgSrcSet(g?.image) || undefined, alt: g?.caption || m?.alt || a.title, caption: g?.caption || undefined } : null
+            })
+            .filter(Boolean)
+          return photos.length ? <Gallery photos={photos} title={t(lang, 'galleryTitle')} /> : null
+        })()}
 
         {(a.sourceName || a.sourceUrl) && (
           <p className="source">

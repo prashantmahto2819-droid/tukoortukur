@@ -105,7 +105,8 @@ const titleCase = (x: string) => x.replace(/(^|[\s-])([a-z])/g, (_, a, b) => a +
 export const PLACE_LIST = PLACES.map(([name, re, cg]) => {
   const terms = termsOf(re)
   const latin = terms.filter((x) => /^[a-z\s-]+$/i.test(x))
-  return { name, en: titleCase(latin.join('-') || name), terms, cg }
+  const en = titleCase(latin.join('-') || name)
+  return { name, en, slug: en.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), terms, cg }
 })
 
 

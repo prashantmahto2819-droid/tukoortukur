@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 
-type Place = { name: string; en: string; cg: boolean }
+type Place = { name: string; en: string; slug: string; cg: boolean }
 type Item = { id: number; title: string; href: string; img: string | null; alt: string; cat: string; at: string }
 type Labels = { sendNews: string; title: string; choose: string; pick: string; change: string; empty: string; more: string; cg: string; other: string; loading: string }
 const KEY = 'tt-city'
@@ -117,7 +117,7 @@ export function MyCity({ lang, places, labels }: { lang: 'hi' | 'en'; places: Pl
               )}
             </a>
           ))}
-          <a className="city-more" href={`${hi ? '' : '/en'}/search?q=${encodeURIComponent(hi ? current.name.split('-')[0] : current.en.split('-')[0])}`}>
+          <a className="city-more" href={`${hi ? '' : '/en'}/city/${current.slug}`}>
             {labels.more} →
           </a>
         </div>

@@ -775,3 +775,38 @@ a.col-latest:hover { color: var(--blue-t); }
   .privacy-add td::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 800; color: var(--muted); }
   .privacy-add td:first-child { background: var(--wash); font-weight: 800; }
 }
+
+/* ================= 📍 City pages / chips ================= */
+.city-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 16px; }
+.city-chips a { padding: 6px 14px; border-radius: 999px; border: 2px solid var(--line); background: var(--paper); color: var(--blue-t); font-weight: 700; font-size: 15px; }
+.city-chips a:hover, .city-chips a[aria-current='page'] { border-color: var(--blue); background: var(--wash); }
+
+/* ================= 🎓 Jobs / results ================= */
+.nt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.nt { padding: 14px 16px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow); }
+.nt.old { opacity: 0.72; box-shadow: none; }
+.nt-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
+.nt-kind { font-weight: 800; padding: 2px 10px; border-radius: 999px; background: var(--wash); color: var(--blue-t); }
+.nt-org { font-weight: 800; color: var(--ink-soft); }
+.nt-left { margin-left: auto; font-weight: 800; color: #11663a; }
+.nt-left.soon { color: var(--red-t); }
+.nt h3 { font-size: 19px; line-height: 1.4; margin: 8px 0 6px; color: var(--ink); }
+.nt-facts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 6px; font-size: 14.5px; color: var(--ink-soft); }
+.nt-details { margin: 0 0 8px; font-size: 15px; white-space: pre-line; }
+.nt-links { display: flex; flex-wrap: wrap; gap: 8px; }
+:root[data-theme='dark'] .nt-left { color: #7ee0a3; }
+
+/* ================= 📸 Gallery ================= */
+.gallery { margin: 24px 0; }
+.gal-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.gal-head h2 { font-size: 21px; margin: 0; color: var(--ink); }
+.gal-head span { font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gal-wrap { position: relative; }
+.gal-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: var(--radius); background: #000; }
+.gal-track::-webkit-scrollbar { display: none; }
+.gal-track figure { flex: 0 0 100%; margin: 0; scroll-snap-align: center; display: flex; flex-direction: column; }
+.gal-track img { width: 100%; aspect-ratio: 16 / 10; object-fit: contain; background: #000; display: block; filter: none !important; }
+.gal-track figcaption { padding: 10px 14px; color: #f1f5fb; font-size: 15px; background: #0b1220; }
+.gal-btn { position: absolute; top: 38%; width: 42px; height: 42px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 26px; line-height: 1; display: grid; place-items: center; }
+.gal-btn.prev { left: 8px; }
+.gal-btn.next { right: 8px; }

@@ -123,6 +123,11 @@ export default async function SlugPage({ params, searchParams }: Props) {
             {cat.icon && <span aria-hidden="true">{cat.icon} </span>}
             {cat.name}
           </h1>
+          {slug === 'jobs-education' && (
+            <Link className="city-send" href={lp(lang, '/jobs')} style={{ marginTop: 10 }}>
+              🎓 {t(lang, 'jobsTitle')} →
+            </Link>
+          )}
           {cat.description && <p>{cat.description}</p>}
           {children.length > 0 && (
             <div className="chips">

@@ -107,6 +107,15 @@ export async function Footer() {
                   <Link href={lp(lang, '/team')}>{t(lang, 'team')}</Link>
                 </li>
                 <li>
+                  <Link href={lp(lang, '/city')}>📍 {lang === 'hi' ? 'अपने शहर की खबरें' : 'News by city'}</Link>
+                </li>
+                <li>
+                  <Link href={lp(lang, '/jobs')}>🎓 {t(lang, 'jobsTitle')}</Link>
+                </li>
+                <li>
+                  <Link href={lp(lang, '/photos')}>📸 {t(lang, 'photosTitle')}</Link>
+                </li>
+                <li>
                   <Link href={lp(lang, '/scores')}>📊 {t(lang, 'scoresTitle')}</Link>
                 </li>
                 <li>
