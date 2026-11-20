@@ -8,6 +8,7 @@ import { LeadCard, RowCard, StoryGrid } from '@/components/Cards'
 import { ArrowIcon } from '@/components/Icons'
 import { JsonLd } from '@/components/JsonLd'
 import { RichText } from '@/components/RichText'
+import { PrivacyAddendum } from '@/components/PrivacyAddendum'
 import { Sidebar } from '@/components/Sidebar'
 import { SliderSlot } from '@/components/SliderSlot'
 import { getPayload } from '@/lib/payload'
@@ -85,6 +86,7 @@ export default async function SlugPage({ params, searchParams }: Props) {
       <div className="wrap article" style={{ padding: '26px 16px 44px', maxWidth: 820 }}>
         <h1>{p.title}</h1>
         <RichText data={p.content} />
+        {/^privacy/.test(slug) && <PrivacyAddendum lang={lang} />}
       </div>
     )
   }

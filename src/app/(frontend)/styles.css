@@ -758,3 +758,20 @@ a.col-latest:hover { color: var(--blue-t); }
 .seat-lead span { flex: 1; min-width: 0; }
 .seat-lead strong { font-variant-numeric: tabular-nums; color: var(--ink); }
 .seat-trail { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+/* ================= Privacy: reader-information table ================= */
+.privacy-add { margin-top: 30px; padding-top: 20px; border-top: 2px solid var(--line); }
+.privacy-add h2 { font-size: 24px; margin: 0 0 12px; color: var(--ink); }
+.privacy-add h3 { font-size: 19px; margin: 20px 0 6px; color: var(--ink); }
+.privacy-table { overflow-x: auto; }
+.privacy-add table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.privacy-add th, .privacy-add td { text-align: left; vertical-align: top; padding: 9px 10px; border: 1px solid var(--line); }
+.privacy-add th { background: var(--wash); }
+@media (max-width: 640px) {
+  .privacy-add thead { display: none; }
+  .privacy-add tr { display: block; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .privacy-add td { display: block; border: 0; border-bottom: 1px solid var(--line); }
+  .privacy-add td:last-child { border-bottom: 0; }
+  .privacy-add td::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 800; color: var(--muted); }
+  .privacy-add td:first-child { background: var(--wash); font-weight: 800; }
+}
