@@ -528,6 +528,12 @@ await b.close()
   const rr = at.indexOf('आज के भाव'); log('AAJ_RATES', at.slice(rr, rr + 260))
   const hm = strip(await (await fetch(base + '/?ts=' + Date.now())).text()); const hi2 = hm.indexOf('🕉️'); log('HOME_TODAY_STRIP', hm.slice(hi2, hi2 + 160))
   log('AAJ_EN', (await fetch(base + '/en/aaj')).status)
+  {
+    const midnightIST = Date.parse(new Date(Date.now() + 19800000).toISOString().slice(0, 10) + 'T00:00:00Z') - 19800000
+    const arts = (await f('GET', '/api/articles?depth=0&limit=4&sort=-createdAt')).j?.docs || []
+    let n = 0
+    for (const a of arts) log('EPAPER_BACKDATE', a.slug, (await f('PATCH', `/api/articles/${a.id}`, { publishedAt: new Date(midnightIST - (2 + n++) * 3600000).toISOString(), _status: 'published' })).s)
+  }
   const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10), yest = new Date(Date.now() + 19800000 - 86400000).toISOString().slice(0, 10)
   for (const u of ['/epaper', `/epaper/${today}`, `/epaper/${yest}`, '/epaper/2999-01-01', '/epaper/abc', '/en/epaper']) { const r = await fetch(base + u + '?e=' + Date.now()); const t = await r.text(); log('EPAPER', u, r.status, 'items', (t.match(/class="ep-item"/g) || []).length, 'lead', t.includes('class="ep-lead"'), 'sections', (t.match(/class="ep-sec"/g) || []).length, strip(t).match(/(इस दिन का अंक[^।]*।|इस अंक में \d+ खबरें|No stories[^.]*\.)/)?.[0] || '') }
   // official job source + items → notices
@@ -535,8 +541,13 @@ await b.close()
   const src = await f('POST', '/api/news-sources', { name: 'CGPSC — टेस्ट', kind: 'govt', region: 'cg', rights: 'open', url: 'https://psc.cg.gov.in/', feedType: 'page', lang: 'hi', active: true, defaultCategory: jc?.id })
   log('NOTICE_SRC', src.s, jc?.id)
   const sid = src.j?.doc?.id
-  for (const [t, l] of [['राज्य सेवा परीक्षा 2026 हेतु विज्ञापन क्रमांक 05/2026', 'https://psc.cg.gov.in/pdf/adv05.pdf'], ['State Service Exam 2025 – Final Result', 'https://psc.cg.gov.in/pdf/result.pdf'], ['Tender notice for supply of computers', 'https://psc.cg.gov.in/pdf/tender.pdf'], ['प्रवेश पत्र: वन सेवा परीक्षा 2026', 'https://psc.cg.gov.in/pdf/admit.pdf']])
-    await f('POST', '/api/news-items', { key: 'ci-' + l, source: sid, title: t, link: l, rights: 'open', publishedAt: new Date().toISOString(), lang: 'hi' })
+  {
+    const { execSync } = await import('node:child_process')
+    const rows = [['राज्य सेवा परीक्षा 2026 हेतु विज्ञापन क्रमांक 05/2026', 'https://psc.cg.gov.in/pdf/adv05.pdf'], ['State Service Exam 2025 – Final Result', 'https://psc.cg.gov.in/pdf/result.pdf'], ['Tender notice for supply of computers', 'https://psc.cg.gov.in/pdf/tender.pdf'], ['प्रवेश पत्र: वन सेवा परीक्षा 2026', 'https://psc.cg.gov.in/pdf/admit.pdf']]
+    const now = new Date().toISOString()
+    const sql = rows.map(([t, l], n) => `INSERT INTO news_items (key, source_id, title, link, rights, published_at, lang, updated_at, created_at) VALUES ('ci-notice-${n}', ${sid}, '${t}', '${l}', 'open', '${now}', 'hi', '${now}', '${now}');`).join(' ')
+    try { execSync(`npx wrangler d1 execute tukoor-tukur-db --local --env ci --command "${sql}"`, { cwd: process.env.GITHUB_WORKSPACE, stdio: 'pipe', timeout: 120000 }); log('NOTICE_ITEMS_INSERTED') } catch (e) { log('NOTICE_ITEMS_ERR', String(e.stderr || e.message).slice(0, 300)) }
+  }
   const sy = await f('POST', '/api/notices/sync'); log('NOTICE_SYNC', sy.s, JSON.stringify(sy.j))
   const sy2 = await f('POST', '/api/notices/sync'); log('NOTICE_SYNC_AGAIN (added 0)', JSON.stringify(sy2.j))
   log('NOTICE_SYNC_ANON (403)', (await f('POST', '/api/notices/sync', null, { 'Content-Type': 'application/json' })).s)
@@ -555,7 +566,8 @@ await b.close()
 // AI Desk: sections + priority
 {
   const H = { Authorization: `JWT ${login.token}` }
-  const g = await (await fetch(base + '/api/news-stories/desk?view=inbox&hours=168&group=1', { headers: H })).json()
+  const gr = await fetch(base + '/api/news-stories/desk?view=inbox&hours=168&group=1', { headers: H }); const gt = await gr.text(); let g = {}; try { g = JSON.parse(gt) } catch {}
+  if (!g.stories) log('DESK_GROUPED_RAW', gr.status, gt.slice(0, 300))
   log('DESK_GROUPED', g.grouped, 'stories', g.stories?.length, 'sections', Object.keys(g.sectionCount || {}).length, 'prio', JSON.stringify(g.stories?.reduce((a, s) => ((a[s.prio] = (a[s.prio] || 0) + 1), a), {})), 'why', JSON.stringify(g.stories?.[0]?.why))
   const l = await (await fetch(base + '/api/news-stories/desk?view=inbox&hours=168&sort=new', { headers: H })).json()
   log('DESK_LIST', l.grouped, l.stories?.length, 'sort', l.sort, 'first two lastSeen desc', l.stories?.[0]?.lastSeenAt >= l.stories?.[1]?.lastSeenAt)
@@ -563,9 +575,7 @@ await b.close()
   const cd = await bd.newContext({ viewport: { width: 1366, height: 900 } })
   const pd = await cd.newPage()
   const errs = []; pd.on('pageerror', (e) => errs.push(String(e).slice(0, 200)))
-  await pd.goto(base + '/admin/login', { waitUntil: 'networkidle' }).catch(() => {})
-  await pd.fill('input[name=email]', 'a@b.co').catch(() => {}); await pd.fill('input[name=password]', 'NewPassw0rd!1').catch(() => {})
-  await pd.click('button[type=submit]').catch(() => {}); await pd.waitForTimeout(4000)
+  await cd.addCookies([{ name: 'payload-token', value: login.token, url: base }])
   await pd.goto(base + '/admin/news-desk', { waitUntil: 'networkidle', timeout: 120000 }).catch(() => {}); await pd.waitForTimeout(3000)
   await pd.selectOption('.td-filters select >> nth=0', '168').catch(() => {}); await pd.waitForTimeout(3000)
   log('DESK_UI', 'sections', await pd.locator('.td-sec').count(), 'cards', await pd.locator('.td-card').count(), 'chips', await pd.locator('.td-chips button').count(), 'high', await pd.locator('.td-card.p-high').count(), '|', (await pd.locator('.td-sec h2').allInnerTexts().catch(() => [])).join(' / ').replace(/\s+/g, ' ').slice(0, 200))
