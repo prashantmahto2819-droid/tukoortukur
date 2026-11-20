@@ -558,6 +558,10 @@ export const deskEndpoints: Endpoint[] = [
     handler: async (req) => {
       const internal = req.headers.get('x-tt-internal') === (await deskToken())
       if (!internal && !isMgr(req)) return fail('Anumati nahi', 403)
+      if (internal) {
+        // 📊 live scorecards (election tally every 3 min, cricket when due) ride on the same cron
+        await import('../scores').then((m) => m.tickScores(req.payload)).catch((err) => req.payload.logger.error({ err, msg: 'scores failed' }))
+      }
       if (internal && new Date().getUTCMinutes() % 5 === 0) {
         // 🗞️ the daily bulletin rides on the same cron (checked every 5 minutes)
         await import('../relay').then((m) => m.maybeSendBulletin(req.payload)).catch((err) => req.payload.logger.error({ err, msg: 'bulletin failed' }))

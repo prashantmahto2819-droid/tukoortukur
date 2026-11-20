@@ -1,0 +1,377 @@
+/**
+ * 📊 Live scoreboards.
+ *
+ *  1. Election tally ("scoreboards" collection): party | won | leading. Filled three ways:
+ *     - automatically from the Election Commission's party-wise results page (results.eci.gov.in)
+ *     - by pasting the table copied from that page (works even when the ECI site refuses robots)
+ *     - by hand
+ *  2. Cricket: live matches from a licensed data API (cricketdata.org / CricAPI). Works only when the
+ *     Cloudflare secret CRICKET_API_KEY exists. Each change in a score is kept as a short update line.
+ *
+ * Only numbers (facts) are taken; no text is copied from any site.
+ */
+import type { Endpoint, Payload } from 'payload'
+import { sql } from '@payloadcms/db-d1-sqlite'
+import { hasRole } from '../access'
+
+type Row = { label: string; short?: string; won: number; leading: number; color?: string }
+
+const num = (v: unknown) => Number(String(v ?? '').replace(/[^\d]/g, '')) || 0
+const strip = (h: string) =>
+  h
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+/** Known parties: short name → Hindi name + colour (anything else keeps the ECI name, grey). */
+const PARTY: Record<string, [string, string]> = {
+  BJP: ['भाजपा', '#f97316'],
+  INC: ['कांग्रेस', '#0ea5e9'],
+  AAAP: ['आप', '#2563eb'],
+  AAP: ['आप', '#2563eb'],
+  SP: ['सपा', '#dc2626'],
+  BSP: ['बसपा', '#1d4ed8'],
+  AITC: ['टीएमसी', '#16a34a'],
+  'CPI(M)': ['माकपा', '#b91c1c'],
+  CPI: ['भाकपा', '#b91c1c'],
+  SAD: ['शिअद', '#f59e0b'],
+  RLD: ['रालोद', '#15803d'],
+  'JD(U)': ['जदयू', '#16a34a'],
+  RJD: ['राजद', '#15803d'],
+  NCP: ['राकांपा', '#0891b2'],
+  NPP: ['एनपीपी', '#ca8a04'],
+  NPF: ['एनपीएफ', '#0d9488'],
+  MGP: ['एमजीपी', '#ea580c'],
+  GFP: ['जीएफपी', '#0f766e'],
+  'AD(S)': ['अपना दल (एस)', '#7c3aed'],
+  SBSP: ['सुभासपा', '#ca8a04'],
+  UKD: ['उक्रांद', '#16a34a'],
+  IND: ['निर्दलीय', '#6b7280'],
+}
+
+/** "Bharatiya Janata Party - BJP" → { label: 'भाजपा', short: 'BJP', color } */
+export function partyOf(raw: string): { label: string; short: string; color: string } {
+  const name = raw.replace(/\s+/g, ' ').trim()
+  const m = name.match(/^(.*?)\s+-\s+([A-Za-z()\-.& ]{1,16})$/)
+  const short = (m ? m[2] : /^independent/i.test(name) ? 'IND' : '').trim().toUpperCase().replace(/\s+/g, '')
+  const key = Object.keys(PARTY).find((k) => k.toUpperCase() === short)
+  if (key) return { label: PARTY[key][0], short: key, color: PARTY[key][1] }
+  return { label: (m ? m[1] : name).trim().slice(0, 60), short: short || '', color: '#6b7280' }
+}
+
+/**
+ * Party-wise table → rows. Accepts the page's HTML or text copied from it
+ * ("Bharatiya Janata Party - BJP 207 0 207" per line). The "Total" line is skipped.
+ */
+export function parsePartyTable(input: string): Row[] {
+  const lines: string[][] = []
+  if (/<tr[\s>]/i.test(input)) {
+    for (const tr of input.match(/<tr[\s\S]*?<\/tr>/gi) || []) {
+      const cells = (tr.match(/<t[dh][\s\S]*?<\/t[dh]>/gi) || []).map(strip)
+      if (cells.length >= 4) lines.push(cells)
+    }
+  } else {
+    for (const ln of input.split(/\r?\n/)) {
+      const m = ln.trim().match(/^(.+?)[\s\t|,]+(\d+)[\s\t|,]+(\d+)[\s\t|,]+(\d+)$/)
+      if (m) lines.push([m[1], m[2], m[3], m[4]])
+    }
+  }
+  const rows: Row[] = []
+  for (const c of lines) {
+    const [name, won, leading, total] = [c[0], c[c.length - 3], c[c.length - 2], c[c.length - 1]]
+    if (!/^\d+$/.test(won) || !/^\d+$/.test(leading) || !/^\d+$/.test(total)) continue
+    if (/^(total|कुल)$/i.test(name.trim()) || !name.trim()) continue
+    if (num(won) + num(leading) !== num(total)) continue // not the party-wise table
+    const p = partyOf(name)
+    rows.push({ label: p.label, short: p.short, won: num(won), leading: num(leading), color: p.color })
+  }
+  return rows.sort((a, b) => b.won + b.leading - (a.won + a.leading))
+}
+
+const ECI_HOST = 'results.eci.gov.in'
+
+/** Read the ECI page for one board and save the numbers. Returns what happened (never throws). */
+export async function refreshBoard(payload: Payload, board: any): Promise<{ ok: boolean; rows?: number; error?: string }> {
+  const fail = async (error: string) => {
+    await payload
+      .update({ collection: 'scoreboards' as any, id: board.id, data: { lastError: error.slice(0, 200) } as any, overrideAccess: true, depth: 0 })
+      .catch(() => null)
+    return { ok: false, error }
+  }
+  let url: URL
+  try {
+    url = new URL(String(board.sourceUrl || ''))
+  } catch {
+    return fail('Link sahi nahi hai')
+  }
+  if (url.hostname !== ECI_HOST || url.protocol !== 'https:') return fail(`Sirf https://${ECI_HOST} ka party-wise link chalega`)
+  try {
+    const { fetchText, robotsBlock } = await import('./desk/feeds')
+    if (await robotsBlock(url.toString()).catch(() => null)) return fail('ECI site apne aap padhne nahi deti — table copy karke "Paste" karein')
+    const page = await fetchText(url.toString(), { timeout: 15_000 })
+    const rows = parsePartyTable(page.text)
+    if (!rows.length) return fail('Is page par party-wise table nahi mili (ECI ne roka ho sakta hai) — table copy karke "Paste" karein')
+    await saveRows(payload, board.id, rows, 'ECI')
+    return { ok: true, rows: rows.length }
+  } catch (err: any) {
+    return fail(`ECI page nahi khula (${String(err?.message || err).slice(0, 80)}) — table copy karke "Paste" karein`)
+  }
+}
+
+async function saveRows(payload: Payload, id: number | string, rows: Row[], via: string) {
+  await payload.update({
+    collection: 'scoreboards' as any,
+    id,
+    overrideAccess: true,
+    depth: 0,
+    data: { rows, lastFetchedAt: new Date().toISOString(), lastError: null, lastVia: via } as any,
+  })
+}
+
+// ───────────────────────── 🏏 Cricket ─────────────────────────
+
+const TEAMS_HI: Record<string, string> = {
+  India: 'भारत', Australia: 'ऑस्ट्रेलिया', England: 'इंग्लैंड', Pakistan: 'पाकिस्तान', 'New Zealand': 'न्यूज़ीलैंड', 'South Africa': 'दक्षिण अफ्रीका',
+  'Sri Lanka': 'श्रीलंका', Bangladesh: 'बांग्लादेश', Afghanistan: 'अफ़ग़ानिस्तान', 'West Indies': 'वेस्टइंडीज़', Ireland: 'आयरलैंड', Zimbabwe: 'ज़िम्बाब्वे',
+  Netherlands: 'नीदरलैंड', Nepal: 'नेपाल', Scotland: 'स्कॉटलैंड', 'United Arab Emirates': 'यूएई', Oman: 'ओमान', 'United States of America': 'अमेरिका', Namibia: 'नामीबिया',
+  'India Women': 'भारत महिला', 'Australia Women': 'ऑस्ट्रेलिया महिला', 'England Women': 'इंग्लैंड महिला', 'Pakistan Women': 'पाकिस्तान महिला',
+  'New Zealand Women': 'न्यूज़ीलैंड महिला', 'South Africa Women': 'दक्षिण अफ्रीका महिला', 'Sri Lanka Women': 'श्रीलंका महिला', 'Bangladesh Women': 'बांग्लादेश महिला', 'West Indies Women': 'वेस्टइंडीज़ महिला',
+  'India A': 'भारत ए', 'India U19': 'भारत अंडर-19',
+  'Chennai Super Kings': 'चेन्नई सुपर किंग्स', 'Mumbai Indians': 'मुंबई इंडियंस', 'Royal Challengers Bengaluru': 'आरसीबी', 'Kolkata Knight Riders': 'केकेआर',
+  'Delhi Capitals': 'दिल्ली कैपिटल्स', 'Rajasthan Royals': 'राजस्थान रॉयल्स', 'Punjab Kings': 'पंजाब किंग्स', 'Sunrisers Hyderabad': 'सनराइज़र्स हैदराबाद',
+  'Gujarat Titans': 'गुजरात टाइटंस', 'Lucknow Super Giants': 'लखनऊ सुपर जायंट्स', Chhattisgarh: 'छत्तीसगढ़',
+}
+const hiTeam = (n: string) => TEAMS_HI[n] || n
+
+export type Match = {
+  id: string
+  name: string
+  type: string
+  status: string
+  teams: { name: string; hi: string; score: string }[]
+  live: boolean
+  ended: boolean
+  startsAt?: string
+  venue?: string
+  updates: { at: string; text: string }[]
+}
+
+/** Is this a match our readers follow? India, internationals, IPL sides, Chhattisgarh. */
+const wanted = (teams: string[]) => teams.some((t) => TEAMS_HI[t] !== undefined)
+
+/** One innings line: "243/5 (42.3)" */
+const inn = (s: any) => `${s.r ?? 0}/${s.w ?? 0}${s.o !== undefined ? ` (${s.o})` : ''}`
+
+/** CricAPI v1 "currentMatches" → our matches (defensive: unknown shapes are skipped). */
+export function parseCricket(json: any): Omit<Match, 'updates'>[] {
+  const out: Omit<Match, 'updates'>[] = []
+  for (const m of Array.isArray(json?.data) ? json.data : []) {
+    const teams: string[] = Array.isArray(m?.teams) ? m.teams.map((t: any) => String(t)) : []
+    if (teams.length !== 2 || !m?.id || !wanted(teams)) continue
+    const scores: any[] = Array.isArray(m.score) ? m.score : []
+    const scoreOf = (team: string) =>
+      scores
+        .filter((s) => String(s?.inning || '').toLowerCase().startsWith(team.toLowerCase()))
+        .map(inn)
+        .join(' & ')
+    out.push({
+      id: String(m.id),
+      name: String(m.name || teams.join(' vs ')).slice(0, 160),
+      type: String(m.matchType || '').toUpperCase(),
+      status: String(m.status || '').slice(0, 200),
+      teams: teams.map((t) => ({ name: t, hi: hiTeam(t), score: scoreOf(t) })),
+      live: Boolean(m.matchStarted) && !m.matchEnded,
+      ended: Boolean(m.matchEnded),
+      startsAt: m.dateTimeGMT ? `${String(m.dateTimeGMT).replace(/Z$/, '')}Z` : undefined,
+      venue: m.venue ? String(m.venue).slice(0, 120) : undefined,
+    })
+  }
+  return out
+}
+
+async function cacheDb(payload: Payload) {
+  const db = (payload.db as any).drizzle
+  await db.run(sql`CREATE TABLE IF NOT EXISTS live_cache (key text PRIMARY KEY NOT NULL, json text, at text)`)
+  return db
+}
+async function cacheGet(payload: Payload, key: string): Promise<{ value: any; at: number } | null> {
+  const db = await cacheDb(payload)
+  const row: any = await db.get(sql`SELECT json, at FROM live_cache WHERE key = ${key}`)
+  if (!row) return null
+  const json = row.json ?? row[0]
+  const at = row.at ?? row[1]
+  try {
+    return { value: JSON.parse(json), at: Date.parse(at) || 0 }
+  } catch {
+    return null
+  }
+}
+async function cacheSet(payload: Payload, key: string, value: unknown) {
+  const db = await cacheDb(payload)
+  await db.run(sql`INSERT OR REPLACE INTO live_cache (key, json, at) VALUES (${key}, ${JSON.stringify(value)}, ${new Date().toISOString()})`)
+}
+
+async function env(): Promise<Record<string, any>> {
+  try {
+    const { getCloudflareContext } = await import('@opennextjs/cloudflare')
+    const c = await getCloudflareContext({ async: true })
+    return { ...(process.env as any), ...(c.env as any) }
+  } catch {
+    return process.env as any
+  }
+}
+
+/** Merge fresh scores into what we have: a changed score adds one update line (newest first, 40 kept). */
+export function mergeMatches(old: Match[], fresh: Omit<Match, 'updates'>[], now = new Date().toISOString()): Match[] {
+  const byId = new Map(old.map((m) => [m.id, m]))
+  const out: Match[] = fresh.map((f) => {
+    const prev = byId.get(f.id)
+    const line = f.teams.filter((t) => t.score).map((t) => `${t.hi} ${t.score}`).join(' | ')
+    const was = prev ? prev.teams.filter((t) => t.score).map((t) => `${t.hi} ${t.score}`).join(' | ') : ''
+    const updates = prev?.updates ? [...prev.updates] : []
+    if (line && line !== was) updates.unshift({ at: now, text: line })
+    if (f.ended && f.status && (!prev || prev.status !== f.status)) updates.unshift({ at: now, text: `🏁 ${f.status}` })
+    return { ...f, updates: updates.slice(0, 40) }
+  })
+  // keep a finished match visible for 6 hours after it leaves the feed
+  for (const m of old) {
+    if (!out.some((x) => x.id === m.id) && m.ended && m.updates[0] && Date.now() - Date.parse(m.updates[0].at) < 6 * 3600_000) out.push(m)
+  }
+  return out.sort((a, b) => Number(b.live) - Number(a.live) || Number(a.ended) - Number(b.ended))
+}
+
+export async function refreshCricket(payload: Payload, opts: { force?: boolean } = {}): Promise<{ ok: boolean; matches?: number; error?: string; skipped?: string }> {
+  const e = await env()
+  const key = e.CRICKET_API_KEY
+  if (!key) return { ok: false, skipped: 'CRICKET_API_KEY secret nahi hai' }
+  const cached = await cacheGet(payload, 'cricket')
+  const old: Match[] = cached?.value?.matches || []
+  // free plan = 100 calls a day → every 15 minutes; CRICKET_POLL_MIN lowers it on a paid plan
+  const gap = Math.max(1, Number(e.CRICKET_POLL_MIN) || 15) * 60_000
+  if (!opts.force && cached && Date.now() - cached.at < gap - 20_000) return { ok: true, skipped: 'abhi taza hai', matches: old.length }
+  if (key === 'mock-for-tests') {
+    // test harness only: a fixed match whose score moves, so the flow can be checked without the real API
+    const n = (old[0]?.updates.length || 0) + 1
+    const matches = mergeMatches(
+      old,
+      parseCricket({ data: [{ id: 'mock1', name: 'India vs New Zealand, 2nd ODI', matchType: 'odi', status: 'Live', venue: 'Raipur', teams: ['India', 'New Zealand'], score: [{ r: 286, w: 7, o: 50, inning: 'India Inning 1' }, { r: 200 + n * 7, w: n, o: 40 + n, inning: 'New Zealand Inning 1' }], matchStarted: true, matchEnded: false }] }),
+    )
+    await cacheSet(payload, 'cricket', { matches, hits: 'mock' })
+    return { ok: true, matches: matches.length }
+  }
+  try {
+    const res = await fetch(`https://api.cricapi.com/v1/currentMatches?apikey=${encodeURIComponent(String(key))}&offset=0`, { signal: AbortSignal.timeout(15_000) })
+    const j: any = await res.json().catch(() => null)
+    if (!res.ok || !j || j.status !== 'success') {
+      const error = String(j?.reason || j?.status || `HTTP ${res.status}`).slice(0, 160)
+      await cacheSet(payload, 'cricket', { matches: old, error })
+      return { ok: false, error }
+    }
+    const matches = mergeMatches(old, parseCricket(j))
+    await cacheSet(payload, 'cricket', { matches, hits: j.info ? `${j.info.hitsToday}/${j.info.hitsLimit}` : undefined })
+    return { ok: true, matches: matches.length }
+  } catch (err: any) {
+    return { ok: false, error: String(err?.message || err).slice(0, 160) }
+  }
+}
+
+let lastTick = 0
+/** Cron (every minute): refresh auto election boards every 3 minutes and cricket when due. Never throws. */
+export async function tickScores(payload: Payload) {
+  try {
+    await refreshCricket(payload)
+    if (Date.now() - lastTick < 170_000) return
+    lastTick = Date.now()
+    const res = await payload.find({
+      collection: 'scoreboards' as any,
+      where: { and: [{ active: { equals: true } }, { auto: { equals: true } }, { sourceUrl: { exists: true } }] },
+      limit: 6,
+      depth: 0,
+      overrideAccess: true,
+    })
+    for (const b of res.docs as any[]) {
+      // be polite to the ECI site: one read per board in ~3 minutes, whichever server instance runs
+      if (b.sourceUrl && (!b.lastFetchedAt || Date.now() - Date.parse(b.lastFetchedAt) > 150_000)) await refreshBoard(payload, b)
+    }
+  } catch (err) {
+    payload.logger.error({ err, msg: 'scores tick failed' })
+  }
+}
+
+const boardOut = (b: any) => {
+  const rows = (b.rows || []).map((r: any) => ({ label: r.label, short: r.short || '', won: r.won || 0, leading: r.leading || 0, color: r.color || '#6b7280' }))
+  const done = rows.reduce((n: number, r: any) => n + r.won + r.leading, 0)
+  return {
+    id: b.id,
+    title: b.title,
+    kind: b.kind,
+    note: b.note || '',
+    totalSeats: b.totalSeats || 0,
+    majority: b.majority || (b.totalSeats ? Math.floor(b.totalSeats / 2) + 1 : 0),
+    rows,
+    counted: done,
+    declared: rows.reduce((n: number, r: any) => n + r.won, 0),
+    updatedAt: b.lastFetchedAt || b.updatedAt,
+    official: b.lastVia === 'ECI' || b.lastVia === 'paste',
+  }
+}
+
+const mgr = (req: any) => hasRole(req.user, 'admin', 'editor')
+
+export const scoreEndpoints: Endpoint[] = [
+  {
+    // GET /api/scoreboards/live — everything the site shows: active tallies + cricket matches
+    path: '/live',
+    method: 'get',
+    handler: async (req) => {
+      const [boards, cricket] = await Promise.all([
+        req.payload.find({ collection: 'scoreboards' as any, where: { active: { equals: true } }, sort: '-updatedAt', limit: 6, depth: 0, overrideAccess: true }),
+        cacheGet(req.payload, 'cricket').catch(() => null),
+      ])
+      const fresh = cricket && Date.now() - cricket.at < 3 * 3600_000
+      return Response.json(
+        { boards: boards.docs.map(boardOut), matches: fresh ? cricket!.value?.matches || [] : [], at: new Date().toISOString() },
+        { headers: { 'Cache-Control': 'public, max-age=30' } },
+      )
+    },
+  },
+  {
+    // POST /api/scoreboards/:id/refresh — read the ECI page now
+    path: '/:id/refresh',
+    method: 'post',
+    handler: async (req) => {
+      if (!mgr(req)) return Response.json({ error: 'Anumati nahi' }, { status: 403 })
+      const b: any = await req.payload.findByID({ collection: 'scoreboards' as any, id: req.routeParams?.id as string, depth: 0, overrideAccess: true }).catch(() => null)
+      if (!b) return Response.json({ error: 'Nahi mila' }, { status: 404 })
+      return Response.json(await refreshBoard(req.payload, b))
+    },
+  },
+  {
+    // POST /api/scoreboards/:id/paste { text } — table copied from the ECI page
+    path: '/:id/paste',
+    method: 'post',
+    handler: async (req) => {
+      if (!mgr(req)) return Response.json({ error: 'Anumati nahi' }, { status: 403 })
+      const body: any = await (req as any).json?.().catch(() => ({}))
+      const rows = parsePartyTable(String(body?.text || ''))
+      if (!rows.length) return Response.json({ ok: false, error: 'Table samajh nahi aayi. Har line aise ho: Party ka naam, Won, Leading, Total' })
+      await saveRows(req.payload, req.routeParams?.id as string, rows, 'paste')
+      return Response.json({ ok: true, rows: rows.length })
+    },
+  },
+  {
+    // POST /api/scoreboards/cricket-refresh — fetch cricket now (shows why it is off / failing)
+    path: '/cricket-refresh',
+    method: 'post',
+    handler: async (req) => {
+      if (!mgr(req)) return Response.json({ error: 'Anumati nahi' }, { status: 403 })
+      const r = await refreshCricket(req.payload, { force: true })
+      const c = await cacheGet(req.payload, 'cricket').catch(() => null)
+      return Response.json({ ...r, hits: c?.value?.hits, list: (c?.value?.matches || []).map((m: Match) => `${m.name} — ${m.status}`) })
+    },
+  },
+]

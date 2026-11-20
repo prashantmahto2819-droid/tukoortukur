@@ -31,6 +31,7 @@ import { Dashboard as Dashboard_16b88e9b8c48e393fa86591406efd08f } from '../../.
 import { DeskNavLink as DeskNavLink_f466f2f5352654d11f874cd2ad2d4f06 } from '../../../components/admin/DeskNavLink'
 import { R2ClientUploadHandler as R2ClientUploadHandler_85cc02ed84006fcc91d3aff39dda669d } from '@payloadcms/storage-r2/client'
 import { NewsDeskView as NewsDeskView_06cd2d7a581fb0c9780ac08ad299c52a } from '../../../components/admin/NewsDesk'
+import { ScoreTools as ScoreTools_0b4c1520d27752e7b33d9da2126709ef } from '../../../components/admin/ScoreTools'
 import { LogoutNavLink as LogoutNavLink_335b79e641d425e0c812870af4168c73 } from '../../../components/admin/LogoutNavLink'
 import { RelayRowLabel as RelayRowLabel_63d6ed5552a8136f4bb9f959665dfe0a } from '../../../components/admin/RelayRowLabel'
 import { RelayTools as RelayTools_8310f99131dd1786371f32a5763cef96 } from '../../../components/admin/RelayTools'
@@ -70,6 +71,7 @@ export const importMap = {
   "/components/admin/DeskNavLink#DeskNavLink": DeskNavLink_f466f2f5352654d11f874cd2ad2d4f06,
   "@payloadcms/storage-r2/client#R2ClientUploadHandler": R2ClientUploadHandler_85cc02ed84006fcc91d3aff39dda669d,
   "/components/admin/NewsDesk#NewsDeskView": NewsDeskView_06cd2d7a581fb0c9780ac08ad299c52a,
+  "/components/admin/ScoreTools#ScoreTools": ScoreTools_0b4c1520d27752e7b33d9da2126709ef,
   "/components/admin/LogoutNavLink#LogoutNavLink": LogoutNavLink_335b79e641d425e0c812870af4168c73,
   "/components/admin/RelayRowLabel#RelayRowLabel": RelayRowLabel_63d6ed5552a8136f4bb9f959665dfe0a,
   "/components/admin/RelayTools#RelayTools": RelayTools_8310f99131dd1786371f32a5763cef96,

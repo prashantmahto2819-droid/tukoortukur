@@ -83,6 +83,7 @@ export async function mainEntries(): Promise<Entry[]> {
     ...both('/advertise', { priority: 0.3 }),
     ...both('/grievance', { priority: 0.3 }),
     ...both('/send-news', { priority: 0.4 }),
+    ...both('/scores', { priority: 0.6 }),
     ...cats.filter((c: any) => !c.seo?.noIndex).flatMap((c: any) => both(`/${c.slug}`, { changefreq: 'hourly', priority: 0.8 })),
     ...(lives.docs as any[]).flatMap((l) => hiOnly(`/live/${l.slug}`, { lastmod: l.updatedAt })),
     ...(stories.docs as any[]).flatMap((s) => hiOnly(`/web-stories/${s.slug}`, { lastmod: s.updatedAt })),

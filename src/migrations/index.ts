@@ -13,6 +13,7 @@ import * as migration_20261115_010000_relay_vivid from './20261115_010000_relay_
 import * as migration_20261120_090000_comments_polls from './20261120_090000_comments_polls';
 import * as migration_20261120_140000_bulletin from './20261120_140000_bulletin';
 import * as migration_20261120_150000_reader_tips from './20261120_150000_reader_tips';
+import * as migration_20261120_160000_scoreboards from './20261120_160000_scoreboards';
 
 export const migrations = [
   {
@@ -89,5 +90,10 @@ export const migrations = [
     up: migration_20261120_150000_reader_tips.up,
     down: migration_20261120_150000_reader_tips.down,
     name: '20261120_150000_reader_tips',
+  },
+  {
+    up: migration_20261120_160000_scoreboards.up,
+    down: migration_20261120_160000_scoreboards.down,
+    name: '20261120_160000_scoreboards',
   },
 ];
