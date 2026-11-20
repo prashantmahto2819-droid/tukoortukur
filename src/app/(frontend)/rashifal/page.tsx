@@ -105,7 +105,10 @@ function Block({ r, hi, title, anchor }: { r: KRashifal; hi: boolean; title: str
 export default async function RashifalPage() {
   const lang = await getLang()
   const hi = lang === 'hi'
-  const d = await load()
+  const raw = await load()
+  // twelve identical lines are not a rashifal: such a block is held back until the engine sends real text
+  const usable = (r: KRashifal | null | undefined) => (r && new Set(r.signs.map((x) => x.text_hi || x.summary_hi || '')).size >= 6 ? r : null)
+  const d = raw ? { ...raw, daily: usable(raw.daily), weekly: usable(raw.weekly) } : null
   const dFmt = (iso: string, long = false) => new Intl.DateTimeFormat(hi ? 'hi-IN' : 'en-IN', { day: 'numeric', month: long ? 'long' : 'short', ...(long ? { weekday: 'long', year: 'numeric' } : {}), timeZone: 'UTC' }).format(new Date(iso))
   const any = d?.daily || d?.weekly
   return (
