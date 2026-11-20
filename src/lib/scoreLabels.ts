@@ -19,4 +19,11 @@ export const scoreLabels = (lang: Lang) => ({
   updates: t(lang, 'sbUpdates'),
   cricket: t(lang, 'sbCricket'),
   provisional: t(lang, 'sbProvisional'),
+  seatFind: t(lang, 'seatFind'),
+  seatHint: t(lang, 'seatHint'),
+  seatWon: t(lang, 'seatWon'),
+  seatLeading: t(lang, 'seatLeading'),
+  seatSecond: t(lang, 'seatSecond'),
+  seatRound: t(lang, 'seatRound'),
+  seatAll: t(lang, 'seatAll'),
 })

@@ -4,7 +4,70 @@ import { useEffect, useState } from 'react'
 type Row = { label: string; short: string; won: number; leading: number; color: string }
 type Board = { id: number; title: string; kind: string; note: string; totalSeats: number; majority: number; rows: Row[]; counted: number; declared: number; updatedAt: string; official: boolean }
 type Match = { id: string; name: string; type: string; status: string; teams: { name: string; hi: string; score: string }[]; live: boolean; ended: boolean; venue?: string; updates: { at: string; text: string }[] }
-type Labels = Record<'won' | 'leading' | 'total' | 'majority' | 'of' | 'seats' | 'updated' | 'sourceEci' | 'sourceDesk' | 'live' | 'result' | 'upcoming' | 'all' | 'none' | 'updates' | 'cricket' | 'provisional', string>
+type Seat = { no: number; name: string; lead: string; leadParty: string; leadShort: string; color: string; trail: string; trailParty: string; margin: number; round: string; status: string; declared: boolean }
+
+/** 🔎 "अपनी सीट खोजें": seat-by-seat results of one election board (only on the /scores page). */
+function SeatFinder({ boardId, hi, labels }: { boardId: number; hi: boolean; labels: Labels }) {
+  const [seats, setSeats] = useState<Seat[] | null>(null)
+  const [q, setQ] = useState('')
+  const [all, setAll] = useState(false)
+  useEffect(() => {
+    let stop = false
+    const load = () =>
+      fetch(`/api/scoreboards/${boardId}/seats`)
+        .then((r) => r.json())
+        .then((j) => !stop && setSeats(j.seats || []))
+        .catch(() => !stop && setSeats((x) => x || []))
+    load()
+    const id = setInterval(() => document.visibilityState === 'visible' && load(), 120_000)
+    return () => {
+      stop = true
+      clearInterval(id)
+    }
+  }, [boardId])
+  if (!seats || !seats.length) return null
+  const needle = q.trim().toLowerCase()
+  const found = needle ? seats.filter((s) => `${s.name} ${s.lead} ${s.trail} ${s.leadShort} ${s.leadParty} ${s.no}`.toLowerCase().includes(needle)) : seats
+  const shown = all || needle ? found.slice(0, 500) : found.slice(0, 10)
+  return (
+    <div className="seats">
+      <h3>🔎 {labels.seatFind}</h3>
+      <input className="seat-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={labels.seatHint} aria-label={labels.seatFind} />
+      <p className="sb-note">
+        {found.length} / {seats.length} {labels.seats}
+      </p>
+      <ul className="seat-list">
+        {shown.map((s) => (
+          <li key={s.no}>
+            <div className="seat-top">
+              <b>
+                {s.name} <small>#{s.no}</small>
+              </b>
+              <span className={`mt-tag ${s.declared ? '' : 'live'}`}>{s.declared ? labels.seatWon : labels.seatLeading}</span>
+            </div>
+            <div className="seat-lead">
+              <i style={{ background: s.color }} />
+              <span>
+                <b>{s.lead}</b> ({hi ? s.leadParty : s.leadShort || s.leadParty})
+              </span>
+              <strong>+{s.margin.toLocaleString('en-IN')}</strong>
+            </div>
+            <div className="seat-trail">
+              {labels.seatSecond}: {s.trail} ({s.trailParty}){s.round ? ` · ${labels.seatRound} ${s.round}` : ''}
+            </div>
+          </li>
+        ))}
+      </ul>
+      {!needle && !all && found.length > 10 && (
+        <button type="button" className="btn btn-ghost" onClick={() => setAll(true)}>
+          {labels.seatAll} ({seats.length})
+        </button>
+      )}
+    </div>
+  )
+}
+
+type Labels = Record<'won' | 'leading' | 'total' | 'majority' | 'of' | 'seats' | 'updated' | 'sourceEci' | 'sourceDesk' | 'live' | 'result' | 'upcoming' | 'all' | 'none' | 'updates' | 'cricket' | 'provisional' | 'seatFind' | 'seatHint' | 'seatWon' | 'seatLeading' | 'seatSecond' | 'seatRound' | 'seatAll', string>
 
 const time = (iso: string, hi: boolean) => new Date(iso).toLocaleTimeString(hi ? 'hi-IN' : 'en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
 
@@ -92,9 +155,10 @@ export function LiveScores({ lang, labels, full = false }: { lang: 'hi' | 'en'; 
             </p>
             {!full && (
               <a className="sb-more" href={`${hi ? '' : '/en'}/scores`}>
-                {labels.all} →
+                {b.kind === 'election' ? labels.seatFind : labels.all} →
               </a>
             )}
+            {full && b.kind === 'election' && <SeatFinder boardId={b.id} hi={hi} labels={labels} />}
           </section>
         )
       })}

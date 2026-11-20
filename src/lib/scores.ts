@@ -53,11 +53,38 @@ const PARTY: Record<string, [string, string]> = {
   IND: ['निर्दलीय', '#6b7280'],
 }
 
+/** Full ECI party name → short code (the constituency table gives only the full name). */
+const PARTY_FULL: Record<string, string> = {
+  'bharatiya janata party': 'BJP',
+  'indian national congress': 'INC',
+  'aam aadmi party': 'AAAP',
+  'samajwadi party': 'SP',
+  'bahujan samaj party': 'BSP',
+  'all india trinamool congress': 'AITC',
+  'communist party of india (marxist)': 'CPI(M)',
+  'communist party of india': 'CPI',
+  'shiromani akali dal': 'SAD',
+  'rashtriya lok dal': 'RLD',
+  'janata dal (united)': 'JD(U)',
+  'rashtriya janata dal': 'RJD',
+  'nationalist congress party': 'NCP',
+  "national people's party": 'NPP',
+  'naga peoples front': 'NPF',
+  'maharashtrawadi gomantak party': 'MGP',
+  'goa forward party': 'GFP',
+  'apna dal (soneylal)': 'AD(S)',
+  'suheldev bharatiya samaj party': 'SBSP',
+  'uttarakhand kranti dal': 'UKD',
+  independent: 'IND',
+}
+
 /** "Bharatiya Janata Party - BJP" → { label: 'भाजपा', short: 'BJP', color } */
 export function partyOf(raw: string): { label: string; short: string; color: string } {
   const name = raw.replace(/\s+/g, ' ').trim()
   const m = name.match(/^(.*?)\s+-\s+([A-Za-z()\-.& ]{1,16})$/)
   const short = (m ? m[2] : /^independent/i.test(name) ? 'IND' : '').trim().toUpperCase().replace(/\s+/g, '')
+  const full = PARTY_FULL[name.toLowerCase()]
+  if (full && !m) return { label: PARTY[full][0], short: full, color: PARTY[full][1] }
   const key = Object.keys(PARTY).find((k) => k.toUpperCase() === short)
   if (key) return { label: PARTY[key][0], short: key, color: PARTY[key][1] }
   return { label: (m ? m[1] : name).trim().slice(0, 60), short: short || '', color: '#6b7280' }
@@ -296,6 +323,10 @@ export async function tickScores(payload: Payload) {
     for (const b of res.docs as any[]) {
       // be polite to the ECI site: one read per board in ~3 minutes, whichever server instance runs
       if (b.sourceUrl && (!b.lastFetchedAt || Date.now() - Date.parse(b.lastFetchedAt) > 150_000)) await refreshBoard(payload, b)
+      if (b.sourceUrl && b.kind === 'election') {
+        const sc = await cacheGet(payload, `seats:${b.id}`).catch(() => null)
+        if (!sc || Date.now() - sc.at > 330_000) await refreshSeats(payload, b)
+      }
     }
   } catch (err) {
     payload.logger.error({ err, msg: 'scores tick failed' })
@@ -364,6 +395,49 @@ export const scoreEndpoints: Endpoint[] = [
     },
   },
   {
+    // GET /api/scoreboards/:id/seats — seat-by-seat results of an active board
+    path: '/:id/seats',
+    method: 'get',
+    handler: async (req) => {
+      const id = req.routeParams?.id as string
+      const b: any = await req.payload.findByID({ collection: 'scoreboards' as any, id, depth: 0, overrideAccess: true }).catch(() => null)
+      if (!b || !b.active) return Response.json({ seats: [] }, { status: 404 })
+      const c = await cacheGet(req.payload, `seats:${id}`).catch(() => null)
+      return Response.json({ seats: c?.value?.seats || [], at: c ? new Date(c.at).toISOString() : null }, { headers: { 'Cache-Control': 'public, max-age=60' } })
+    },
+  },
+  {
+    // POST /api/scoreboards/:id/refresh-seats — read ECI's constituency pages now
+    path: '/:id/refresh-seats',
+    method: 'post',
+    handler: async (req) => {
+      if (!mgr(req)) return Response.json({ error: 'Anumati nahi' }, { status: 403 })
+      const b: any = await req.payload.findByID({ collection: 'scoreboards' as any, id: req.routeParams?.id as string, depth: 0, overrideAccess: true }).catch(() => null)
+      if (!b) return Response.json({ error: 'Nahi mila' }, { status: 404 })
+      return Response.json(await refreshSeats(req.payload, b))
+    },
+  },
+  {
+    // POST /api/scoreboards/:id/paste-seats { text, clear } — rows copied from ECI's constituency table (page by page; they add up)
+    path: '/:id/paste-seats',
+    method: 'post',
+    handler: async (req) => {
+      if (!mgr(req)) return Response.json({ error: 'Anumati nahi' }, { status: 403 })
+      const id = req.routeParams?.id as string
+      const body: any = await (req as any).json?.().catch(() => ({}))
+      if (body?.clear) {
+        await cacheSet(req.payload, `seats:${id}`, { seats: [] })
+        return Response.json({ ok: true, total: 0 })
+      }
+      const fresh = parseSeats(String(body?.text || ''))
+      if (!fresh.length) return Response.json({ ok: false, error: 'Seat ki table samajh nahi aayi. ECI ke "Constituency Wise" page ki poori table copy karke chipkaayein.' })
+      const old = (await cacheGet(req.payload, `seats:${id}`))?.value?.seats || []
+      const all = mergeSeats(old, fresh)
+      await cacheSet(req.payload, `seats:${id}`, { seats: all })
+      return Response.json({ ok: true, added: fresh.length, total: all.length })
+    },
+  },
+  {
     // POST /api/scoreboards/cricket-refresh — fetch cricket now (shows why it is off / failing)
     path: '/cricket-refresh',
     method: 'post',
@@ -375,3 +449,136 @@ export const scoreEndpoints: Endpoint[] = [
     },
   },
 ]
+
+
+// ───────────────────────── 🗳️ Seat-by-seat results ─────────────────────────
+
+export type Seat = {
+  no: number
+  name: string
+  lead: string
+  leadParty: string
+  leadShort: string
+  color: string
+  trail: string
+  trailParty: string
+  margin: number
+  round: string
+  status: string
+  declared: boolean
+}
+
+const titleCase = (v: string) => v.toLowerCase().replace(/(^|[\s\-.(])([a-z])/g, (_, a, b) => a + b.toUpperCase())
+/** "Bharatiya Janata Partyi Party Wise State Trends …" → "Bharatiya Janata Party" */
+const partyCell = (v: string) => {
+  const cut = v.split(/\s*i?\s*Party Wise State Trends/i)
+  return (cut.length > 1 ? cut[0].replace(/i$/, '') : v.replace(/\s+i$/, '')).trim()
+}
+
+function seatFrom(c: string[]): Seat | null {
+  if (c.length < 9) return null
+  const [name, no, lead, lp, trail, tp, margin, round, status] = c
+  if (!/^\d{1,3}$/.test(no.trim()) || !name.trim() || /^constituency$/i.test(name.trim())) return null
+  const p = partyOf(partyCell(lp))
+  const t = partyOf(partyCell(tp))
+  return {
+    no: Number(no),
+    name: titleCase(name.trim()).slice(0, 60),
+    lead: titleCase(lead.trim()).slice(0, 70),
+    leadParty: p.label,
+    leadShort: p.short,
+    color: p.color,
+    trail: titleCase(trail.trim()).slice(0, 70),
+    trailParty: t.short || t.label,
+    margin: num(margin),
+    round: round.trim().slice(0, 12),
+    status: status.trim().slice(0, 40),
+    declared: /declared/i.test(status),
+  }
+}
+
+/** Top-level cells of every row of the outermost data table (cells may contain nested tooltip tables). */
+function outerRows(html: string): string[][] {
+  const rows: string[][] = []
+  const re = /<(\/?)(table|tr|td|th)\b[^>]*>/gi
+  let depth = 0 // table depth
+  let rowDepth = -1
+  let cell: { start: number; depth: number } | null = null
+  let cur: string[] | null = null
+  let m: RegExpExecArray | null
+  while ((m = re.exec(html))) {
+    const close = m[1] === '/'
+    const tag = m[2].toLowerCase()
+    if (tag === 'table') depth += close ? -1 : 1
+    else if (tag === 'tr') {
+      if (!close && !cell) {
+        cur = []
+        rowDepth = depth
+      } else if (close && cur && depth === rowDepth && !cell) {
+        rows.push(cur)
+        cur = null
+      }
+    } else if (cur && depth === rowDepth) {
+      if (!close && !cell) cell = { start: re.lastIndex, depth }
+      else if (close && cell && cell.depth === depth) {
+        cur.push(strip(html.slice(cell.start, m.index)))
+        cell = null
+      }
+    }
+  }
+  return rows
+}
+
+/** Constituency-wise page (HTML) or rows copied from it (tab-separated text) → seats. */
+export function parseSeats(input: string): Seat[] {
+  const out: Seat[] = []
+  if (/<tr[\s>]/i.test(input)) {
+    for (const r of outerRows(input)) {
+      const s = seatFrom(r)
+      if (s) out.push(s)
+    }
+  } else {
+    for (const ln of input.split(/\r?\n/)) {
+      const cells = ln.split(/\t+|\s{2,}|\s*\|\s*/).map((x) => x.trim()).filter((x) => x && x !== 'i')
+      const s = seatFrom(cells)
+      if (s) out.push(s)
+    }
+  }
+  return out
+}
+
+/** partywiseresult-S25.htm → (n) => …/statewiseS25{n}.htm */
+function seatPages(sourceUrl: string): ((n: number) => string) | null {
+  const m = String(sourceUrl || '').match(/^(https:\/\/results\.eci\.gov\.in\/[^/]+\/)partywiseresult-([A-Z]\d{2})\.htm/i)
+  return m ? (n) => `${m[1]}statewise${m[2]}${n}.htm` : null
+}
+
+const mergeSeats = (old: Seat[], fresh: Seat[]) => {
+  const by = new Map(old.map((s) => [s.no, s]))
+  for (const s of fresh) by.set(s.no, s)
+  return [...by.values()].sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/** Read all constituency pages of a board's state (20 seats a page). Never throws. */
+export async function refreshSeats(payload: Payload, board: any): Promise<{ ok: boolean; seats?: number; error?: string }> {
+  const page = seatPages(board.sourceUrl)
+  if (!page) return { ok: false, error: 'Seat-wise ke liye party-wise link "…/partywiseresult-S24.htm" jaisa hona chahiye' }
+  try {
+    const { fetchText } = await import('./desk/feeds')
+    const max = Math.min(25, Math.max(1, Math.ceil((Number(board.totalSeats) || 500) / 20)))
+    let all: Seat[] = []
+    for (let n = 1; n <= max; n += 3) {
+      const got = await Promise.all(
+        [n, n + 1, n + 2].filter((x) => x <= max).map((x) => fetchText(page(x), { timeout: 15_000 }).then((r) => parseSeats(r.text)).catch(() => [] as Seat[])),
+      )
+      all = all.concat(...got)
+      if (got.some((g) => !g.length)) break // past the last page (or blocked)
+    }
+    if (!all.length) return { ok: false, error: 'Seat-wise pages nahi khule (ECI ne roka ho sakta hai) — seat ki table copy karke "Paste" karein' }
+    const old = (await cacheGet(payload, `seats:${board.id}`))?.value?.seats || []
+    await cacheSet(payload, `seats:${board.id}`, { seats: mergeSeats(old, all) })
+    return { ok: true, seats: all.length }
+  } catch (err: any) {
+    return { ok: false, error: String(err?.message || err).slice(0, 120) }
+  }
+}

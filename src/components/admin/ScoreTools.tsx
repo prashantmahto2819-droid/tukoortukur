@@ -10,6 +10,8 @@ export function ScoreTools() {
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState('')
   const [cric, setCric] = useState<any>(null)
+  const [seatText, setSeatText] = useState('')
+  const [seatMsg, setSeatMsg] = useState('')
   const call = async (key: string, path: string, body?: unknown) => {
     setBusy(key)
     setMsg('')
@@ -56,6 +58,55 @@ export function ScoreTools() {
               }}
             >
               {busy === 'p' ? '⏳' : '📋 Paste se aankde bharein'}
+            </button>
+          </div>
+        </>
+      )}
+      {id && (
+        <>
+          <h3>🔎 Seat-dar-seat nateeje (&quot;apni seat khojein&quot;)</h3>
+          <p style={{ margin: '0 0 6px' }}>
+            Upar party-wise link ho to seat-wise pages bhi usi se aate hain (apne aap chalu ho to har ~6 minute). ECI roke to &quot;Constituency Wise&quot; page ki table ek-ek page copy karke yahan chipkaate jaayein — sab judte jaayenge.
+          </p>
+          <div className="td-relay-row">
+            <button
+              type="button"
+              className="btn btn--style-secondary btn--size-small"
+              disabled={!!busy || modified}
+              onClick={async () => {
+                const r = await call('s', `${id}/refresh-seats`)
+                setSeatMsg(r.ok ? `✅ ${r.seats} seat ke nateeje aa gaye` : `❌ ${r.error || 'Nahi ho saka'}`)
+              }}
+            >
+              {busy === 's' ? '⏳ La rahe hain… (1 minute tak lag sakta hai)' : '🔄 ECI se sabhi seatein laayein'}
+            </button>
+            <span>{seatMsg}</span>
+          </div>
+          <textarea value={seatText} onChange={(e) => setSeatText(e.target.value)} rows={4} style={{ width: '100%', fontFamily: 'monospace', fontSize: 13 }} placeholder={'ALIPURDUARS\t12\tPARITOSH DAS\tBharatiya Janata Party\tSUMAN KANJILAL\tAll India Trinamool Congress\t70420\t24/24\tResult Declared'} />
+          <div className="td-relay-row">
+            <button
+              type="button"
+              className="btn btn--style-secondary btn--size-small"
+              disabled={!!busy || seatText.trim().length < 20}
+              onClick={async () => {
+                const r = await call('sp', `${id}/paste-seats`, { text: seatText })
+                setSeatMsg(r.ok ? `✅ ${r.added} seat judi — ab kul ${r.total}` : `❌ ${r.error || 'Nahi ho saka'}`)
+                if (r.ok) setSeatText('')
+              }}
+            >
+              {busy === 'sp' ? '⏳' : '📋 Seat ki table paste karein'}
+            </button>
+            <button
+              type="button"
+              className="btn btn--style-secondary btn--size-small"
+              disabled={!!busy}
+              onClick={async () => {
+                if (!window.confirm('Is scorecard ki sabhi seat-wise jaankari hata dein?')) return
+                await call('sc', `${id}/paste-seats`, { clear: true })
+                setSeatMsg('Seat-wise jaankari hata di gayi')
+              }}
+            >
+              🗑️ Seatein khaali karein
             </button>
           </div>
         </>

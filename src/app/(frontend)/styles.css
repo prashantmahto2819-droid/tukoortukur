@@ -743,3 +743,18 @@ a.col-latest:hover { color: var(--blue-t); }
 .saved-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; border-bottom: 1px solid var(--line); }
 .saved-row .row-card { border: 0; }
 :root[data-theme='dark'] .bottom-nav { background: rgba(14, 22, 38, 0.96); }
+
+/* ================= 🔎 Seat-by-seat results ================= */
+.seats { margin-top: 16px; padding-top: 14px; border-top: 2px solid var(--line); }
+.seats h3 { font-size: 18px; margin: 0 0 8px; color: var(--ink); }
+.seat-q { width: 100%; padding: 11px 14px; border-radius: 12px; border: 2px solid var(--line); font: inherit; background: var(--paper); color: var(--ink); }
+.seat-q:focus { border-color: var(--blue); outline: none; }
+.seat-list { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 8px; }
+.seat-list li { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--wash); }
+.seat-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.seat-top small { color: var(--muted); font-weight: 400; }
+.seat-lead { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.seat-lead i { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.seat-lead span { flex: 1; min-width: 0; }
+.seat-lead strong { font-variant-numeric: tabular-nums; color: var(--ink); }
+.seat-trail { font-size: 13px; color: var(--muted); margin-top: 2px; }
