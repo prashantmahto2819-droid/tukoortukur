@@ -110,6 +110,9 @@ export async function Footer() {
                   <Link href={lp(lang, '/aaj')}>🗓️ {lang === 'hi' ? 'आज: पंचांग, मौसम, भाव' : 'Today: panchang, weather, rates'}</Link>
                 </li>
                 <li>
+                  <Link href={lp(lang, '/epaper')}>📰 {lang === 'hi' ? 'ई-पेपर' : 'E-paper'}</Link>
+                </li>
+                <li>
                   <Link href={lp(lang, '/city')}>📍 {lang === 'hi' ? 'अपने शहर की खबरें' : 'News by city'}</Link>
                 </li>
                 <li>

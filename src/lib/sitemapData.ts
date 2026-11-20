@@ -85,6 +85,7 @@ export async function mainEntries(): Promise<Entry[]> {
     ...both('/send-news', { priority: 0.4 }),
     ...both('/scores', { priority: 0.6 }),
     ...both('/city', { priority: 0.6 }),
+    ...both('/epaper', { priority: 0.6, changefreq: 'daily' }),
     ...both('/aaj', { priority: 0.8, changefreq: 'daily' }),
     ...both('/jobs', { priority: 0.7, changefreq: 'daily' }),
     ...both('/photos', { priority: 0.5 }),
