@@ -11,6 +11,7 @@ import * as migration_20261114_190000_desk_meta from './20261114_190000_desk_met
 import * as migration_20261114_220000_social_relay from './20261114_220000_social_relay';
 import * as migration_20261115_010000_relay_vivid from './20261115_010000_relay_vivid';
 import * as migration_20261120_090000_comments_polls from './20261120_090000_comments_polls';
+import * as migration_20261120_140000_bulletin from './20261120_140000_bulletin';
 
 export const migrations = [
   {
@@ -77,5 +78,10 @@ export const migrations = [
     up: migration_20261120_090000_comments_polls.up,
     down: migration_20261120_090000_comments_polls.down,
     name: '20261120_090000_comments_polls',
+  },
+  {
+    up: migration_20261120_140000_bulletin.up,
+    down: migration_20261120_140000_bulletin.down,
+    name: '20261120_140000_bulletin',
   },
 ];

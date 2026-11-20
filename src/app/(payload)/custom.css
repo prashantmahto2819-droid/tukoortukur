@@ -220,3 +220,6 @@ html[data-theme='light'] {
 .td-second { display: grid; gap: 8px; margin: 4px 0 6px; }
 .td-similar { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 13px; }
 .td-similar li a { font-weight: 600; }
+
+.td-relay-bull { margin: 8px 0 14px; }
+.td-relay-bull pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--theme-elevation-50); border: 1px solid var(--theme-elevation-150); border-radius: 8px; padding: 12px; font: inherit; font-size: 13px; margin: 6px 0 0; }

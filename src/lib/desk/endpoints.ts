@@ -558,6 +558,10 @@ export const deskEndpoints: Endpoint[] = [
     handler: async (req) => {
       const internal = req.headers.get('x-tt-internal') === (await deskToken())
       if (!internal && !isMgr(req)) return fail('Anumati nahi', 403)
+      if (internal && new Date().getUTCMinutes() % 5 === 0) {
+        // 🗞️ the daily bulletin rides on the same cron (checked every 5 minutes)
+        await import('../relay').then((m) => m.maybeSendBulletin(req.payload)).catch((err) => req.payload.logger.error({ err, msg: 'bulletin failed' }))
+      }
       try {
         const r = await runDesk(req.payload, { force: !internal })
         return json({ ok: true, ...r })

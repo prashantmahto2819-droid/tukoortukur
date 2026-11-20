@@ -14,6 +14,7 @@ export const DEFAULT_TEMPLATE = '{breaking}*{title}*\n\n{excerpt}\n\n👉 पू
 
 type Target = {
   id: string
+  bulletin?: boolean
   label?: string
   kind: 'vividrelay' | 'telegram' | 'whapi' | 'webhook'
   relayUrl?: string
@@ -36,6 +37,10 @@ export type RelayPost = {
   category?: string
   categorySlug?: string
   isBreaking?: boolean
+  /** ready-made message (daily bulletin): used as it is instead of the per-channel format */
+  rawText?: string
+  extId?: string
+  event?: string
 }
 
 async function getEnv(): Promise<Record<string, any>> {
@@ -118,7 +123,7 @@ export async function sendTo(t: Target, p: RelayPost, env?: Record<string, any>)
   env = env || (await getEnv())
   const secret = t.secretName ? env[t.secretName] : undefined
   if (!secret) throw new Error(`Secret "${t.secretName}" Cloudflare mein nahi mila`)
-  const text = renderText(t, p)
+  const text = p.rawText ?? renderText(t, p)
   const img = t.withImage !== false ? p.image : undefined
   const signal = AbortSignal.timeout(15000)
 
@@ -130,11 +135,11 @@ export async function sendTo(t: Target, p: RelayPost, env?: Record<string, any>)
       secret,
       '/api/inbound',
       JSON.stringify({
-        id: `tukoortukur-${p.articleId}`,
+        id: p.extId || `tukoortukur-${p.articleId}`,
         event: 'post.published',
         title: `${p.isBreaking ? '🔴 ' : ''}${p.title}`,
         summary: p.excerpt || '',
-        text: (t.template || '').trim() ? text : undefined,
+        text: p.rawText || (t.template || '').trim() ? text : undefined,
         url: p.url,
         image: t.withImage !== false ? p.image || '' : '',
         category: p.categorySlug || '',
@@ -191,7 +196,7 @@ export async function sendTo(t: Target, p: RelayPost, env?: Record<string, any>)
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        event: 'article.published',
+        event: p.event || 'article.published',
         target: t.label,
         chatId: t.chatId || undefined,
         text,
@@ -305,6 +310,31 @@ const adminOnly = (req: any) => hasRole(req.user, 'admin')
 
 export const relayEndpoints: Endpoint[] = [
   {
+    // GET /api/globals/social-relay/bulletin — preview of the bulletin text (nothing is sent)
+    path: '/bulletin',
+    method: 'get',
+    handler: async (req) => {
+      if (!adminOnly(req)) return Response.json({ error: 'Sirf Admin' }, { status: 403 })
+      const g: any = await req.payload.findGlobal({ slug: 'social-relay' as any, overrideAccess: true, depth: 0 })
+      const b = await buildBulletin(req.payload, g, 24)
+      const targets = (g?.targets || []).filter((t: Target) => t.enabled !== false && t.bulletin !== false).map((t: Target) => t.label || t.kind)
+      return Response.json({ ...b, targets, enabled: Boolean(g?.bulletinEnabled), times: parseTimes(g?.bulletinTimes).map((m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`), last: g?.bulletinLast || null })
+    },
+  },
+  {
+    // POST /api/globals/social-relay/bulletin — send it now (admin's own click)
+    path: '/bulletin',
+    method: 'post',
+    handler: async (req) => {
+      if (!adminOnly(req)) return Response.json({ error: 'Sirf Admin' }, { status: 403 })
+      const g: any = await req.payload.findGlobal({ slug: 'social-relay' as any, overrideAccess: true, depth: 0 })
+      const d = new Date(Date.now() + IST)
+      const key = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} manual`
+      const r = await sendBulletin(req.payload, g, key, 24)
+      return Response.json(r)
+    },
+  },
+  {
     // POST /api/globals/social-relay/test  { targetId }  — sends the latest published article (or a sample)
     path: '/test',
     method: 'post',
@@ -373,3 +403,111 @@ export const relayEndpoints: Endpoint[] = [
     },
   },
 ]
+
+
+// ───────────────────────── 🗞️ Daily bulletin ─────────────────────────
+
+const IST = 5.5 * 3600_000
+const pad = (n: number) => String(n).padStart(2, '0')
+const NUM = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟']
+
+/** "07:30, 19:30" → minutes of the day [450, 1170] */
+export function parseTimes(v: unknown): number[] {
+  return [...new Set(
+    String(v || '')
+      .split(/[,;\s]+/)
+      .map((x) => x.trim().match(/^(\d{1,2})[:.](\d{2})$/))
+      .filter((m): m is RegExpMatchArray => !!m && Number(m[1]) < 24 && Number(m[2]) < 60)
+      .map((m) => Number(m[1]) * 60 + Number(m[2])),
+  )].sort((a, b) => a - b)
+}
+
+/** The bulletin text: most-read stories of the period, each with its link. */
+export async function buildBulletin(payload: Payload, g: any, hours = 24) {
+  const site = (process.env.SITE_URL || 'https://tukoortukur.com').replace(/\/$/, '')
+  const now = Date.now()
+  const res = await payload.find({
+    collection: 'articles',
+    locale: 'hi',
+    depth: 1,
+    limit: 40,
+    sort: '-publishedAt',
+    overrideAccess: true,
+    select: { title: true, slug: true, category: true, publishedAt: true, views: true, sensitiveCase: true, isBreaking: true } as any,
+    where: {
+      and: [
+        { _status: { equals: 'published' } },
+        { publishedAt: { less_than_equal: new Date(now).toISOString() } },
+        { publishedAt: { greater_than: new Date(now - hours * 3600_000).toISOString() } },
+      ],
+    },
+  })
+  const count = Math.min(10, Math.max(1, Number(g?.bulletinCount) || 5))
+  const picks = (res.docs as any[])
+    .filter((a) => !a.sensitiveCase && a.title && a.slug)
+    .sort((a, b) => Number(Boolean(b.isBreaking)) - Number(Boolean(a.isBreaking)) || (b.views || 0) - (a.views || 0) || Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
+    .slice(0, count)
+  if (!picks.length) return { text: '', count: 0, title: '' }
+  const d = new Date(now + IST)
+  const date = `${d.getUTCDate()} ${['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'][d.getUTCMonth()]}`
+  const title = `${String(g?.bulletinTitle || '').trim() || 'आज की बड़ी खबरें'} — ${date}`
+  const lines = picks.map((a, i) => {
+    const cat = typeof a.category === 'object' ? a.category?.slug : ''
+    return `${NUM[i]} *${String(a.title).trim()}*\n${site}/${cat || 'news'}/${a.slug}`
+  })
+  const text = `🗞️ *${title}*\n\n${lines.join('\n\n')}\n\n📲 और खबरें: ${site}`
+  return { text, count: picks.length, title }
+}
+
+/** Send the bulletin to every channel/group that has "bulletin" ticked. Never throws. */
+export async function sendBulletin(payload: Payload, g: any, key: string, hours = 24) {
+  const out: { target: string; ok: boolean; status?: string; error?: string }[] = []
+  const b = await buildBulletin(payload, g, hours)
+  if (!b.count) return { sent: out, count: 0, text: '' }
+  const targets: Target[] = (g.targets || []).filter((t: Target) => t.enabled !== false && t.bulletin !== false)
+  const site = (process.env.SITE_URL || 'https://tukoortukur.com').replace(/\/$/, '')
+  const db = await ensureLog(payload)
+  const env = await getEnv()
+  const logId = -Number(key.replace(/\D/g, '').slice(2, 12)) // negative id = a bulletin row in relay_log
+  for (const t of targets) {
+    const post: RelayPost = { articleId: logId, title: b.title, url: site, rawText: b.text, extId: `tukoortukur-bulletin-${key.replace(/\W+/g, '-')}`, event: 'bulletin', categorySlug: 'bulletin', category: 'Bulletin' }
+    try {
+      const st = (await sendTo({ ...t, withImage: false }, post, env)) || 'sent'
+      await db.run(sql`INSERT OR REPLACE INTO relay_log (article_id, target_id, target_label, status, error, at) VALUES (${logId}, ${t.id}, ${`🗞️ ${t.label || t.kind}`}, ${st}, NULL, ${new Date().toISOString()})`)
+      out.push({ target: t.label || t.kind, ok: true, status: st })
+    } catch (err: any) {
+      const msg = String(err?.message || err).slice(0, 300)
+      await db.run(sql`INSERT OR REPLACE INTO relay_log (article_id, target_id, target_label, status, error, at) VALUES (${logId}, ${t.id}, ${`🗞️ ${t.label || t.kind}`}, 'failed', ${msg}, ${new Date().toISOString()})`)
+      out.push({ target: t.label || t.kind, ok: false, error: msg })
+    }
+  }
+  return { sent: out, count: b.count, text: b.text }
+}
+
+/**
+ * Called by the cron every few minutes: when a bulletin time (IST) has come within the last
+ * 20 minutes and that slot was not sent yet, send it once.
+ */
+export async function maybeSendBulletin(payload: Payload) {
+  const g: any = await payload.findGlobal({ slug: 'social-relay' as any, overrideAccess: true, depth: 0 })
+  if (!g || g.enabled === false || !g.bulletinEnabled) return null
+  const times = parseTimes(g.bulletinTimes)
+  if (!times.length) return null
+  const d = new Date(Date.now() + IST)
+  const mins = d.getUTCHours() * 60 + d.getUTCMinutes()
+  const slot = times.filter((t) => mins >= t && mins < t + 20).pop()
+  if (slot === undefined) return null
+  const key = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(Math.floor(slot / 60))}:${pad(slot % 60)}`
+  if (g.bulletinLast === key) return null
+  // claim the slot first so two cron runs can't both send it
+  const db = (payload.db as any).drizzle
+  const claim = await db.run(sql`UPDATE social_relay SET bulletin_last = ${key} WHERE bulletin_last IS NOT ${key}`)
+  if (!(claim?.meta?.changes ?? claim?.changes ?? claim?.rowsAffected ?? 1)) return null
+  // stories since the previous bulletin time (6 to 24 hours)
+  const i = times.indexOf(slot)
+  const prev = times.length > 1 ? times[(i - 1 + times.length) % times.length] : slot
+  const gap = times.length > 1 ? ((slot - prev + 1440) % 1440) / 60 : 24
+  const r = await sendBulletin(payload, g, key, Math.min(24, Math.max(6, gap)))
+  payload.logger.info({ msg: 'bulletin', key, count: r.count, sent: r.sent })
+  return { key, ...r }
+}

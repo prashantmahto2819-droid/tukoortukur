@@ -241,6 +241,15 @@ export async function Dashboard(props: ServerProps) {
     },
     { label: 'Kul khabrein', value: totalPublished, href: '/admin/collections/articles' },
   ]
+  if (isMgr) {
+    const commentsPending = await count('comments', { status: { equals: 'pending' } })
+    stats.push({
+      label: '💬 Tippani jaanch baaki',
+      value: commentsPending,
+      href: '/admin/collections/comments?where[status][equals]=pending',
+      tone: commentsPending ? 'warn' : undefined,
+    })
+  }
   if (isMgr)
     stats.push({
       label: 'Khuli shikayatein',

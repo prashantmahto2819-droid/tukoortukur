@@ -112,6 +112,7 @@ export const SocialRelay: GlobalConfig = {
             { name: 'withImage', type: 'checkbox', defaultValue: true, label: 'Photo ke saath', admin: { width: '20%' } },
           ],
         },
+        { name: 'bulletin', type: 'checkbox', defaultValue: true, label: '🗞️ Roz ka bulletin bhi yahan bhejein' },
         {
           name: 'template',
           type: 'textarea',
@@ -121,6 +122,33 @@ export const SocialRelay: GlobalConfig = {
               'Khaali = default (Vivid Relay mein khaali = wahan ka template). Shabd: {breaking} {title} {excerpt} {url} {category}. *bold* WhatsApp/Telegram dono mein bold dikhega.',
           },
         },
+      ],
+    },
+    {
+      type: 'collapsible',
+      label: '🗞️ Roz ka bulletin (din ki badi khabrein ek sandesh mein)',
+      admin: { initCollapsed: false },
+      fields: [
+        { name: 'bulletinEnabled', type: 'checkbox', defaultValue: false, label: '🟢 Bulletin apne aap bhejein' },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'bulletinTimes',
+              type: 'text',
+              defaultValue: '07:30, 19:30',
+              label: 'Kab (bharatiya samay, 24 ghante wali ghadi)',
+              admin: { width: '40%', description: 'Comma se alag — jaise 07:30, 19:30' },
+              validate: (v: unknown) =>
+                !v || String(v).split(/[,;\s]+/).filter(Boolean).every((x) => /^([01]?\d|2[0-3])[:.][0-5]\d$/.test(x))
+                  ? true
+                  : 'Samay aise likhein: 07:30, 19:30',
+            },
+            { name: 'bulletinCount', type: 'number', defaultValue: 5, min: 1, max: 10, label: 'Kitni khabrein', admin: { width: '20%' } },
+            { name: 'bulletinTitle', type: 'text', defaultValue: 'आज की बड़ी खबरें', label: 'Sheershak', admin: { width: '40%' } },
+          ],
+        },
+        { name: 'bulletinLast', type: 'text', admin: { hidden: true } },
       ],
     },
     {
