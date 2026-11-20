@@ -131,6 +131,7 @@ export default async function HomePage() {
             places={PLACE_LIST.map((p) => ({ name: p.name, en: p.en, cg: p.cg }))}
             labels={{
               title: t(lang, 'myCity'),
+              sendNews: t(lang, 'sendNewsCity'),
               choose: t(lang, 'myCityChoose'),
               pick: t(lang, 'myCityPick'),
               change: t(lang, 'myCityChange'),

@@ -135,3 +135,35 @@ export const pollEndpoints: Endpoint[] = [
     },
   },
 ]
+
+export const tipEndpoints: Endpoint[] = [
+  {
+    // POST /api/reader-tips/send { name, phone, place, message, website } — a reader's news tip for the newsroom
+    path: '/send',
+    method: 'post',
+    handler: async (req) => {
+      const b = await body(req)
+      if (b.website) return json({ ok: true }) // honeypot
+      const name = clean(b.name, 60)
+      const phone = String(b.phone ?? '').replace(/[^0-9+]/g, '').slice(0, 15)
+      const place = clean(b.place, 60)
+      const message = clean(b.message, 2000)
+      if (name.length < 2 || message.length < 20) return json({ error: 'short' }, 400)
+      if (phone && phone.replace(/\D/g, '').length < 10) return json({ error: 'phone' }, 400)
+      const hash = await ipHash(req)
+      const recent = await req.payload.count({
+        collection: 'reader-tips' as any,
+        where: { and: [{ ipHash: { equals: hash } }, { createdAt: { greater_than: new Date(Date.now() - 3600_000).toISOString() } }] },
+        overrideAccess: true,
+      })
+      if (recent.totalDocs >= 3) return json({ error: 'slow' }, 429)
+      await req.payload.create({
+        collection: 'reader-tips' as any,
+        overrideAccess: true,
+        depth: 0,
+        data: { name, phone: phone || undefined, place: place || undefined, message, status: 'new', ipHash: hash } as any,
+      })
+      return json({ ok: true })
+    },
+  },
+]

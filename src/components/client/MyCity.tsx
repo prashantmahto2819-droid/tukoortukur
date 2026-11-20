@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 
 type Place = { name: string; en: string; cg: boolean }
 type Item = { id: number; title: string; href: string; img: string | null; alt: string; cat: string; at: string }
-type Labels = { title: string; choose: string; pick: string; change: string; empty: string; more: string; cg: string; other: string; loading: string }
+type Labels = { sendNews: string; title: string; choose: string; pick: string; change: string; empty: string; more: string; cg: string; other: string; loading: string }
 const KEY = 'tt-city'
 
 const ago = (iso: string, hi: boolean) => {
@@ -122,6 +122,9 @@ export function MyCity({ lang, places, labels }: { lang: 'hi' | 'en'; places: Pl
           </a>
         </div>
       )}
+      <a className="city-send" href={`${hi ? '' : '/en'}/send-news`}>
+        📨 {labels.sendNews} →
+      </a>
     </section>
   )
 }

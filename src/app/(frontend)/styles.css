@@ -655,3 +655,5 @@ a.col-latest:hover { color: var(--blue); }
 .poll-bar span, .poll-bar b { position: relative; }
 .poll-res small { color: #5b6677; }
 .poll-msg { margin: 10px 0 0; font-weight: 700; color: #11663a; }
+.city-send { display: block; margin: 4px 0 12px; padding: 10px 12px; border-radius: 12px; border: 2px dashed var(--line); font-weight: 800; color: var(--red); text-align: center; background: #fff; }
+.city-send:hover { border-color: var(--red); }

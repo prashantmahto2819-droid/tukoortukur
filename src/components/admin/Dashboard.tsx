@@ -243,6 +243,13 @@ export async function Dashboard(props: ServerProps) {
   ]
   if (isMgr) {
     const commentsPending = await count('comments', { status: { equals: 'pending' } })
+    const tipsNew = await count('reader-tips', { status: { equals: 'new' } })
+    stats.push({
+      label: '📨 Paathakon ki nayi khabrein',
+      value: tipsNew,
+      href: '/admin/collections/reader-tips?where[status][equals]=new',
+      tone: tipsNew ? 'warn' : undefined,
+    })
     stats.push({
       label: '💬 Tippani jaanch baaki',
       value: commentsPending,

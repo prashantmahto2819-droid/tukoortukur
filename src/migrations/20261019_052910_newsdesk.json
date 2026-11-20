@@ -10117,6 +10117,13 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "reader_tips_id": {
+          "name": "reader_tips_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
@@ -10299,6 +10306,13 @@
           "name": "payload_locked_documents_rels_polls_id_idx",
           "columns": [
             "polls_id"
+          ],
+          "isUnique": false
+        },
+        "payload_locked_documents_rels_reader_tips_id_idx": {
+          "name": "payload_locked_documents_rels_reader_tips_id_idx",
+          "columns": [
+            "reader_tips_id"
           ],
           "isUnique": false
         }
@@ -10609,6 +10623,19 @@
           "tableTo": "polls",
           "columnsFrom": [
             "polls_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_reader_tips_fk": {
+          "name": "payload_locked_documents_rels_reader_tips_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "reader_tips",
+          "columnsFrom": [
+            "reader_tips_id"
           ],
           "columnsTo": [
             "id"
@@ -12139,6 +12166,146 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "reader_tips": {
+      "name": "reader_tips",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'new'"
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "place": {
+          "name": "place",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "message": {
+          "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "article_id": {
+          "name": "article_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ip_hash": {
+          "name": "ip_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {
+        "reader_tips_status_idx": {
+          "name": "reader_tips_status_idx",
+          "columns": [
+            "status"
+          ],
+          "isUnique": false
+        },
+        "reader_tips_article_idx": {
+          "name": "reader_tips_article_idx",
+          "columns": [
+            "article_id"
+          ],
+          "isUnique": false
+        },
+        "reader_tips_ip_hash_idx": {
+          "name": "reader_tips_ip_hash_idx",
+          "columns": [
+            "ip_hash"
+          ],
+          "isUnique": false
+        },
+        "reader_tips_updated_at_idx": {
+          "name": "reader_tips_updated_at_idx",
+          "columns": [
+            "updated_at"
+          ],
+          "isUnique": false
+        },
+        "reader_tips_created_at_idx": {
+          "name": "reader_tips_created_at_idx",
+          "columns": [
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "reader_tips_article_id_articles_id_fk": {
+          "name": "reader_tips_article_id_articles_id_fk",
+          "tableFrom": "reader_tips",
+          "tableTo": "articles",
+          "columnsFrom": [
+            "article_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },

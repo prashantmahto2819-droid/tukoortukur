@@ -102,6 +102,8 @@ const dict = {
   accept: { hi: 'स्वीकार करें', en: 'Accept' },
   reject: { hi: 'सिर्फ़ ज़रूरी', en: 'Essential only' },
   grievance: { hi: 'शिकायत निवारण', en: 'Grievance Redressal' },
+  sendNews: { hi: '📨 आप भी खबर भेजें', en: '📨 Send us news' },
+  sendNewsCity: { hi: 'आपके शहर में कुछ हुआ है? हमें खबर भेजें', en: 'Something happened in your city? Send us the news' },
   grievanceOfficer: { hi: 'शिकायत अधिकारी', en: 'Grievance Officer' },
   editor: { hi: 'संपादक', en: 'Editor' },
   publisher: { hi: 'प्रकाशक', en: 'Publisher' },

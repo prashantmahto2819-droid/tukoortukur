@@ -30,6 +30,7 @@ import { NewsStories } from './collections/NewsStories'
 import { AiUsage } from './collections/AiUsage'
 import { Comments } from './collections/Comments'
 import { Polls } from './collections/Polls'
+import { ReaderTips } from './collections/ReaderTips'
 import { AiDesk } from './globals/AiDesk'
 import { PushSettings } from './globals/PushSettings'
 import { SocialRelay } from './globals/SocialRelay'
@@ -91,7 +92,7 @@ export default buildConfig({
       },
     },
   },
-  collections: [NewsStories, NewsSources, NewsItems, AiUsage, Articles, Reels, WebStories, LiveBlogs, Categories, Tags, Media, Pages, Ads, Grievances, Users, Columns, Sliders, Subscribers, PushSubscriptions, PushJobs, Comments, Polls],
+  collections: [NewsStories, NewsSources, NewsItems, AiUsage, Articles, Reels, WebStories, LiveBlogs, Categories, Tags, Media, Pages, Ads, Grievances, Users, Columns, Sliders, Subscribers, PushSubscriptions, PushJobs, Comments, Polls, ReaderTips],
   globals: [SiteSettings, PushSettings, SocialRelay, AiDesk],
   // Every news item exists in Hindi (default) and English. Missing English text falls back to Hindi.
   localization: {
