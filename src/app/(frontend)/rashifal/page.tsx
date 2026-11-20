@@ -29,9 +29,9 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-function Card({ s, hi, id }: { s: KSign; hi: boolean; id?: string }) {
+function Card({ s, hi, id, flat }: { s: KSign; hi: boolean; id?: string; flat?: boolean }) {
   const i = ((s.sign % 12) + 12) % 12
-  const stars = typeof s.score === 'number' ? Math.max(1, Math.min(5, s.score + 1)) : 0
+  const stars = !flat && typeof s.score === 'number' ? Math.max(1, Math.min(5, s.score + 1)) : 0
   const text = hi ? s.text_hi || s.summary_hi : s.text_en || s.summary_en
   const colour = hi ? s.lucky_colour_hi : s.lucky_colour
   const remedy = hi ? s.remedy_hi : s.remedy_en
@@ -45,7 +45,7 @@ function Card({ s, hi, id }: { s: KSign; hi: boolean; id?: string }) {
           <h3>{hi ? s.sign_name_hi : `${s.sign_name} (${WEST[i]})`}</h3>
           <small>{hi ? `${WEST[i]} · नाम अक्षर: ${LETTERS[i]}` : s.sign_name_hi}</small>
         </div>
-        {(hi ? s.grade_hi : s.grade_en) ? <em className={`rashi-grade g${Math.min(4, Math.max(0, s.score ?? 2))}`}>{hi ? s.grade_hi : s.grade_en}</em> : null}
+        {!flat && (hi ? s.grade_hi : s.grade_en) ? <em className={`rashi-grade g${Math.min(4, Math.max(0, s.score ?? 2))}`}>{hi ? s.grade_hi : s.grade_en}</em> : null}
       </header>
       {stars > 0 && (
         <p className="rashi-stars" aria-label={hi ? `5 में से ${stars}` : `${stars} of 5`}>
@@ -78,6 +78,8 @@ function Card({ s, hi, id }: { s: KSign; hi: boolean; id?: string }) {
 
 function Block({ r, hi, title, anchor }: { r: KRashifal; hi: boolean; title: string; anchor: string }) {
   const colour = hi ? r.lucky_colour_hi : r.lucky_colour
+  // every sign with the same score says nothing: no stars / grade then
+  const flat = new Set(r.signs.map((x) => x.score)).size < 2
   const perSign = r.signs.some((s) => s.lucky_number != null || s.lucky_colour_hi)
   return (
     <section className="aaj-box" id={anchor}>
@@ -91,7 +93,7 @@ function Block({ r, hi, title, anchor }: { r: KRashifal; hi: boolean; title: str
       ) : null}
       <div className="rashi-list">
         {r.signs.map((s) => (
-          <Card key={s.sign} s={s} hi={hi} id={anchor === 'daily' ? s.sign_name.toLowerCase() : undefined} />
+          <Card key={s.sign} s={s} hi={hi} flat={flat} id={anchor === 'daily' ? s.sign_name.toLowerCase() : undefined} />
         ))}
       </div>
       {(hi ? r.note_hi : r.note_en) ? <p className="aaj-note">{hi ? r.note_hi : r.note_en}</p> : null}

@@ -31,6 +31,15 @@ export default async function TodayPage() {
   const spans = (x?: Span[]) => (x || []).map(span).filter(Boolean).join(', ')
   const till = (name: string | undefined, ends: string | undefined, nextDay?: boolean) =>
     !name ? '' : !ends ? name : hi ? `${name} — ${hm(ends, hi)} तक${nextDay ? ' (अगले दिन)' : ''}` : `${name} — till ${hm(ends, hi)}${nextDay ? ' (next day)' : ''}`
+  // the API gives the tithi at sunrise and when it ends; what comes after is taken from our own calculation,
+  // only when both agree on the end time (within 20 minutes)
+  const then = (ends: string | undefined, ownEnds: number, next: string) => {
+    const m = /^(\d{1,2}):(\d{2})/.exec(ends || '')
+    if (!m) return ''
+    const own = new Date(ownEnds + 19800000)
+    const diff = Math.abs(Number(m[1]) * 60 + Number(m[2]) - (own.getUTCHours() * 60 + own.getUTCMinutes()))
+    return Math.min(diff, 1440 - diff) <= 20 ? (hi ? `, फिर ${next}` : `, then ${next}`) : ''
+  }
   // the fuller panchang from our Kundali engine; the in-house calculation below is the fallback
   const kRows: [string, string][] = !k
     ? []
@@ -39,8 +48,8 @@ export default async function TodayPage() {
           [hi ? 'वार' : 'Day', hi ? k.vara_hi : k.vara],
           [hi ? 'मास' : 'Month', hi ? k.masa_purnimanta_hi : k.masa_purnimanta],
           [hi ? 'पक्ष' : 'Paksha', hi ? k.paksha_hi : k.paksha],
-          [hi ? 'तिथि' : 'Tithi', till(hi ? k.tithi_hi : k.tithi, k.tithi_ends, k.tithi_ends_next_day)],
-          [hi ? 'नक्षत्र' : 'Nakshatra', till(hi ? k.nakshatra_hi : k.nakshatra, k.nakshatra_ends, k.nakshatra_ends_next_day)],
+          [hi ? 'तिथि' : 'Tithi', till(hi ? k.tithi_hi : k.tithi, k.tithi_ends, k.tithi_ends_next_day) + then(k.tithi_ends, p.tithiEnds, hi ? p.tithiNext : p.tithiNextEn)],
+          [hi ? 'नक्षत्र' : 'Nakshatra', till(hi ? k.nakshatra_hi : k.nakshatra, k.nakshatra_ends, k.nakshatra_ends_next_day) + then(k.nakshatra_ends, p.nakshatraEnds, hi ? p.nakshatraNext : p.nakshatraNextEn)],
           [hi ? 'योग' : 'Yoga', till(hi ? k.yoga_hi : k.yoga, k.yoga_ends, k.yoga_ends_next_day)],
           [hi ? 'करण' : 'Karana', till(hi ? k.karana_hi : k.karana, k.karana_ends)],
           [hi ? 'चंद्र राशि' : 'Moon sign', hi ? k.moon_sign_hi : k.moon_sign],

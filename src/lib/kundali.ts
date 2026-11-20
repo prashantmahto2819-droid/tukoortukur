@@ -164,7 +164,15 @@ export async function refreshKundali(payload: Payload, force = false): Promise<{
         const f = await get(`/v1/festivals?year=${y}&${q}`)
         if (Array.isArray(f?.events)) all.push(...f.events)
       }
-      const upcoming = all.filter((x) => typeof x?.date === 'string' && x.date > today && x.date <= till && x.name_hi).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 40).map(tidyEvent)
+      // same day, one name inside the other ("देवउठनी एकादशी" / "देवउठनी (प्रबोधिनी) एकादशी") = one entry, the longer name
+      const bare = (n: string) => n.replace(/\(.*?\)/g, ' ').replace(/\s+/g, ' ').trim()
+      const uniq: KEvent[] = []
+      for (const x of all.filter((x) => typeof x?.date === 'string' && x.date > today && x.date <= till && x.name_hi).sort((a, b) => a.date.localeCompare(b.date))) {
+        const i = uniq.findIndex((u) => u.date === x.date && (bare(u.name_hi).includes(bare(x.name_hi)) || bare(x.name_hi).includes(bare(u.name_hi))))
+        if (i < 0) uniq.push(x)
+        else if (x.name_hi.length > uniq[i].name_hi.length) uniq[i] = x
+      }
+      const upcoming = uniq.slice(0, 40).map(tidyEvent)
       if (upcoming.length) {
         next.festivals = upcoming
         next.festDay = today
