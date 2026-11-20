@@ -513,4 +513,43 @@ await b.close()
   log('NEWPAGES_ERRORS', JSON.stringify(errs))
   await b8.close()
 }
+// 🗓️ today page, 📰 e-paper, 🎓 automatic official notices
+{
+  const H = { Authorization: `JWT ${login.token}`, 'Content-Type': 'application/json' }
+  const f = async (m, path, data, h = H) => { const r = await fetch(base + path, { method: m, headers: h, body: data ? JSON.stringify(data) : undefined }); const t = await r.text(); let j = null; try { j = JSON.parse(t) } catch {}; return { s: r.status, j, t } }
+  const strip = (t) => t.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+  log('RATES_SAVE', (await f('POST', '/api/globals/daily-rates', { rateDate: new Date().toISOString(), city: 'रायपुर', sourceNote: 'IBJA / IOCL', gold24: 128450, gold22: 117750, silver: 158000, petrol: 100.45, diesel: 93.39 })).s, 'anon (403):', (await f('POST', '/api/globals/daily-rates', { gold24: 1 }, { 'Content-Type': 'application/json' })).s)
+  await f('POST', '/api/news-stories/run')
+  await new Promise((r) => setTimeout(r, 125000))
+  const a = await fetch(base + '/aaj?t=' + Date.now()); const at = strip(await a.text())
+  const i = at.indexOf('आज का पंचांग')
+  log('AAJ', a.status, at.slice(i, i + 420))
+  const w = at.indexOf('छत्तीसगढ़ का मौसम'); log('AAJ_WEATHER', at.slice(w, w + 300))
+  const rr = at.indexOf('आज के भाव'); log('AAJ_RATES', at.slice(rr, rr + 260))
+  const hm = strip(await (await fetch(base + '/?ts=' + Date.now())).text()); const hi2 = hm.indexOf('🕉️'); log('HOME_TODAY_STRIP', hm.slice(hi2, hi2 + 160))
+  log('AAJ_EN', (await fetch(base + '/en/aaj')).status)
+  const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10), yest = new Date(Date.now() + 19800000 - 86400000).toISOString().slice(0, 10)
+  for (const u of ['/epaper', `/epaper/${today}`, `/epaper/${yest}`, '/epaper/2999-01-01', '/epaper/abc', '/en/epaper']) { const r = await fetch(base + u + '?e=' + Date.now()); const t = await r.text(); log('EPAPER', u, r.status, 'items', (t.match(/class="ep-item"/g) || []).length, 'lead', t.includes('class="ep-lead"'), 'sections', (t.match(/class="ep-sec"/g) || []).length, strip(t).match(/(इस दिन का अंक[^।]*।|इस अंक में \d+ खबरें|No stories[^.]*\.)/)?.[0] || '') }
+  // official job source + items → notices
+  const jc = (await f('GET', '/api/categories?where[slug][equals]=jobs-education&depth=0&limit=1')).j?.docs?.[0]
+  const src = await f('POST', '/api/news-sources', { name: 'CGPSC — टेस्ट', kind: 'govt', region: 'cg', rights: 'open', url: 'https://psc.cg.gov.in/', feedType: 'page', lang: 'hi', active: true, defaultCategory: jc?.id })
+  log('NOTICE_SRC', src.s, jc?.id)
+  const sid = src.j?.doc?.id
+  for (const [t, l] of [['राज्य सेवा परीक्षा 2026 हेतु विज्ञापन क्रमांक 05/2026', 'https://psc.cg.gov.in/pdf/adv05.pdf'], ['State Service Exam 2025 – Final Result', 'https://psc.cg.gov.in/pdf/result.pdf'], ['Tender notice for supply of computers', 'https://psc.cg.gov.in/pdf/tender.pdf'], ['प्रवेश पत्र: वन सेवा परीक्षा 2026', 'https://psc.cg.gov.in/pdf/admit.pdf']])
+    await f('POST', '/api/news-items', { key: 'ci-' + l, source: sid, title: t, link: l, rights: 'open', publishedAt: new Date().toISOString(), lang: 'hi' })
+  const sy = await f('POST', '/api/notices/sync'); log('NOTICE_SYNC', sy.s, JSON.stringify(sy.j))
+  const sy2 = await f('POST', '/api/notices/sync'); log('NOTICE_SYNC_AGAIN (added 0)', JSON.stringify(sy2.j))
+  log('NOTICE_SYNC_ANON (403)', (await f('POST', '/api/notices/sync', null, { 'Content-Type': 'application/json' })).s)
+  const nl = (await f('GET', '/api/notices?where[auto][equals]=true&depth=0&limit=10')).j
+  log('NOTICE_AUTO', nl?.totalDocs, JSON.stringify(nl?.docs?.map((n) => [n.kind, n.org, n.scope, n.title.slice(0, 34)])))
+  const b9 = await chromium.launch()
+  const p9 = await (await b9.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })).newPage()
+  const errs = []; p9.on('pageerror', (e) => errs.push(String(e).slice(0, 200)))
+  await p9.goto(base + '/aaj?s=' + Date.now(), { waitUntil: 'networkidle', timeout: 120000 }).catch(() => {}); await p9.screenshot({ path: `${out}/aaj.png`, fullPage: true })
+  await p9.setViewportSize({ width: 1100, height: 900 })
+  await p9.goto(base + '/epaper?s=' + Date.now(), { waitUntil: 'networkidle', timeout: 120000 }).catch(() => {}); await p9.screenshot({ path: `${out}/epaper.png`, fullPage: true })
+  await p9.emulateMedia({ media: 'print' }); await p9.screenshot({ path: `${out}/epaper-print.png`, fullPage: true })
+  log('TODAY_ERRORS', JSON.stringify(errs))
+  await b9.close()
+}
 log('DONE')
