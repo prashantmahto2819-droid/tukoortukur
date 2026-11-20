@@ -322,4 +322,23 @@ await b.close()
   log('READER2_PAGE_ERRORS', JSON.stringify(errs))
   await b3.close()
 }
+// 🗞️ daily bulletin
+{
+  const H = { Authorization: `JWT ${login.token}`, 'Content-Type': 'application/json' }
+  const f = async (m, path, data) => { const r = await fetch(base + path, { method: m, headers: H, body: data ? JSON.stringify(data) : undefined }); const t = await r.text(); let j = null; try { j = JSON.parse(t) } catch {}; return { s: r.status, j, t } }
+  const g0 = (await f('GET', '/api/globals/social-relay?depth=0')).j
+  log('BULL_DEFAULTS', g0?.bulletinEnabled, g0?.bulletinTimes, g0?.bulletinCount, g0?.bulletinTitle, '| target.bulletin', g0?.targets?.map((t) => t.bulletin).join(','))
+  const bad = await f('POST', '/api/globals/social-relay', { bulletinTimes: '25:99' }); log('BULL_BAD_TIME (400)', bad.s)
+  const pv = await f('GET', '/api/globals/social-relay/bulletin'); log('BULL_PREVIEW', pv.s, JSON.stringify(pv.j).slice(0, 700))
+  const anon = await fetch(base + '/api/globals/social-relay/bulletin'); log('BULL_ANON (403)', anon.status)
+  const send = await f('POST', '/api/globals/social-relay/bulletin'); log('BULL_SEND_NOW', send.s, JSON.stringify(send.j?.sent).slice(0, 400), 'count', send.j?.count)
+  // scheduler: set a time 3 minutes ago (IST) and call the cron endpoint path through the desk run with the internal token
+  const d = new Date(Date.now() + 5.5 * 3600000 - 3 * 60000)
+  const hhmm = String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0')
+  const up = await f('POST', '/api/globals/social-relay', { bulletinEnabled: true, bulletinTimes: `${hhmm}, 03:15`, bulletinCount: 3 }); log('BULL_ENABLE', up.s, hhmm)
+  const r1 = await f('POST', '/api/globals/social-relay/bulletin-tick'); log('BULL_TICK_1', r1.s, JSON.stringify(r1.j).slice(0, 300))
+  const r2 = await f('POST', '/api/globals/social-relay/bulletin-tick'); log('BULL_TICK_2 (null = already sent)', r2.s, JSON.stringify(r2.j).slice(0, 100))
+  const lg = (await f('GET', '/api/globals/social-relay/log')).j
+  log('BULL_LOG', JSON.stringify(lg?.rows?.filter((r) => r.article_id < 0)).slice(0, 500))
+}
 log('DONE')
