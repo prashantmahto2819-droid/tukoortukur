@@ -12,7 +12,7 @@ export default async function SubscribePage() {
   const [lang, s] = await Promise.all([getLang(), getSettings()])
   return (
     <div className="wrap" style={{ padding: '26px 16px 44px', maxWidth: 720 }}>
-      <h1 style={{ fontSize: 30, color: 'var(--blue-deep)' }}>📩 {t(lang, 'subTitle')}</h1>
+      <h1 style={{ fontSize: 30, color: 'var(--blue-deep-t)' }}>📩 {t(lang, 'subTitle')}</h1>
       <p className="dek" style={{ color: 'var(--ink-soft)' }}>{t(lang, 'subText')}</p>
       <div className="box" style={{ marginTop: 18 }}>
         <SubscribeForm labels={subLabels(lang)} lang={lang} source="subscribe-page" />

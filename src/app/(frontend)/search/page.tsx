@@ -25,7 +25,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="wrap" style={{ padding: '24px 16px 44px', maxWidth: 840 }}>
-      <h1 style={{ fontSize: 30, color: 'var(--blue-deep)' }}>{t(lang, 'searchTitle')}</h1>
+      <h1 style={{ fontSize: 30, color: 'var(--blue-deep-t)' }}>{t(lang, 'searchTitle')}</h1>
       <form className="search-form" action={lp(lang, '/search')} role="search">
         <label htmlFor="q" className="sr-only">
           {t(lang, 'search')}

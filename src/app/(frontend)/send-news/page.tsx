@@ -56,7 +56,7 @@ export default async function SendNewsPage() {
     <div className="wrap article" style={{ padding: '26px 16px 44px', maxWidth: 860 }}>
       <h1>📨 {x.title}</h1>
       <p className="dek">{x.intro}</p>
-      <h2 style={{ fontSize: 22, color: 'var(--blue-deep)', marginBottom: 8 }}>{x.how}</h2>
+      <h2 style={{ fontSize: 22, color: 'var(--blue-deep-t)', marginBottom: 8 }}>{x.how}</h2>
       <ol style={{ paddingLeft: 22, marginTop: 0 }}>
         {x.steps.map((st) => (
           <li key={st} style={{ margin: '4px 0' }}>{st}</li>

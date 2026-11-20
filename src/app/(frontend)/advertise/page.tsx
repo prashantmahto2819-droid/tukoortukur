@@ -79,7 +79,7 @@ export default async function AdvertisePage() {
         </table>
       </div>
 
-      <h2 style={{ fontSize: 22, color: 'var(--blue-deep)', marginBottom: 8 }}>{x.rules}</h2>
+      <h2 style={{ fontSize: 22, color: 'var(--blue-deep-t)', marginBottom: 8 }}>{x.rules}</h2>
       <ul style={{ paddingLeft: 22, marginTop: 0 }}>
         {x.list.map((r) => (
           <li key={r} style={{ margin: '4px 0' }}>{r}</li>
@@ -87,7 +87,7 @@ export default async function AdvertisePage() {
       </ul>
 
       <div className="box" style={{ marginTop: 24, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-        <strong style={{ color: 'var(--blue-deep)', marginRight: 6 }}>{x.contact}:</strong>
+        <strong style={{ color: 'var(--blue-deep-t)', marginRight: 6 }}>{x.contact}:</strong>
         {s?.contactEmail && (
           <a className="btn btn-sm" href={`mailto:${s.contactEmail}?subject=Advertising%20-%20Tukoor%20Tukur`}>
             ✉️ {s.contactEmail}

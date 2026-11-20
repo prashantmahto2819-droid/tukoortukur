@@ -31,7 +31,7 @@ export function GrievanceForm({
   return (
     <form action={formAction} className="g-form">
       {state.error && (
-        <p className="note" role="alert" style={{ color: 'var(--red-deep)', fontWeight: 700 }}>
+        <p className="note" role="alert" style={{ color: 'var(--red-deep-t)', fontWeight: 700 }}>
           {state.error === 'invalid' ? labels.invalid : labels.server}
         </p>
       )}

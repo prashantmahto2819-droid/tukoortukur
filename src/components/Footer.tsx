@@ -113,6 +113,9 @@ export async function Footer() {
                   <Link href={lp(lang, '/send-news')}>{t(lang, 'sendNews')}</Link>
                 </li>
                 <li>
+                  <Link href={lp(lang, '/saved')}>🔖 {t(lang, 'savedList')}</Link>
+                </li>
+                <li>
                   <Link href={lp(lang, '/grievance')}>{t(lang, 'grievance')}</Link>
                 </li>
                 <li>

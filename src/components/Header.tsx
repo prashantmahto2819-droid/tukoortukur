@@ -6,6 +6,7 @@ import { PlayIcon, SearchIcon, UserIcon } from './Icons'
 import { Logo } from './Logo'
 import { TickerPause } from './client/TickerPause'
 import { PushBell } from './client/Push'
+import { ThemeToggle } from './client/ThemeToggle'
 
 export const pushLabels = (lang: 'hi' | 'en') => ({
   on: t(lang, 'pushOn'),
@@ -41,6 +42,7 @@ export async function Header() {
           <Link href={lp(lang, '/search')} className="icon-btn" aria-label={t(lang, 'search')}>
             <SearchIcon />
           </Link>
+          <ThemeToggle labels={{ dark: t(lang, 'themeDark'), light: t(lang, 'themeLight') }} />
           <PushBell lang={lang} labels={pushLabels(lang)} />
           <a href="/admin/login" className="login-btn" rel="nofollow" title={t(lang, 'staffLogin')}>
             <UserIcon />

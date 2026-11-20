@@ -43,7 +43,7 @@ export function TipForm({ places, labels }: { places: { name: string; label: str
   return (
     <form className="g-form" onSubmit={send}>
       {err && (
-        <p className="note" role="alert" style={{ color: 'var(--red-deep)', fontWeight: 700 }}>
+        <p className="note" role="alert" style={{ color: 'var(--red-deep-t)', fontWeight: 700 }}>
           {err}
         </p>
       )}

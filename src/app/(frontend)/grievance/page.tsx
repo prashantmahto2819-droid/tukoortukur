@@ -75,7 +75,7 @@ export default async function GrievancePage() {
       <p className="dek">{x.intro}</p>
 
       <div className="box" style={{ marginBottom: 24 }}>
-        <h2 style={{ fontSize: 20, color: 'var(--blue-deep)', marginBottom: 8 }}>{x.officer}</h2>
+        <h2 style={{ fontSize: 20, color: 'var(--blue-deep-t)', marginBottom: 8 }}>{x.officer}</h2>
         {g.name ? (
           <p style={{ margin: 0, lineHeight: 1.8 }}>
             <strong>{g.name}</strong>
@@ -83,7 +83,7 @@ export default async function GrievancePage() {
             <br />
             {g.email && (
               <>
-                ✉️ <a href={`mailto:${g.email}`} style={{ color: 'var(--blue)' }}>{g.email}</a>
+                ✉️ <a href={`mailto:${g.email}`} style={{ color: 'var(--blue-t)' }}>{g.email}</a>
                 <br />
               </>
             )}
@@ -107,14 +107,14 @@ export default async function GrievancePage() {
         )}
       </div>
 
-      <h2 style={{ fontSize: 22, color: 'var(--blue-deep)', marginBottom: 8 }}>{x.process}</h2>
+      <h2 style={{ fontSize: 22, color: 'var(--blue-deep-t)', marginBottom: 8 }}>{x.process}</h2>
       <ol style={{ paddingLeft: 22, marginTop: 0 }}>
         {x.steps.map((st) => (
           <li key={st} style={{ margin: '4px 0' }}>{st}</li>
         ))}
       </ol>
 
-      <h2 style={{ fontSize: 22, color: 'var(--blue-deep)', margin: '26px 0 12px' }}>{x.formTitle}</h2>
+      <h2 style={{ fontSize: 22, color: 'var(--blue-deep-t)', margin: '26px 0 12px' }}>{x.formTitle}</h2>
       <GrievanceForm action={submitGrievance} labels={x.labels as any} />
     </div>
   )

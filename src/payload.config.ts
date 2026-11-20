@@ -71,6 +71,22 @@ const cloudflare =
 
 export default buildConfig({
   serverURL: process.env.SITE_URL || '',
+  // "Forgot password" and other system mails go out through Cloudflare Email (src/lib/email.ts).
+  // Until the domain is onboarded there, nothing is sent — use /reset-admin in that case.
+  email: () => ({
+    name: 'cloudflare-email',
+    defaultFromAddress: 'noreply@tukoortukur.com',
+    defaultFromName: 'Tukoor Tukur',
+    sendEmail: async (m: any) => {
+      const { sendMail } = await import('./lib/email')
+      const to = Array.isArray(m.to) ? m.to[0] : m.to
+      const html = typeof m.html === 'string' ? m.html : undefined
+      const text = typeof m.text === 'string' && m.text ? m.text : String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+      const ok = await sendMail({ to: typeof to === 'object' ? to?.address : String(to || ''), subject: String(m.subject || 'Tukoor Tukur'), text, html })
+      if (!ok) throw new Error('Email abhi chalu nahi hai (Cloudflare Email Service setup baaki)')
+      return { ok }
+    },
+  }),
   admin: {
     user: Users.slug,
     importMap: {

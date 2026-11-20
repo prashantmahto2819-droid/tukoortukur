@@ -27,6 +27,14 @@ export const Users: CollectionConfig = {
     tokenExpiration: 60 * 60 * 24 * 7,
     maxLoginAttempts: 7,
     lockTime: 15 * 60 * 1000,
+    forgotPassword: {
+      generateEmailSubject: () => 'Tukoor Tukur — naya password banayein',
+      generateEmailHTML: (args: any) => {
+        const site = (process.env.SITE_URL || 'https://tukoortukur.com').replace(/\/$/, '')
+        const link = `${site}/admin/reset/${args?.token}`
+        return `<div style="font-family:Arial,sans-serif;font-size:16px;color:#0e1a2b;line-height:1.6"><p>Namaste ${args?.user?.name || ''},</p><p>Tukoor Tukur admin ka naya password banane ke liye neeche button dabayein. Ye link 1 ghante tak chalega.</p><p><a href="${link}" style="display:inline-block;background:#0a4ba0;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Naya password banayein</a></p><p style="font-size:13px;color:#5d6b7f">Agar aapne ye request nahi ki, to is email ko chhod dein — aapka password nahi badlega.</p></div>`
+      },
+    },
   },
   access: {
     // Only verified, active staff can open the admin panel

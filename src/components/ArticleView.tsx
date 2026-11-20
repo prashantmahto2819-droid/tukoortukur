@@ -8,6 +8,7 @@ import { ShareBar } from './client/ShareBar'
 import { ReadingTools } from './client/ReadingTools'
 import { ListenButton } from './client/ListenButton'
 import { Comments } from './client/Comments'
+import { SaveButton } from './client/SaveButton'
 import { ViewTracker } from './client/ViewTracker'
 import { SliderSlot } from './SliderSlot'
 import { getAllCategories, getRelated, getSettings, listArticles } from '@/lib/queries'
@@ -101,6 +102,13 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
             noVoice: t(lang, 'listenNoVoice'),
           }}
         />
+        {typeof a.id === 'number' && (
+          <SaveButton
+            item={{ id: a.id, title: a.title, href: articlePath(a, lang), img: imgSrc(a.heroImage, 320) || undefined }}
+            labels={{ save: t(lang, 'saveStory'), saved: t(lang, 'savedStory'), list: t(lang, 'savedList') }}
+            listHref={lp(lang, '/saved')}
+          />
+        )}
         {a.excerpt && <p className="dek">{a.excerpt}</p>}
 
         <div className="byline">

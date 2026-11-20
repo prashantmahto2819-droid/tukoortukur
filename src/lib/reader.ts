@@ -24,6 +24,16 @@ const clean = (v: unknown, max: number) =>
     .trim()
     .slice(0, max)
 
+/** Phone alert to logged-in staff who allowed notifications (Push & Alerts → staff alerts). Never throws. */
+async function notifyStaff(payload: Payload, msg: { title: string; body?: string; url: string; tag?: string }) {
+  try {
+    const { alertStaff } = await import('./push/server')
+    await alertStaff(payload, msg)
+  } catch (err) {
+    payload.logger.error({ err, msg: 'staff alert failed' })
+  }
+}
+
 const HAS_LINK = /https?:\/\/|www\.|\b[a-z0-9-]+\.(?:com|in|net|org|xyz|info|co|io|ru|cn|me|link|shop|online|site)\b/i
 const body = async (req: PayloadRequest): Promise<Record<string, any>> => (await (req as any).json?.().catch(() => ({}))) || {}
 
@@ -79,6 +89,7 @@ export const commentEndpoints: Endpoint[] = [
         depth: 0,
         data: { article: articleId, name, text, status: 'pending', ipHash: hash } as any,
       })
+      await notifyStaff(req.payload, { title: '💬 Nayi tippani jaanch ke liye', body: `${name}: ${text.slice(0, 90)}`, url: '/admin/collections/comments?where[status][equals]=pending', tag: 'tt-comments' })
       return json({ ok: true })
     },
   },
@@ -163,6 +174,7 @@ export const tipEndpoints: Endpoint[] = [
         depth: 0,
         data: { name, phone: phone || undefined, place: place || undefined, message, status: 'new', ipHash: hash } as any,
       })
+      await notifyStaff(req.payload, { title: `📨 Paathak ki khabar${place ? ` — ${place}` : ''}`, body: message.slice(0, 110), url: '/admin/collections/reader-tips?where[status][equals]=new', tag: 'tt-tips' })
       return json({ ok: true })
     },
   },

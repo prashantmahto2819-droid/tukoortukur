@@ -62,8 +62,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const sameAs = [s?.instagram, s?.facebook, s?.youtube, s?.x, s?.telegram, s?.whatsappChannel].filter(Boolean)
 
   return (
-    <html lang={lang} className={mukta.variable}>
+    <html lang={lang} className={mukta.variable} suppressHydrationWarning>
       <body>
+        {/* dark mode chosen earlier: apply before the page paints (no white flash) */}
+        <Script id="theme-init" strategy="beforeInteractive">
+          {`try{if(localStorage.getItem('tt-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}`}
+        </Script>
         {/* Google Consent Mode v2: everything denied until the reader accepts (DPDP) */}
         <Script id="consent-default" strategy="beforeInteractive">
           {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500});`}
