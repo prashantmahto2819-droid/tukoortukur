@@ -29,6 +29,7 @@ jobs:
         run: |
           timeout 300 pnpm payload migrate < /dev/null >> ci.log 2>&1 && echo MIGRATE_OK >> ci.log || echo MIGRATE_FAILED >> ci.log
           timeout 1500 npx opennextjs-cloudflare build > build.log 2>&1 && echo OPENNEXT_BUILD_OK >> ci.log || echo OPENNEXT_BUILD_FAILED >> ci.log
+          grep -n -B4 -A30 "Failed to compile\|Module not found\|Syntax\|Type error\|Error:" build.log | head -150 >> ci.log || true
           tail -25 build.log >> ci.log
       - name: Worker + tests
         run: |
