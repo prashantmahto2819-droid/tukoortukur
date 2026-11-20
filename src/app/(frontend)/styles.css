@@ -742,3 +742,4 @@ a.col-latest:hover { color: var(--blue-t); }
 .save-link { font-size: 14px; font-weight: 800; color: var(--blue-t); }
 .saved-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; border-bottom: 1px solid var(--line); }
 .saved-row .row-card { border: 0; }
+:root[data-theme='dark'] .bottom-nav { background: rgba(14, 22, 38, 0.96); }
