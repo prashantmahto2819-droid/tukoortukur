@@ -313,6 +313,7 @@ export async function tickScores(payload: Payload) {
     await refreshCricket(payload)
     await import('./weather').then((m) => m.refreshWeather(payload)).catch(() => null)
     await import('./notices').then((m) => m.syncNotices(payload)).catch(() => null)
+    await import('./kundali').then((m) => m.refreshKundali(payload)).catch(() => null)
     if (Date.now() - lastTick < 170_000) return
     lastTick = Date.now()
     const res = await payload.find({
@@ -437,6 +438,16 @@ export const scoreEndpoints: Endpoint[] = [
       const all = mergeSeats(old, fresh)
       await cacheSet(req.payload, `seats:${id}`, { seats: all })
       return Response.json({ ok: true, added: fresh.length, total: all.length })
+    },
+  },
+  {
+    // POST /api/scoreboards/kundali-refresh — read panchang + rashifal from the Kundali API now (shows what came / what failed)
+    path: '/kundali-refresh',
+    method: 'post',
+    handler: async (req) => {
+      if (!mgr(req)) return Response.json({ error: 'Anumati nahi' }, { status: 403 })
+      const { refreshKundali } = await import('./kundali')
+      return Response.json(await refreshKundali(req.payload, true))
     },
   },
   {

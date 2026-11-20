@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
 import { alternatesFor, getLang } from '@/lib/i18n'
-import { clock, dayName, getToday, rupee } from '@/lib/today'
+import Link from 'next/link'
+import { lp } from '@/lib/i18n'
+import { KUNDALI_SITE, type Span } from '@/lib/kundali'
+import { clock, dayName, getToday, hm, rupee } from '@/lib/today'
 import { ROBOTS_FULL } from '@/lib/utils'
 import { symbol } from '@/lib/weather'
 
@@ -23,7 +26,58 @@ export default async function TodayPage() {
   const hi = lang === 'hi'
   const d = await getToday()
   const p = d.panchang
-  const rows: [string, string][] = hi
+  const k = d.kundali?.panchang || null
+  const span = (x?: Span) => (x?.start && x?.end ? `${hm(x.start, hi)} – ${hm(x.end, hi)}` : '')
+  const spans = (x?: Span[]) => (x || []).map(span).filter(Boolean).join(', ')
+  const till = (name: string | undefined, ends: string | undefined, nextDay?: boolean) =>
+    !name ? '' : !ends ? name : hi ? `${name} — ${hm(ends, hi)} तक${nextDay ? ' (अगले दिन)' : ''}` : `${name} — till ${hm(ends, hi)}${nextDay ? ' (next day)' : ''}`
+  // the fuller panchang from our Kundali engine; the in-house calculation below is the fallback
+  const kRows: [string, string][] = !k
+    ? []
+    : (
+        [
+          [hi ? 'वार' : 'Day', hi ? k.vara_hi : k.vara],
+          [hi ? 'मास' : 'Month', hi ? k.masa_purnimanta_hi : k.masa_purnimanta],
+          [hi ? 'पक्ष' : 'Paksha', hi ? k.paksha_hi : k.paksha],
+          [hi ? 'तिथि' : 'Tithi', till(hi ? k.tithi_hi : k.tithi, k.tithi_ends, k.tithi_ends_next_day)],
+          [hi ? 'नक्षत्र' : 'Nakshatra', till(hi ? k.nakshatra_hi : k.nakshatra, k.nakshatra_ends, k.nakshatra_ends_next_day)],
+          [hi ? 'योग' : 'Yoga', till(hi ? k.yoga_hi : k.yoga, k.yoga_ends, k.yoga_ends_next_day)],
+          [hi ? 'करण' : 'Karana', till(hi ? k.karana_hi : k.karana, k.karana_ends)],
+          [hi ? 'चंद्र राशि' : 'Moon sign', hi ? k.moon_sign_hi : k.moon_sign],
+          [hi ? 'सूर्य राशि' : 'Sun sign', hi ? k.sun_sign_hi : k.sun_sign],
+          [hi ? 'विक्रम संवत' : 'Vikram Samvat', k.vikram_samvat ? String(k.vikram_samvat) : ''],
+          [hi ? 'शक संवत' : 'Shaka Samvat', k.shaka_samvat ? String(k.shaka_samvat) : ''],
+          [hi ? 'सूर्योदय' : 'Sunrise', hm(k.sunrise, hi)],
+          [hi ? 'सूर्यास्त' : 'Sunset', hm(k.sunset, hi)],
+          [hi ? 'चंद्रोदय' : 'Moonrise', hm(k.moonrise, hi)],
+          [hi ? 'चंद्रास्त' : 'Moonset', hm(k.moonset, hi)],
+          [hi ? 'दिशा शूल' : 'Disha shool', hi ? k.disha_shool_hi : k.disha_shool],
+          [hi ? 'विशेष योग' : 'Special', (k.special || []).map((x) => (hi ? x.hi : x.en)).filter(Boolean).join(', ')],
+        ] as [string, string | undefined][]
+      ).filter((x): x is [string, string] => !!x[1])
+  const good: [string, string][] = !k
+    ? []
+    : (
+        [
+          [hi ? 'अभिजीत मुहूर्त' : 'Abhijit muhurat', span(k.abhijit)],
+          [hi ? 'अमृत काल' : 'Amrit kalam', span(k.amrit_kalam)],
+          ...(k.good_choghadiya || []).map((c) => [hi ? `चौघड़िया: ${c.name_hi}` : `Choghadiya: ${c.name}`, span(c)] as [string, string]),
+        ] as [string, string][]
+      ).filter((x) => x[1])
+  const bad: [string, string][] = !k
+    ? []
+    : (
+        [
+          [hi ? 'राहुकाल' : 'Rahu kaal', span(k.rahu_kaal)],
+          [hi ? 'यमगंड' : 'Yamaganda', span(k.yamaganda)],
+          [hi ? 'गुलिक काल' : 'Gulika', span(k.gulika)],
+          [hi ? 'दुर्मुहूर्त' : 'Dur muhurtam', spans(k.dur_muhurtam)],
+          [hi ? 'वर्ज्य' : 'Varjyam', spans(k.varjyam)],
+        ] as [string, string][]
+      ).filter((x) => x[1])
+  const fests = d.kundali?.festivals || []
+  const fDate = (iso: string) => new Intl.DateTimeFormat(hi ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(iso))
+  const ownRows: [string, string][] = hi
     ? [
         ['वार', p.vara],
         ['पक्ष', p.paksha],
@@ -52,6 +106,7 @@ export default async function TodayPage() {
         ['Rahu kaal', `${clock(p.rahuStart, hi)} – ${clock(p.rahuEnd, hi)}`],
         ['Abhijit muhurat', `${clock(p.abhijitStart, hi)} – ${clock(p.abhijitEnd, hi)}`],
       ]
+  const rows = kRows.length >= 8 ? kRows : ownRows
   const r = d.rates
   const rateRows: [string, number | undefined, string][] = r
     ? [
@@ -76,20 +131,83 @@ export default async function TodayPage() {
 
       <section className="aaj-box">
         <h2>🕉️ {hi ? `आज का पंचांग (${p.place.name})` : `Panchang (${p.place.nameEn})`}</h2>
+        {k?.events?.length ? (
+          <p className="aaj-fest">
+            🪔 {hi ? 'आज: ' : 'Today: '}
+            <b>{k.events.map((x) => (hi ? x.name_hi : x.name_en)).join(' · ')}</b>
+          </p>
+        ) : null}
         <dl className="aaj-grid">
-          {rows.map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
+          {rows.map(([a, v]) => (
+            <div key={a}>
+              <dt>{a}</dt>
               <dd>{v}</dd>
             </div>
           ))}
         </dl>
+        {good.length > 0 && (
+          <>
+            <h3 className="aaj-sub ok">✅ {hi ? 'शुभ समय' : 'Good times'}</h3>
+            <dl className="aaj-grid">
+              {good.map(([a, v]) => (
+                <div key={a + v}>
+                  <dt>{a}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        )}
+        {bad.length > 0 && (
+          <>
+            <h3 className="aaj-sub no">⛔ {hi ? 'अशुभ समय' : 'Times to avoid'}</h3>
+            <dl className="aaj-grid">
+              {bad.map(([a, v]) => (
+                <div key={a + v}>
+                  <dt>{a}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        )}
         <p className="aaj-note">
-          {hi
+          {k ? (
+            <>
+              {hi ? 'गणना: ' : 'Calculated by: '}
+              <a href={KUNDALI_SITE} target="_blank" rel="noopener">
+                kundali.vividbrandify.com
+              </a>{' '}
+              {hi ? '(सूर्योदय के समय, लाहिड़ी अयनांश, रायपुर)। ' : '(at sunrise, Lahiri ayanamsa, Raipur). '}
+            </>
+          ) : null}
+          {k
+            ? hi
+              ? 'व्रत, त्योहार और मुहूर्त के लिए अपने पंडित / छपे पंचांग से पुष्टि करें।'
+              : 'Confirm fasts, festivals and muhurat with a printed panchang.'
+            : hi
             ? 'गणना सूर्योदय के समय की है (लाहिड़ी अयनांश, रायपुर)। समय में कुछ मिनट का अंतर संभव है — व्रत, त्योहार और मुहूर्त के लिए अपने पंडित / छपे पंचांग से पुष्टि करें।'
             : 'Calculated for the moment of sunrise (Lahiri ayanamsa, Raipur). Times may differ by a few minutes — confirm fasts, festivals and muhurat with a printed panchang.'}
         </p>
+        <p className="aaj-more">
+          <Link href={lp(lang, '/rashifal')}>🔮 {hi ? 'आज का राशिफल देखें →' : "See today's rashifal →"}</Link>
+        </p>
       </section>
+
+      {fests.length > 0 && (
+        <section className="aaj-box">
+          <h2>🪔 {hi ? 'आने वाले व्रत और त्योहार' : 'Upcoming fasts & festivals'}</h2>
+          <ul className="fest-list">
+            {fests.slice(0, 14).map((f) => (
+              <li key={(f.key || f.name_en) + f.date}>
+                <span>{fDate(f.date)}</span>
+                <b>{hi ? f.name_hi : f.name_en}</b>
+                {f.region ? <small>{f.region}</small> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="aaj-box">
         <h2>🌦️ {hi ? 'छत्तीसगढ़ का मौसम' : 'Chhattisgarh weather'}</h2>
