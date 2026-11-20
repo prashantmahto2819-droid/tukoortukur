@@ -80,17 +80,23 @@ const CARD_FIELDS = {
 
 async function cardItems(req: PayloadRequest, ids: (number | string)[]) {
   if (!ids.length) return new Map<string, Any[]>()
-  const res = await req.payload.find({
-    collection: 'news-items' as any,
-    where: { story: { in: ids } },
-    sort: '-publishedAt',
-    limit: 400,
-    depth: 1,
-    overrideAccess: true,
-    select: { title: true, link: true, rights: true, publishedAt: true, story: true, source: true, summary: true } as any,
-  })
+  // 25 ids at a time: D1 takes at most 100 values per query and Payload repeats the list in its count query
+  const all: Any[] = []
+  for (let i = 0; i < ids.length; i += 25) {
+    const res = await req.payload.find({
+      collection: 'news-items' as any,
+      where: { story: { in: ids.slice(i, i + 25) } },
+      sort: '-publishedAt',
+      limit: 250,
+      depth: 1,
+      pagination: false,
+      overrideAccess: true,
+      select: { title: true, link: true, rights: true, publishedAt: true, story: true, source: true, summary: true } as any,
+    })
+    all.push(...(res.docs as Any[]))
+  }
   const map = new Map<string, Any[]>()
-  for (const it of res.docs as Any[]) {
+  for (const it of all) {
     const sid = String(typeof it.story === 'object' ? it.story?.id : it.story)
     const src = (it.source as Any) || {}
     const row = { id: it.id, title: it.title, link: it.link, rights: it.rights, publishedAt: it.publishedAt, source: src.name, kind: src.kind, summary: it.rights === 'signal' ? undefined : it.summary }
@@ -170,12 +176,13 @@ export const deskEndpoints: Endpoint[] = [
           sectionCount[cid] = (sectionCount[cid] || 0) + 1
           if (sectionCount[cid] <= PER_SECTION && ids.length < 60) ids.push(d.id)
         }
-        res = ids.length
-          ? await req.payload.find({ collection: 'news-stories' as any, where: { id: { in: ids } }, sort: '-score', limit: 60, depth: 1, overrideAccess: true, select: CARD_FIELDS })
-          : { docs: [] }
-        res.totalDocs = light.totalDocs
-        res.totalPages = 1
-        docs = res.docs as Any[]
+        docs = []
+        for (let i = 0; i < ids.length; i += 25) {
+          const part = await req.payload.find({ collection: 'news-stories' as any, where: { id: { in: ids.slice(i, i + 25) } }, limit: 25, depth: 1, pagination: false, overrideAccess: true, select: CARD_FIELDS })
+          docs.push(...(part.docs as Any[]))
+        }
+        docs.sort((x, y) => (Number(y.score) || 0) - (Number(x.score) || 0))
+        res = { docs, totalDocs: light.totalDocs, totalPages: 1 }
       } else {
         res = await req.payload.find({ collection: 'news-stories' as any, where, sort, limit: 20, page, depth: 1, overrideAccess: true, select: CARD_FIELDS })
         docs = res.docs as Any[]
