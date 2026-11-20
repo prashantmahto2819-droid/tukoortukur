@@ -1,9 +1,8 @@
-const B = 'https://tukoortukur.com'
-for (const p of ['/city', '/city/raipur', '/city/delhi', '/city/bastar-jagdalpur', '/jobs', '/en/jobs', '/photos', '/city/xyz']) {
-  const r = await fetch(B + p + '?v=' + Date.now()); const t = await r.text()
-  console.log(p, r.status, '| stories', (t.match(/class="row-card"/g) || []).length, '| robots', (t.match(/<meta name="robots" content="([^"]*)"/) || [])[1]?.slice(0, 22), '|', (t.match(/<title>([^<]*)/) || [])[1]?.slice(0, 60))
-}
-const h = await (await fetch(B + '/?v=' + Date.now())).text()
-const art = (h.match(/href="(\/[a-z-]+\/[a-z0-9-]{12,})"/) || [])[1]
-const a = await fetch(B + art + '?v=' + Date.now()); console.log('ARTICLE still ok', art, a.status)
-console.log('notices REST', (await fetch(B + '/api/notices')).status)
+const r = await fetch('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=21.25&lon=81.63', { headers: { 'User-Agent': 'TukoorTukur/1.0 (https://tukoortukur.com; news site weather box)' } })
+console.log(r.status, r.headers.get('expires'), r.headers.get('last-modified'), r.headers.get('content-type'))
+const j = await r.json()
+console.log(JSON.stringify(j.properties.meta), j.properties.timeseries.length)
+console.log(JSON.stringify(j.properties.timeseries[0]))
+console.log(JSON.stringify(j.properties.timeseries[6].data.next_6_hours), JSON.stringify(j.properties.timeseries[40]?.data.next_6_hours), j.properties.timeseries[40]?.time)
+const syms = new Set(); for (const t of j.properties.timeseries) for (const k of ['next_1_hours', 'next_6_hours', 'next_12_hours']) if (t.data[k]?.summary?.symbol_code) syms.add(t.data[k].summary.symbol_code)
+console.log([...syms].join(','))
