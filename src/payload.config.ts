@@ -36,6 +36,7 @@ import { Notices } from './collections/Notices'
 import { AiDesk } from './globals/AiDesk'
 import { PushSettings } from './globals/PushSettings'
 import { SocialRelay } from './globals/SocialRelay'
+import { DailyRates } from './globals/DailyRates'
 import { SiteSettings } from './globals/SiteSettings'
 
 const filename = fileURLToPath(import.meta.url)
@@ -111,7 +112,7 @@ export default buildConfig({
     },
   },
   collections: [NewsStories, NewsSources, NewsItems, AiUsage, Articles, Reels, WebStories, LiveBlogs, Categories, Tags, Media, Pages, Ads, Grievances, Users, Columns, Sliders, Subscribers, PushSubscriptions, PushJobs, Comments, Polls, ReaderTips, Scoreboards, Notices],
-  globals: [SiteSettings, PushSettings, SocialRelay, AiDesk],
+  globals: [SiteSettings, PushSettings, SocialRelay, DailyRates, AiDesk],
   // Every news item exists in Hindi (default) and English. Missing English text falls back to Hindi.
   localization: {
     locales: [

@@ -810,3 +810,23 @@ a.col-latest:hover { color: var(--blue-t); }
 .gal-btn { position: absolute; top: 38%; width: 42px; height: 42px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 26px; line-height: 1; display: grid; place-items: center; }
 .gal-btn.prev { left: 8px; }
 .gal-btn.next { right: 8px; }
+
+/* ================= 🗓️ Today: panchang, weather, rates ================= */
+.today-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 12px 0; padding: 10px 14px; border-radius: var(--radius); border: 1px solid var(--line); background: linear-gradient(135deg, var(--paper), var(--wash)); color: var(--ink); font-size: 15px; }
+.today-strip i { margin-left: auto; font-style: normal; font-weight: 800; color: var(--blue-t); }
+.aaj-box { margin: 18px 0; padding: 16px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow); }
+.aaj-box h2 { font-size: 21px; margin: 0 0 12px; color: var(--ink); }
+.aaj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin: 0; }
+.aaj-grid div { padding: 10px 12px; border-radius: 12px; background: var(--wash); }
+.aaj-grid dt { font-size: 13px; font-weight: 800; color: var(--muted); }
+.aaj-grid dd { margin: 2px 0 0; font-size: 17px; font-weight: 700; color: var(--ink); }
+.aaj-note { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+.aaj-note a { color: var(--blue-t); text-decoration: underline; }
+.wx-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.wx { padding: 12px; border-radius: 12px; background: var(--wash); }
+.wx-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 17px; }
+.wx-now { font-weight: 800; font-size: 20px; }
+.wx small { color: var(--muted); }
+.wx ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 3px; font-size: 14px; }
+.wx li { display: grid; grid-template-columns: 1fr 26px 78px 74px; gap: 4px; align-items: center; font-variant-numeric: tabular-nums; }
+.wx li span:last-child { color: var(--muted); font-size: 12.5px; text-align: right; }

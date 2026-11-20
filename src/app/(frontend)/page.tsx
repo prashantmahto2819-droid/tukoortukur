@@ -15,6 +15,7 @@ import { Sidebar } from '@/components/Sidebar'
 import { MyCity } from '@/components/client/MyCity'
 import { PollBox } from '@/components/client/PollBox'
 import { LiveScores } from '@/components/client/LiveScores'
+import { TodayStrip } from '@/components/TodayStrip'
 import { scoreLabels } from '@/lib/scoreLabels'
 import { PLACE_LIST } from '@/lib/desk/flags'
 import { SliderSlot, resolvePlaced } from '@/components/SliderSlot'
@@ -114,6 +115,7 @@ export default async function HomePage() {
         )}
         <SliderSlot place="home-top" priority />
         <LiveScores lang={lang} labels={scoreLabels(lang)} />
+        <TodayStrip />
       </div>
 
       <div className="wrap grid-main">

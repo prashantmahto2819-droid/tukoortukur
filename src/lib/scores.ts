@@ -225,7 +225,7 @@ async function cacheDb(payload: Payload) {
   await db.run(sql`CREATE TABLE IF NOT EXISTS live_cache (key text PRIMARY KEY NOT NULL, json text, at text)`)
   return db
 }
-async function cacheGet(payload: Payload, key: string): Promise<{ value: any; at: number } | null> {
+export async function cacheGet(payload: Payload, key: string): Promise<{ value: any; at: number } | null> {
   const db = await cacheDb(payload)
   const row: any = await db.get(sql`SELECT json, at FROM live_cache WHERE key = ${key}`)
   if (!row) return null
@@ -237,7 +237,7 @@ async function cacheGet(payload: Payload, key: string): Promise<{ value: any; at
     return null
   }
 }
-async function cacheSet(payload: Payload, key: string, value: unknown) {
+export async function cacheSet(payload: Payload, key: string, value: unknown) {
   const db = await cacheDb(payload)
   await db.run(sql`INSERT OR REPLACE INTO live_cache (key, json, at) VALUES (${key}, ${JSON.stringify(value)}, ${new Date().toISOString()})`)
 }
@@ -311,6 +311,7 @@ let lastTick = 0
 export async function tickScores(payload: Payload) {
   try {
     await refreshCricket(payload)
+    await import('./weather').then((m) => m.refreshWeather(payload)).catch(() => null)
     if (Date.now() - lastTick < 170_000) return
     lastTick = Date.now()
     const res = await payload.find({
