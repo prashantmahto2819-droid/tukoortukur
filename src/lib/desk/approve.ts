@@ -5,7 +5,7 @@
  */
 import type { Payload, PayloadRequest } from 'payload'
 import { slugify } from '../../fields/slug'
-import { textToLexical } from '../lexical'
+import { mdBlocks, textToLexical } from '../lexical'
 
 type Any = Record<string, any>
 
@@ -90,7 +90,7 @@ export async function approveStory(req: PayloadRequest, storyId: number | string
   const sourceUrl = official[0]?.link || items[0]?.link
 
   const paras = body.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
-  const content = textToLexical(paras)
+  const content = textToLexical(mdBlocks(paras))
   const highlights = cut(inp.highlights ?? st.highlights, 2000)
     .split('\n')
     .map((x) => x.replace(/^[•\-\s]+/, '').trim())

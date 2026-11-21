@@ -1,5 +1,6 @@
 import { LinkJSXConverter, RichText as LexicalRichText, type JSXConvertersFunction } from '@payloadcms/richtext-lexical/react'
 import { articlePath, embedSrc } from '@/lib/utils'
+import { tidyMarkdown } from '@/lib/lexical'
 import { getLang, lp, type Lang } from '@/lib/i18n'
 import { getAllCategories } from '@/lib/queries'
 import { SliderById } from './SliderSlot'
@@ -80,5 +81,5 @@ export async function RichText({ data, className = 'prose' }: { data: any; class
   const [lang, cats] = await Promise.all([getLang(), getAllCategories()])
   const catSlug = new Map(cats.map((c: any) => [String(c.id), c.slug]))
   const converters = makeConverters(makeHref(lang, catSlug))
-  return <LexicalRichText data={data} converters={converters} className={className} disableContainer={false} />
+  return <LexicalRichText data={tidyMarkdown(data)} converters={converters} className={className} disableContainer={false} />
 }
