@@ -40,7 +40,7 @@ export const SEED_SOURCES: SeedSource[] = [
 
   // ---------- Chhattisgarh (open) ----------
   { name: 'छत्तीसगढ़ जनसंपर्क (DPR)', kind: 'govt', region: 'cg', rights: 'open', url: 'https://dprcg.gov.in/', lang: 'hi', creditLine: 'स्रोत: जनसंपर्क विभाग, छत्तीसगढ़', category: 'chhattisgarh' },
-  { name: 'CGPSC — सूचनाएँ', kind: 'govt', region: 'cg', rights: 'open', url: 'https://psc.cg.gov.in/', feedType: 'page', linkPattern: '\\.pdf|notification|advertisement', lang: 'hi', creditLine: 'स्रोत: छत्तीसगढ़ लोक सेवा आयोग', category: 'jobs-education', intervalMin: 60 },
+  { name: 'CGPSC — सूचनाएँ', kind: 'govt', region: 'cg', rights: 'open', url: 'https://psc.cg.gov.in/Advertisement.php', feedType: 'page', linkPattern: '\\.pdf|notification|advertisement', lang: 'hi', creditLine: 'स्रोत: छत्तीसगढ़ लोक सेवा आयोग', category: 'jobs-education', intervalMin: 60 },
   { name: 'व्यापम छत्तीसगढ़ — सूचनाएँ', kind: 'govt', region: 'cg', rights: 'open', url: 'https://vyapamcg.cgstate.gov.in/', feedType: 'page', linkPattern: '\\.pdf|notice|exam', lang: 'hi', creditLine: 'स्रोत: छत्तीसगढ़ व्यावसायिक परीक्षा मंडल', category: 'jobs-education', intervalMin: 60 },
 
   // ---------- International (open / press) ----------

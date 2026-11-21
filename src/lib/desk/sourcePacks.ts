@@ -191,7 +191,7 @@ export const PACKS: Pack[] = [
     label: '🎓 सरकारी नौकरी, रिज़ल्ट और परीक्षा — आधिकारिक साइटें',
     note: 'CGPSC, व्यापम, MPPSC, UPSC, SSC, बोर्ड आदि की अपनी साइटों की सूचनाएँ। जो भर्ती / रिज़ल्ट / एडमिट कार्ड / परीक्षा की हों, वे अपने-आप “नौकरी-रिज़ल्ट” पेज पर आधिकारिक लिंक के साथ जुड़ती हैं।',
     candidates: [
-      jobs('CGPSC — छत्तीसगढ़ लोक सेवा आयोग', 'CGPSC', ['https://psc.cg.gov.in/'], { region: 'cg' }),
+      jobs('CGPSC — छत्तीसगढ़ लोक सेवा आयोग', 'CGPSC', ['https://psc.cg.gov.in/Advertisement.php', 'https://psc.cg.gov.in/Notifications.php'], { region: 'cg' }),
       jobs('CG व्यापम', 'छत्तीसगढ़ व्यावसायिक परीक्षा मंडल', ['https://vyapamcg.cgstate.gov.in/', 'https://vyapam.cgstate.gov.in/'], { region: 'cg' }),
       jobs('छत्तीसगढ़ रोजगार', 'रोजगार एवं प्रशिक्षण संचालनालय, छत्तीसगढ़', ['https://erojgar.cg.gov.in/'], { region: 'cg' }),
       jobs('CG बोर्ड (CGBSE)', 'छत्तीसगढ़ माध्यमिक शिक्षा मंडल', ['https://cgbse.nic.in/'], { region: 'cg' }),
