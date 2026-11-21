@@ -53,6 +53,8 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
   const logo = mediaOf(settings?.logo)
   const siteName = settings?.siteName || 'Tukoor Tukur'
   const fact = verdictOf(a)
+  // two related stories inside the text (the rest stay in the list below the story)
+  const also = related.filter((r: any) => r?.title && r?.slug && r.id !== next?.id).slice(0, 2)
 
   return (
     <div className="wrap grid-main">
@@ -206,6 +208,7 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
 
         {Array.isArray(a.highlights) && a.highlights.length > 0 && (
           <div className="highlights">
+            <h2>⚡ {lang === 'hi' ? 'मुख्य बातें' : 'Key points'}</h2>
             <ul>
               {a.highlights.map((h: any, i: number) => (
                 <li key={h.id || i}>{h.point}</li>
@@ -218,6 +221,18 @@ export async function ArticleView({ a, preview = false }: { a: any; preview?: bo
         {part2 && (
           <>
             <AdSlot pos="inArticle" categoryId={(cat as any)?.id} />
+            {also.length > 0 && (
+              <aside className="also-read">
+                <b>{lang === 'hi' ? 'यह भी पढ़ें' : 'Also read'}</b>
+                <ul>
+                  {also.map((r: any) => (
+                    <li key={r.id}>
+                      <Link href={articlePath(r, lang)}>{r.title}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </aside>
+            )}
             <RichText data={part2} />
           </>
         )}
