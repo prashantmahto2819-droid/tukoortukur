@@ -203,8 +203,14 @@ export async function addOfficialLink(req: PayloadRequest, storyId: number | str
   if (!/^https?:$/.test(url.protocol)) throw new Error('Sirf http(s) link')
   const host = url.hostname.replace(/^www\./, '')
   const signals = await req.payload.find({ collection: 'news-sources' as any, where: { rights: { equals: 'signal' } }, limit: 300, depth: 0, overrideAccess: true, select: { url: true } as any })
-  const newsHosts = new Set(signals.docs.map((d: any) => { try { return new URL(d.url).hostname.replace(/^www\./, '').split('.').slice(-2).join('.') } catch { return '' } }))
-  if (newsHosts.has(host.split('.').slice(-2).join('.'))) throw new Error('Ye akhbaar/channel ka link hai — iska text istemal nahi ho sakta. Sarkari ya adhikarik page ka link dein.')
+  // the site's own name: "x.gov.in", "x.co.in", "x.co.uk" keep three parts (else every *.gov.in would look like one site)
+  const siteOf = (h: string) => {
+    const p = h.split('.')
+    const three = p.length >= 3 && p[p.length - 1].length === 2 && /^(co|com|gov|nic|org|net|ac|edu|res|gen|ind)$/.test(p[p.length - 2])
+    return p.slice(three ? -3 : -2).join('.')
+  }
+  const newsHosts = new Set(signals.docs.map((d: any) => { try { return siteOf(new URL(d.url).hostname.replace(/^www\./, '')) } catch { return '' } }))
+  if (newsHosts.has(siteOf(host))) throw new Error('Ye akhbaar/channel ka link hai — iska text istemal nahi ho sakta. Sarkari ya adhikarik page ka link dein.')
   let art: { text: string; image?: string; description?: string }
   let title: string
   const hand = String(pasted || '').trim()
