@@ -68,6 +68,10 @@ export default {
   async fetch(request: Request, env: any, ctx: any): Promise<Response> {
     const url = new URL(request.url)
 
+    // reader.<site> is the India reader behind a Cloudflare Tunnel, not this site: the wildcard route
+    // brings its requests here, so they are handed on to their own origin untouched.
+    if (/^reader\./i.test(url.hostname)) return fetch(request)
+
     // One address only: http:// and www. go to https://<site> (avoids duplicate pages in Google)
     try {
       const site = new URL(env.SITE_URL || 'https://tukoortukur.com')
