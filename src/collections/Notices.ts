@@ -8,11 +8,11 @@ import { hasRole, isAdmin, isEditorOrAdmin } from '../access'
  */
 export const Notices: CollectionConfig = {
   slug: 'notices',
-  labels: { singular: 'Naukri / Result', plural: '🎓 Naukri, Result, Admit card' },
+  labels: { singular: 'Naukri / Result', plural: 'Naukri, Result, Admit card' },
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'kind', 'org', 'lastDate', 'active'],
-    group: 'Content',
+    group: '📰 Newsroom (Khabar)',
     description:
       'Bharti, result, admit card aur pariksha ki tareekh. Sirf ADHIKARIK notice ka link dein (vibhag / aayog ki site). Antim tithi nikal jaane par entry apne aap "purani" list mein chali jaati hai.',
   },

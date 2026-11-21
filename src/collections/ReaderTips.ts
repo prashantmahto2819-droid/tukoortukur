@@ -9,11 +9,11 @@ import { tipEndpoints } from '../lib/reader'
  */
 export const ReaderTips: CollectionConfig = {
   slug: 'reader-tips',
-  labels: { singular: 'Paathak ki khabar', plural: '📨 Paathakon ki khabrein (Tips)' },
+  labels: { singular: 'Paathak ki khabar', plural: 'Paathakon ki khabrein (Tips)' },
   admin: {
     useAsTitle: 'message',
     defaultColumns: ['message', 'place', 'name', 'phone', 'status', 'createdAt'],
-    group: 'Audience',
+    group: '💬 Paathak (Readers)',
     description:
       'Paathak ki bheji soochna sirf ek SURAAG hai. Chhapne se pehle pushti karein (paathak ko phone, police/prashasan se jaanch). Phone number sirf newsroom ke liye hai — kabhi site par ya kisi aur ko na dein.',
   },

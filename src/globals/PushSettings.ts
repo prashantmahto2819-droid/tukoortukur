@@ -5,7 +5,7 @@ import { isAdmin } from '../access'
 export const PushSettings: GlobalConfig = {
   slug: 'push-settings',
   label: 'Push & Alerts',
-  admin: { group: 'Audience' },
+  admin: { group: '📣 Push & Channels' },
   access: { read: isAdmin, update: isAdmin },
   fields: [
     {

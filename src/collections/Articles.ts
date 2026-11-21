@@ -16,11 +16,11 @@ import { alertStaff, kickPush, queuePush } from '../lib/push/server'
 
 export const Articles: CollectionConfig = {
   slug: 'articles',
-  labels: { singular: 'News Article', plural: 'News Articles' },
+  labels: { singular: 'News Article', plural: 'News Articles (Khabrein)' },
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'category', 'articleType', 'author', '_status', 'reviewStatus', 'publishedAt', 'views'],
-    group: 'Content',
+    group: '📰 Newsroom (Khabar)',
     listSearchableFields: ['title', 'slug', 'excerpt'],
     preview: (doc: any) => (doc?.slug ? `/preview/articles/${doc.slug}` : null),
   },

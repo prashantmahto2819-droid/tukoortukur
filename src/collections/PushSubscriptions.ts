@@ -7,7 +7,7 @@ export const PushSubscriptions: CollectionConfig = {
   slug: 'push-subscriptions',
   labels: { singular: 'Push subscriber', plural: 'Push subscribers' },
   admin: {
-    group: 'Audience',
+    group: '📣 Push & Channels',
     useAsTitle: 'endpoint',
     defaultColumns: ['lang', 'user', 'createdAt'],
     description: 'Jinhone browser/phone par notification chalu kiya hai. Band karne par ya 30 din bina jawab ke apne aap hat jaate hain.',

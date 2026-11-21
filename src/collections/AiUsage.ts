@@ -4,7 +4,7 @@ import { isAdmin, isEditorOrAdmin } from '../access'
 /** Every AI call the desk makes: tokens and estimated cost (for the budget and the cost tab). */
 export const AiUsage: CollectionConfig = {
   slug: 'ai-usage',
-  labels: { singular: 'AI call', plural: 'AI Desk — kharch log' },
+  labels: { singular: 'AI call', plural: 'Kharch log' },
   admin: {
     group: '🤖 AI News Desk',
     useAsTitle: 'model',

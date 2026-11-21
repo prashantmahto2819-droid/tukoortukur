@@ -6,7 +6,7 @@ export const PushJobs: CollectionConfig = {
   slug: 'push-jobs',
   labels: { singular: 'Push notification', plural: 'Push notifications (bheje gaye)' },
   admin: {
-    group: 'Audience',
+    group: '📣 Push & Channels',
     useAsTitle: 'title',
     defaultColumns: ['title', 'audience', 'status', 'sent', 'removed', 'createdAt'],
     description: 'Khabar publish karte samay "🔔 Push notification bhejein" chunne par yahan banti hai aur apne aap sabko jaati hai.',

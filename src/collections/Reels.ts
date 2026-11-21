@@ -18,7 +18,7 @@ export const Reels: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'source', 'category', '_status', 'publishedAt', 'views'],
-    group: 'Content',
+    group: '📰 Newsroom (Khabar)',
   },
   access: { read: publishedOrStaff, readVersions: staffOnly, create: ({ req: { user } }) => canPublish(user), update: editorOrOwnContent, delete: editorOrOwnContent },
   defaultSort: '-publishedAt',

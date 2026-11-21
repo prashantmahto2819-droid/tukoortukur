@@ -26,7 +26,7 @@ export const Sliders: CollectionConfig = {
   labels: { singular: 'Slider', plural: 'Slider Studio' },
   admin: {
     useAsTitle: 'name',
-    group: 'Design',
+    group: '🎨 Site Design',
     defaultColumns: ['name', 'source', 'effect', 'placements', '_status', 'updatedAt'],
     description:
       'Naya slider banayein → slides jodein → Design chunein → "Kahan dikhe" mein jagah chunein → Publish. Upar "Live Preview" dabakar desktop/mobile par turant dekhein. Kisi bhi Page ya khabar ke beech lagane ke liye editor mein "/" dabakar "Slider" block chunein.',

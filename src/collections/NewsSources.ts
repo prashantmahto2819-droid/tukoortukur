@@ -9,7 +9,7 @@ import { isAdmin, isEditorOrAdmin, isLoggedIn } from '../access'
  */
 export const NewsSources: CollectionConfig = {
   slug: 'news-sources',
-  labels: { singular: 'News Source', plural: 'AI Desk — स्रोत' },
+  labels: { singular: 'News Source', plural: 'Srot (Sources)' },
   admin: {
     group: '🤖 AI News Desk',
     useAsTitle: 'name',

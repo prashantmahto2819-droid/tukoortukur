@@ -6,7 +6,7 @@ export const Media: CollectionConfig = {
   slug: 'media',
   labels: { singular: 'Photo / File', plural: 'Media Library' },
   admin: {
-    group: 'Content',
+    group: '🗂️ Library',
     defaultColumns: ['filename', 'alt', 'credit', 'aiGenerated', 'filesize', 'updatedAt'],
     listSearchableFields: ['filename', 'alt', 'caption', 'credit'],
     description:

@@ -18,7 +18,7 @@ export const Users: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'role', 'status', 'designation', 'email'],
-    group: 'Team',
+    group: '⚙️ Settings & Team',
     description:
       'Naya reporter/editor/columnist: "Create New" → email + password + role bharein. Pehchaan jaanchne ke baad Status "Verified / Active" karein — tabhi wo login karke kaam kar payenge.',
     listSearchableFields: ['name', 'email', 'designation'],

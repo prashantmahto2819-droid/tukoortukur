@@ -10,9 +10,9 @@ import { relayEndpoints } from '../lib/relay'
  */
 export const SocialRelay: GlobalConfig = {
   slug: 'social-relay',
-  label: '📣 Channel / Group auto-post',
+  label: 'Channel / Group auto-post',
   admin: {
-    group: 'Audience',
+    group: '📣 Push & Channels',
     description:
       'Khabar publish hote hi uska link chune hue channel/group mein apne aap jaata hai. Token yahan nahi likhein — Cloudflare → Workers → tukoor-tukur → Settings → Variables and Secrets mein Secret banayein (jaise TELEGRAM_BOT_TOKEN) aur neeche sirf uska NAAM likhein.',
   },

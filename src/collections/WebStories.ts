@@ -11,7 +11,7 @@ export const WebStories: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'category', '_status', 'publishedAt'],
-    group: 'Content',
+    group: '📰 Newsroom (Khabar)',
     description: '5–15 slides best hain. Har photo 9:16 (720×1280) ho aur slide par text kam ho.',
   },
   access: { read: publishedOrStaff, readVersions: staffOnly, create: ({ req: { user } }) => canPublish(user), update: editorOrOwnContent, delete: editorOrOwnContent },

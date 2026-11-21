@@ -4,7 +4,7 @@ import { isAdmin, isLoggedIn } from '../access'
 /** One headline read from a source. Items about the same event are grouped into a story card. */
 export const NewsItems: CollectionConfig = {
   slug: 'news-items',
-  labels: { singular: 'Source item', plural: 'AI Desk — srot ki khabrein' },
+  labels: { singular: 'Source item', plural: 'Srot ki khabrein' },
   admin: {
     group: '🤖 AI News Desk',
     useAsTitle: 'title',

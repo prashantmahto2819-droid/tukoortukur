@@ -12,7 +12,7 @@ export const LiveBlogs: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'isLive', '_status', 'updatedAt'],
-    group: 'Content',
+    group: '📰 Newsroom (Khabar)',
     description: 'Naya update sabse UPAR jodein. Page har 30 second mein apne aap refresh hota hai.',
   },
   access: { read: publishedOrStaff, readVersions: staffOnly, create: ({ req: { user } }) => canPublish(user), update: editorOrOwnContent, delete: editorOrOwnContent },

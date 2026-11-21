@@ -4,7 +4,7 @@ import { slugField } from '../fields/slug'
 
 export const Tags: CollectionConfig = {
   slug: 'tags',
-  admin: { useAsTitle: 'name', group: 'Content' },
+  admin: { useAsTitle: 'name', group: '🗂️ Library' },
   access: { read: anyone, create: isLoggedIn, update: isEditorOrAdmin, delete: isEditorOrAdmin },
   fields: [
     { name: 'name', type: 'text', required: true },

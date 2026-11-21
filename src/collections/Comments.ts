@@ -8,11 +8,11 @@ import { commentEndpoints } from '../lib/reader'
  */
 export const Comments: CollectionConfig = {
   slug: 'comments',
-  labels: { singular: 'Tippani (Comment)', plural: '💬 Tippaniyan (Comments)' },
+  labels: { singular: 'Tippani (Comment)', plural: 'Tippaniyan (Comments)' },
   admin: {
     useAsTitle: 'text',
     defaultColumns: ['text', 'name', 'status', 'article', 'createdAt'],
-    group: 'Audience',
+    group: '💬 Paathak (Readers)',
     description:
       'Paathak ki tippani tabhi site par dikhti hai jab aap Status "✅ Manzoor" karein. Gaali, nafrat, manhani, kisi ki niji jaankari ya prachar wali tippani "❌ Asvikaar" karein. Kai ek saath: list mein tick karke "Edit" se status badlein.',
   },

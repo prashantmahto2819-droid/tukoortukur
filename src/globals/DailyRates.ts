@@ -7,9 +7,9 @@ import { isEditorOrAdmin } from '../access'
  */
 export const DailyRates: GlobalConfig = {
   slug: 'daily-rates',
-  label: '💰 Aaj ke bhav (sona, chandi, petrol)',
+  label: 'Aaj ke bhav (sona, chandi, petrol)',
   admin: {
-    group: 'Content',
+    group: '📰 Newsroom (Khabar)',
     description:
       'Roz subah bharein. Sona-chandi: IBJA (ibjarates.com) ya sthaniya sarafa sangh ka bhav. Petrol-diesel: IOCL / HPCL / BPCL ki site ya app par apne shahar ka bhav. Jis din ka bhav hai woh tareekh zaroor badlein — 2 din se purana bhav site par nahi dikhta.',
   },

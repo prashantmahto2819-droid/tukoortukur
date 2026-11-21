@@ -4,7 +4,7 @@ import { isAdmin, isLoggedIn } from '../access'
 /** AI News Desk settings: on/off, which AI model writes drafts, budget limits, morning digest. */
 export const AiDesk: GlobalConfig = {
   slug: 'ai-desk',
-  label: 'AI Desk — settings',
+  label: 'AI Desk settings',
   admin: {
     group: '🤖 AI News Desk',
     description:

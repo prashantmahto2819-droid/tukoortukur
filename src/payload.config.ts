@@ -111,8 +111,9 @@ export default buildConfig({
       },
     },
   },
-  collections: [NewsStories, NewsSources, NewsItems, AiUsage, Articles, Reels, WebStories, LiveBlogs, Categories, Tags, Media, Pages, Ads, Grievances, Users, Columns, Sliders, Subscribers, PushSubscriptions, PushJobs, Comments, Polls, ReaderTips, Scoreboards, Notices],
-  globals: [SiteSettings, PushSettings, SocialRelay, DailyRates, AiDesk],
+  // order here = order of the admin menu (groups appear in the order their first entry does)
+  collections: [Articles, LiveBlogs, Reels, WebStories, Notices, Scoreboards, NewsStories, NewsSources, NewsItems, AiUsage, Categories, Tags, Media, Columns, Comments, ReaderTips, Polls, Subscribers, Grievances, PushSubscriptions, PushJobs, Ads, Sliders, Pages, Users],
+  globals: [DailyRates, AiDesk, SocialRelay, PushSettings, SiteSettings],
   // Every news item exists in Hindi (default) and English. Missing English text falls back to Hindi.
   localization: {
     locales: [

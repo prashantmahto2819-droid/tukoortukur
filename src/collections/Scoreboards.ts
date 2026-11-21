@@ -9,11 +9,11 @@ import { scoreEndpoints } from '../lib/scores'
  */
 export const Scoreboards: CollectionConfig = {
   slug: 'scoreboards',
-  labels: { singular: 'Live scorecard', plural: '📊 Live scorecard (chunav / tally)' },
+  labels: { singular: 'Live scorecard', plural: 'Live scorecard (chunav / match)' },
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'kind', 'active', 'auto', 'lastFetchedAt'],
-    group: 'Audience',
+    group: '📰 Newsroom (Khabar)',
     description:
       '"Chalu" scorecard home page par sabse upar aur /scores page par dikhta hai. Chunav ke din: results.eci.gov.in se rajya ka "Party Wise Results" page kholein, uska link yahan daalein. Aankde sirf Election Commission ke hi daalein.',
   },

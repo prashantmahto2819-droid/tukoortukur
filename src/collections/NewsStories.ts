@@ -13,6 +13,8 @@ export const NewsStories: CollectionConfig = {
   labels: { singular: 'AI suggestion', plural: 'AI Desk — sujhav' },
   admin: {
     group: '🤖 AI News Desk',
+    // the desk screen (/admin/news-desk) is where suggestions are worked on; the raw list only confused the menu
+    hidden: true,
     useAsTitle: 'title',
     defaultColumns: ['title', 'status', 'region', 'sourceCount', 'officialCount', 'score', 'lastSeenAt'],
     listSearchableFields: ['title', 'headline'],

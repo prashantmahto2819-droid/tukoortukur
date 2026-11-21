@@ -5,7 +5,7 @@ import { isAdmin } from '../access'
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
   label: 'Site Settings',
-  admin: { group: 'Settings' },
+  admin: { group: '⚙️ Settings & Team' },
   access: { read: () => true, update: isAdmin },
   fields: [
     {

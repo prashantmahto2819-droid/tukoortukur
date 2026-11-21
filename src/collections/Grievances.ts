@@ -12,7 +12,7 @@ export const Grievances: CollectionConfig = {
   admin: {
     useAsTitle: 'ticket',
     defaultColumns: ['ticket', 'type', 'name', 'status', 'dueBy', 'createdAt'],
-    group: 'Settings',
+    group: '💬 Paathak (Readers)',
     description: 'Niyam: 24 ghante mein acknowledge, 15 din mein hal. "Due by" ki tareekh se pehle jawab dein.',
   },
   access: {

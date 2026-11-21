@@ -24,7 +24,7 @@ export const Ads: CollectionConfig = {
   labels: { singular: 'Advertisement', plural: 'Advertisements (Apne Ads)' },
   admin: {
     useAsTitle: 'name',
-    group: 'Advertising',
+    group: '💼 Ads',
     defaultColumns: ['name', 'advertiser', 'placements', 'active', 'startDate', 'endDate', 'impressions', 'clicks'],
     description: SIZE_GUIDE,
   },

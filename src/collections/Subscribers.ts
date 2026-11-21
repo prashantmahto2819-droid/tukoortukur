@@ -15,7 +15,7 @@ export const Subscribers: CollectionConfig = {
   slug: 'subscribers',
   labels: { singular: 'Subscriber', plural: 'Subscribers (Email / WhatsApp)' },
   admin: {
-    group: 'Audience',
+    group: '💬 Paathak (Readers)',
     useAsTitle: 'email',
     defaultColumns: ['name', 'email', 'whatsapp', 'lang', 'status', 'createdAt'],
     listSearchableFields: ['name', 'email', 'whatsapp'],

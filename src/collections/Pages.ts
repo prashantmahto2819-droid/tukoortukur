@@ -11,7 +11,7 @@ import { autoTranslate, autoTranslatedField } from '../lib/translate'
 export const Pages: CollectionConfig = {
   slug: 'pages',
   labels: { singular: 'Page', plural: 'Pages (About, Privacy…)' },
-  admin: { useAsTitle: 'title', defaultColumns: ['title', 'slug', 'showInFooter'], group: 'Settings' },
+  admin: { useAsTitle: 'title', defaultColumns: ['title', 'slug', 'showInFooter'], group: '🎨 Site Design' },
   access: { read: anyone, readVersions: staffOnly, create: isEditorOrAdmin, update: isEditorOrAdmin, delete: isEditorOrAdmin },
   hooks: {
     afterChange: [

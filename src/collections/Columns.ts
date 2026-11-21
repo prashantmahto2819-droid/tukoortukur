@@ -13,7 +13,7 @@ export const Columns: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'columnist', 'frequency', 'active'],
-    group: 'Team',
+    group: '🗂️ Library',
     description:
       'Har columnist ka ek naamit stambh. Lekh likhne ke liye: News Articles → Create → "Lekh ka prakar" = Column → ye stambh chunein.',
   },

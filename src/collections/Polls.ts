@@ -5,11 +5,11 @@ import { pollEndpoints } from '../lib/reader'
 /** 📊 "Aapki rai": one question with 2–6 answers. The newest "Chalu" poll shows on the home page. */
 export const Polls: CollectionConfig = {
   slug: 'polls',
-  labels: { singular: 'Poll (Aapki rai)', plural: '📊 Polls (Aapki rai)' },
+  labels: { singular: 'Poll (Aapki rai)', plural: 'Polls (Aapki rai)' },
   admin: {
     useAsTitle: 'question',
     defaultColumns: ['question', 'active', 'closesAt', 'createdAt'],
-    group: 'Audience',
+    group: '💬 Paathak (Readers)',
     description: 'Sabse naya "Chalu" poll home page par dikhta hai. Ek paathak ek hi baar vote kar sakta hai. Sawal nishpaksh rakhein.',
   },
   access: { read: isEditorOrAdmin, create: isEditorOrAdmin, update: isEditorOrAdmin, delete: isAdmin },
