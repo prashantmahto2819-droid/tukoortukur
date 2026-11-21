@@ -7,7 +7,7 @@
  */
 import type { Payload } from 'payload'
 
-export type Provider = 'gemini' | 'openai' | 'workers-ai' | 'mock'
+export type Provider = 'gemini' | 'openai' | 'groq' | 'openrouter' | 'workers-ai' | 'mock'
 export type Task = 'draft' | 'brief' | 'embed'
 
 export type DeskSettings = {
@@ -17,6 +17,8 @@ export type DeskSettings = {
   geminiModel: string
   geminiStrongModel: string
   openaiModel: string
+  groqModel: string
+  openrouterModel: string
   workersModel: string
   fallbackToWorkers: boolean
   gatewayAccountId?: string
@@ -42,10 +44,12 @@ export async function getSettings(payload: Payload): Promise<DeskSettings> {
   return {
     enabled: g?.enabled !== false,
     autoFetch: g?.autoFetch !== false,
-    provider: (['gemini', 'openai', 'workers-ai'].includes(g?.provider) ? g.provider : 'gemini') as Provider,
+    provider: (['gemini', 'openai', 'groq', 'openrouter', 'workers-ai'].includes(g?.provider) ? g.provider : 'gemini') as Provider,
     geminiModel: g?.geminiModel || 'gemini-3.1-flash-lite',
     geminiStrongModel: g?.geminiStrongModel || 'gemini-3-flash-preview',
     openaiModel: g?.openaiModel || '',
+    groqModel: g?.groqModel || 'llama-3.3-70b-versatile',
+    openrouterModel: g?.openrouterModel || '',
     workersModel: g?.workersModel || '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
     fallbackToWorkers: g?.fallbackToWorkers !== false,
     gatewayAccountId: g?.gatewayAccountId || undefined,
@@ -107,7 +111,7 @@ export async function getAI() {
 
 export async function keyStatus() {
   const env = await getEnv()
-  return { gemini: Boolean(env.GEMINI_API_KEY), openai: Boolean(env.OPENAI_API_KEY), workers: Boolean(env.AI), mock: env.NEWSDESK_MOCK === '1' }
+  return { gemini: Boolean(env.GEMINI_API_KEY), openai: Boolean(env.OPENAI_API_KEY), groq: Boolean(env.GROQ_API_KEY), openrouter: Boolean(env.OPENROUTER_API_KEY), workers: Boolean(env.AI), mock: env.NEWSDESK_MOCK === '1' }
 }
 
 export type GenInput = {
@@ -190,6 +194,38 @@ async function callOpenAI(env: any, s: DeskSettings, model: string, inp: GenInpu
   return { text, inTok: j?.usage?.prompt_tokens || 0, outTok: j?.usage?.completion_tokens || 0 }
 }
 
+/** Groq and OpenRouter speak the OpenAI chat format; only the address, the key and the token field differ. */
+async function callCompat(env: any, which: 'groq' | 'openrouter', model: string, inp: GenInput) {
+  const key = which === 'groq' ? env.GROQ_API_KEY : env.OPENROUTER_API_KEY
+  if (!key) throw new Error(`${which === 'groq' ? 'GROQ_API_KEY' : 'OPENROUTER_API_KEY'} secret nahi mila`)
+  if (!model) throw new Error(`AI Desk settings mein ${which === 'groq' ? 'Groq' : 'OpenRouter'} model id likhein`)
+  const headers: Record<string, string> = { 'content-type': 'application/json', authorization: `Bearer ${key}` }
+  if (which === 'openrouter') {
+    headers['HTTP-Referer'] = 'https://tukoortukur.com'
+    headers['X-Title'] = 'Tukoor Tukur News Desk'
+  }
+  const res = await fetch(which === 'groq' ? 'https://api.groq.com/openai/v1/chat/completions' : 'https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers,
+    signal: AbortSignal.timeout(90_000),
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: 'system', content: inp.system },
+        { role: 'user', content: inp.user },
+      ],
+      response_format: { type: 'json_object' },
+      max_tokens: inp.maxTokens || 4096,
+      temperature: 0.3,
+    }),
+  })
+  if (!res.ok) throw new Error(await errText(res))
+  const j: any = await res.json()
+  const text = j?.choices?.[0]?.message?.content || ''
+  if (!text) throw new Error(`${which} ne khaali jawab diya (${String(j?.error?.message || j?.choices?.[0]?.finish_reason || 'unknown').slice(0, 80)})`)
+  return { text, inTok: j?.usage?.prompt_tokens || 0, outTok: j?.usage?.completion_tokens || 0 }
+}
+
 async function callWorkers(env: any, model: string, inp: GenInput) {
   if (!env.AI) throw new Error('Workers AI binding nahi mila')
   const res: any = await env.AI.run(model, {
@@ -227,6 +263,8 @@ export async function generate(payload: Payload, s: DeskSettings, inp: GenInput)
   else {
     if (s.provider === 'gemini') chain.push({ provider: 'gemini', model: inp.strong ? s.geminiStrongModel : s.geminiModel })
     if (s.provider === 'openai') chain.push({ provider: 'openai', model: s.openaiModel })
+    if (s.provider === 'groq') chain.push({ provider: 'groq', model: s.groqModel })
+    if (s.provider === 'openrouter') chain.push({ provider: 'openrouter', model: s.openrouterModel })
     if (s.provider === 'workers-ai' || s.fallbackToWorkers) chain.push({ provider: 'workers-ai', model: s.workersModel })
   }
   const errors: string[] = []
@@ -239,7 +277,9 @@ export async function generate(payload: Payload, s: DeskSettings, inp: GenInput)
             ? await callGemini(env, s, step.model, inp)
             : step.provider === 'openai'
               ? await callOpenAI(env, s, step.model, inp)
-              : await callWorkers(env, step.model, inp)
+              : step.provider === 'groq' || step.provider === 'openrouter'
+                ? await callCompat(env, step.provider, step.model, inp)
+                : await callWorkers(env, step.model, inp)
       const cost = costUsd(s, step.model, r.inTok, r.outTok)
       await logUsage(payload, {
         task: inp.task,

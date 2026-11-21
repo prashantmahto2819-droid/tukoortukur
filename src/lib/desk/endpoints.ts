@@ -290,7 +290,7 @@ export const deskEndpoints: Endpoint[] = [
           enabled: s.enabled,
           autoFetch: s.autoFetch,
           provider: s.provider,
-          model: s.provider === 'gemini' ? s.geminiModel : s.provider === 'openai' ? s.openaiModel : s.workersModel,
+          model: s.provider === 'gemini' ? s.geminiModel : s.provider === 'openai' ? s.openaiModel : s.provider === 'groq' ? s.groqModel : s.provider === 'openrouter' ? s.openrouterModel : s.workersModel,
           strongModel: s.geminiStrongModel,
           fallback: s.fallbackToWorkers,
           keys,
@@ -623,6 +623,8 @@ export const deskEndpoints: Endpoint[] = [
       if (internal && new Date().getUTCMinutes() % 5 === 0) {
         // 🗞️ the daily bulletin rides on the same cron (checked every 5 minutes)
         await import('../relay').then((m) => m.maybeSendBulletin(req.payload)).catch((err) => req.payload.logger.error({ err, msg: 'bulletin failed' }))
+        // 📩 the email newsletter rides on it too (sends in small batches until everyone has it)
+        await import('../newsletter').then((m) => m.maybeSendNewsletter(req.payload)).catch((err) => req.payload.logger.error({ err, msg: 'newsletter failed' }))
       }
       try {
         const r = await runDesk(req.payload, { force: !internal })
@@ -812,7 +814,7 @@ export const deskEndpoints: Endpoint[] = [
           .then((r) => r.docs)
           .catch(() => []),
       ])
-      return json({ ...u, keys, recent, provider: s.provider, model: s.provider === 'gemini' ? s.geminiModel : s.provider === 'openai' ? s.openaiModel : s.workersModel, fallback: s.fallbackToWorkers })
+      return json({ ...u, keys, recent, provider: s.provider, model: s.provider === 'gemini' ? s.geminiModel : s.provider === 'openai' ? s.openaiModel : s.provider === 'groq' ? s.groqModel : s.provider === 'openrouter' ? s.openrouterModel : s.workersModel, fallback: s.fallbackToWorkers })
     },
   },
 ]

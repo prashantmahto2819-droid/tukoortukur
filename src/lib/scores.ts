@@ -421,6 +421,70 @@ export const scoreEndpoints: Endpoint[] = [
     },
   },
   {
+    // POST /api/scoreboards/:id/hindi-names — Devanagari spellings for seat and candidate names (AI desk; press again for the rest)
+    path: '/:id/hindi-names',
+    method: 'post',
+    handler: async (req) => {
+      if (!mgr(req)) return Response.json({ error: 'Anumati nahi' }, { status: 403 })
+      const id = Number(req.routeParams?.id)
+      const cached = await cacheGet(req.payload, `seats:${id}`).catch(() => null)
+      const seats: Seat[] = cached?.value?.seats || []
+      if (!seats.length) return Response.json({ ok: false, error: 'Pehle seat ke nateeje laayein' })
+      const dict: Record<string, string> = (await cacheGet(req.payload, 'hi-names').catch(() => null))?.value?.map || {}
+      const want = [...new Set(seats.flatMap((x) => [!x.nameHi && x.name, !x.leadHi && x.lead, !x.trailHi && x.trail]).filter((x): x is string => !!x && !dict[x]))]
+      const { generate, getSettings } = await import('./desk/ai')
+      const st = await getSettings(req.payload)
+      let made = 0
+      let error = ''
+      // 3 calls of 40 names a press keeps one press inside the request time limit
+      for (let i = 0; i < Math.min(want.length, 120); i += 40) {
+        const part = want.slice(i, i + 40)
+        try {
+          const r = await generate(req.payload, st, {
+            task: 'brief',
+            system:
+              'You write Indian place names and personal names in Hindi (Devanagari) exactly as Hindi newspapers spell them. Transliterate only — never translate, never add or drop a word. Reply with JSON only: {"names": {"<name as given>": "<Devanagari>"}} with one entry for every name given.',
+            user: JSON.stringify(part),
+            maxTokens: 3000,
+            userId: (req.user as any)?.id,
+            mock: () => JSON.stringify({ names: Object.fromEntries(part.map((x) => [x, `हि:${x}`])) }),
+          })
+          const j = JSON.parse(r.text.replace(/^```(?:json)?|```$/g, '').trim())
+          for (const [en, hi] of Object.entries(j?.names || {})) {
+            // only Devanagari answers for names we asked about
+            if (part.includes(en) && typeof hi === 'string' && /[\u0900-\u097F]/.test(hi) && hi.length <= 80) {
+              dict[en] = hi.trim()
+              made++
+            }
+          }
+        } catch (err: any) {
+          error = String(err?.message || err).slice(0, 160)
+          break
+        }
+      }
+      if (made) await cacheSet(req.payload, 'hi-names', { map: dict })
+      // read the seats again: the cron may have refreshed them while the AI was writing
+      const now: Seat[] = (await cacheGet(req.payload, `seats:${id}`).catch(() => null))?.value?.seats || seats
+      const out = now.map((x) => ({ ...x, nameHi: x.nameHi || dict[x.name], leadHi: x.leadHi || dict[x.lead], trailHi: x.trailHi || dict[x.trail] }))
+      await cacheSet(req.payload, `seats:${id}`, { seats: out })
+      const left = out.filter((x) => !x.nameHi || !x.leadHi || (x.trail && !x.trailHi)).length
+      return Response.json({ ok: made > 0 || !left, made, left, error: error || undefined })
+    },
+  },
+  {
+    // POST /api/scoreboards/:id/hindi-clear — drop the Hindi spellings of this board (when the AI got names wrong)
+    path: '/:id/hindi-clear',
+    method: 'post',
+    handler: async (req) => {
+      if (!mgr(req)) return Response.json({ error: 'Anumati nahi' }, { status: 403 })
+      const id = Number(req.routeParams?.id)
+      const seats: Seat[] = (await cacheGet(req.payload, `seats:${id}`).catch(() => null))?.value?.seats || []
+      await cacheSet(req.payload, `seats:${id}`, { seats: seats.map(({ nameHi: _a, leadHi: _b, trailHi: _c, ...x }) => x) })
+      await cacheSet(req.payload, 'hi-names', { map: {} })
+      return Response.json({ ok: true })
+    },
+  },
+  {
     // POST /api/scoreboards/:id/paste-seats { text, clear } — rows copied from ECI's constituency table (page by page; they add up)
     path: '/:id/paste-seats',
     method: 'post',
@@ -489,6 +553,10 @@ export type Seat = {
   round: string
   status: string
   declared: boolean
+  /** Devanagari spellings (made by the AI desk on request, kept across refreshes) */
+  nameHi?: string
+  leadHi?: string
+  trailHi?: string
 }
 
 const titleCase = (v: string) => v.toLowerCase().replace(/(^|[\s\-.(])([a-z])/g, (_, a, b) => a + b.toUpperCase())
@@ -578,7 +646,11 @@ function seatPages(sourceUrl: string): ((n: number) => string) | null {
 
 const mergeSeats = (old: Seat[], fresh: Seat[]) => {
   const by = new Map(old.map((s) => [s.no, s]))
-  for (const s of fresh) by.set(s.no, s)
+  for (const s of fresh) {
+    const o = by.get(s.no)
+    // a refresh brings English only: keep the Hindi spelling while the English name is unchanged
+    by.set(s.no, { ...s, nameHi: s.nameHi || (o?.name === s.name ? o.nameHi : undefined), leadHi: s.leadHi || (o?.lead === s.lead ? o.leadHi : undefined), trailHi: s.trailHi || (o?.trail === s.trail ? o.trailHi : undefined) })
+  }
   return [...by.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 

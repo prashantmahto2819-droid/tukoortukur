@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 type Row = { label: string; short: string; won: number; leading: number; color: string }
 type Board = { id: number; title: string; kind: string; note: string; totalSeats: number; majority: number; rows: Row[]; counted: number; declared: number; updatedAt: string; official: boolean }
 type Match = { id: string; name: string; type: string; status: string; teams: { name: string; hi: string; score: string }[]; live: boolean; ended: boolean; venue?: string; updates: { at: string; text: string }[] }
-type Seat = { no: number; name: string; lead: string; leadParty: string; leadShort: string; color: string; trail: string; trailParty: string; margin: number; round: string; status: string; declared: boolean }
+type Seat = { no: number; name: string; lead: string; leadParty: string; leadShort: string; color: string; trail: string; trailParty: string; margin: number; round: string; status: string; declared: boolean; nameHi?: string; leadHi?: string; trailHi?: string }
 
 /** 🔎 "अपनी सीट खोजें": seat-by-seat results of one election board (only on the /scores page). */
 function SeatFinder({ boardId, hi, labels }: { boardId: number; hi: boolean; labels: Labels }) {
@@ -27,7 +27,7 @@ function SeatFinder({ boardId, hi, labels }: { boardId: number; hi: boolean; lab
   }, [boardId])
   if (!seats || !seats.length) return null
   const needle = q.trim().toLowerCase()
-  const found = needle ? seats.filter((s) => `${s.name} ${s.lead} ${s.trail} ${s.leadShort} ${s.leadParty} ${s.no}`.toLowerCase().includes(needle)) : seats
+  const found = needle ? seats.filter((s) => `${s.name} ${s.lead} ${s.trail} ${s.nameHi || ''} ${s.leadHi || ''} ${s.trailHi || ''} ${s.leadShort} ${s.leadParty} ${s.no}`.toLowerCase().includes(needle)) : seats
   const shown = all || needle ? found.slice(0, 500) : found.slice(0, 10)
   return (
     <div className="seats">
@@ -41,19 +41,19 @@ function SeatFinder({ boardId, hi, labels }: { boardId: number; hi: boolean; lab
           <li key={s.no}>
             <div className="seat-top">
               <b>
-                {s.name} <small>#{s.no}</small>
+                {(hi && s.nameHi) || s.name} <small>#{s.no}</small>
               </b>
               <span className={`mt-tag ${s.declared ? '' : 'live'}`}>{s.declared ? labels.seatWon : labels.seatLeading}</span>
             </div>
             <div className="seat-lead">
               <i style={{ background: s.color }} />
               <span>
-                <b>{s.lead}</b> ({hi ? s.leadParty : s.leadShort || s.leadParty})
+                <b>{(hi && s.leadHi) || s.lead}</b> ({hi ? s.leadParty : s.leadShort || s.leadParty})
               </span>
               <strong>+{s.margin.toLocaleString('en-IN')}</strong>
             </div>
             <div className="seat-trail">
-              {labels.seatSecond}: {s.trail} ({s.trailParty}){s.round ? ` · ${labels.seatRound} ${s.round}` : ''}
+              {labels.seatSecond}: {(hi && s.trailHi) || s.trail} ({s.trailParty}){s.round ? ` · ${labels.seatRound} ${s.round}` : ''}
             </div>
           </li>
         ))}

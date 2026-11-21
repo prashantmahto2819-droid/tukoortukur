@@ -8,7 +8,7 @@ export const AiDesk: GlobalConfig = {
   admin: {
     group: '🤖 AI News Desk',
     description:
-      'API key yahan nahi likhi jaati. Cloudflare → Workers → tukoor-tukur → Settings → Variables and Secrets mein secret banayein: GEMINI_API_KEY (Google AI Studio) ya OPENAI_API_KEY. Key na ho to Cloudflare Workers AI se draft banega.',
+      'API key yahan nahi likhi jaati. Cloudflare → Workers → tukoor-tukur → Settings → Variables and Secrets mein secret banayein: GEMINI_API_KEY (Google AI Studio), OPENAI_API_KEY, GROQ_API_KEY ya OPENROUTER_API_KEY. Key na ho to Cloudflare Workers AI se draft banega.',
   },
   access: { read: isLoggedIn, update: isAdmin },
   fields: [
@@ -33,6 +33,8 @@ export const AiDesk: GlobalConfig = {
               options: [
                 { label: 'Google Gemini (GEMINI_API_KEY)', value: 'gemini' },
                 { label: 'OpenAI / ChatGPT API (OPENAI_API_KEY)', value: 'openai' },
+                { label: 'Groq — tez, free tier (GROQ_API_KEY)', value: 'groq' },
+                { label: 'OpenRouter — kai model ek key se (OPENROUTER_API_KEY)', value: 'openrouter' },
                 { label: 'Cloudflare Workers AI (bina key)', value: 'workers-ai' },
               ],
             },
@@ -68,10 +70,28 @@ export const AiDesk: GlobalConfig = {
               ],
             },
             {
+              type: 'row',
+              fields: [
+                {
+                  name: 'groqModel',
+                  type: 'text',
+                  defaultValue: 'llama-3.3-70b-versatile',
+                  label: 'Groq model id',
+                  admin: { width: '50%', description: 'console.groq.com → Models mein jo naam dikhe wahi likhein.' },
+                },
+                {
+                  name: 'openrouterModel',
+                  type: 'text',
+                  label: 'OpenRouter model id',
+                  admin: { width: '50%', description: 'openrouter.ai/models se copy karein, jaise "google/gemini-…" ya ":free" wala koi model.' },
+                },
+              ],
+            },
+            {
               name: 'fallbackToWorkers',
               type: 'checkbox',
               defaultValue: true,
-              label: 'Gemini/OpenAI fail ho (key nahi, limit poori) to Cloudflare Workers AI se likhein',
+              label: 'Chuna hua model fail ho (key nahi, limit poori) to Cloudflare Workers AI se likhein',
             },
             {
               type: 'collapsible',

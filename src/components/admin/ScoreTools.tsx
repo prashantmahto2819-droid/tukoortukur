@@ -82,6 +82,31 @@ export function ScoreTools() {
             </button>
             <span>{seatMsg}</span>
           </div>
+          <div className="td-relay-row">
+            <button
+              type="button"
+              className="btn btn--style-secondary btn--size-small"
+              disabled={!!busy}
+              onClick={async () => {
+                const r = await call('h', `${id}/hindi-names`)
+                setSeatMsg(r.error && !r.made ? `❌ ${r.error}` : `✅ ${r.made} naam Hindi mein bane${r.left ? ` · ${r.left} seat baaki — dobara dabayein` : ' · sab ho gaye'}`)
+              }}
+            >
+              {busy === 'h' ? '⏳ Hindi naam ban rahe hain…' : '🔤 Seat / ummeedvaar ke naam Hindi mein (AI)'}
+            </button>
+            <button
+              type="button"
+              className="btn btn--style-secondary btn--size-small"
+              disabled={!!busy}
+              onClick={async () => {
+                await call('hc', `${id}/hindi-clear`)
+                setSeatMsg('Hindi naam hata diye — site par English naam dikhenge')
+              }}
+            >
+              ✖ Hindi naam hataayein
+            </button>
+          </div>
+          <p style={{ margin: '0 0 6px', fontSize: 13 }}>Hindi naam AI likhta hai — /scores par 5-10 naam jaanch lein; galat lagein to &quot;hataayein&quot; dabakar English par laut aayein.</p>
           <textarea value={seatText} onChange={(e) => setSeatText(e.target.value)} rows={4} style={{ width: '100%', fontFamily: 'monospace', fontSize: 13 }} placeholder={'ALIPURDUARS\t12\tPARITOSH DAS\tBharatiya Janata Party\tSUMAN KANJILAL\tAll India Trinamool Congress\t70420\t24/24\tResult Declared'} />
           <div className="td-relay-row">
             <button

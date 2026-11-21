@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { isAdmin, isEditorOrAdmin } from '../access'
+import { newsletterEndpoints } from '../lib/newsletter'
 
 const csv = (v: unknown) => {
   const s = v == null ? '' : String(v)
@@ -24,6 +25,7 @@ export const Subscribers: CollectionConfig = {
   access: { read: isEditorOrAdmin, create: () => false, update: isAdmin, delete: isAdmin },
   defaultSort: '-createdAt',
   endpoints: [
+    ...newsletterEndpoints,
     {
       // GET /api/subscribers/export — CSV of active subscribers (admin only)
       path: '/export',

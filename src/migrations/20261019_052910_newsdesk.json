@@ -11302,6 +11302,30 @@
           "notNull": false,
           "autoincrement": false,
           "default": false
+        },
+        "newsletter_enabled": {
+          "name": "newsletter_enabled",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": false
+        },
+        "newsletter_day": {
+          "name": "newsletter_day",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": "'sun'"
+        },
+        "newsletter_time": {
+          "name": "newsletter_time",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": "'08:00'"
         }
       },
       "indexes": {
@@ -11753,6 +11777,21 @@
         },
         "created_at": {
           "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "groq_model": {
+          "name": "groq_model",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": "'llama-3.3-70b-versatile'"
+        },
+        "openrouter_model": {
+          "name": "openrouter_model",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

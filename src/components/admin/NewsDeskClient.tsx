@@ -172,9 +172,11 @@ export function NewsDeskClient({ role, initialStory, initialTab }: { role: strin
             {s ? (
               <>
                 {!s.enabled && <b className="td-bad">⏸ बंद है (सेटिंग) · </b>}
-                AI: <b>{s.keys?.mock ? 'टेस्ट मोड' : s.provider === 'gemini' ? 'Gemini' : s.provider === 'openai' ? 'OpenAI' : 'Workers AI'}</b> · {s.model}
+                AI: <b>{s.keys?.mock ? 'टेस्ट मोड' : s.provider === 'gemini' ? 'Gemini' : s.provider === 'openai' ? 'OpenAI' : s.provider === 'groq' ? 'Groq' : s.provider === 'openrouter' ? 'OpenRouter' : 'Workers AI'}</b> · {s.model}
                 {s.provider === 'gemini' && !s.keys?.gemini && <span className="td-warn"> · GEMINI_API_KEY नहीं{s.fallback ? ' — Workers AI से लिखेगा' : ''}</span>}
                 {s.provider === 'openai' && !s.keys?.openai && <span className="td-warn"> · OPENAI_API_KEY नहीं{s.fallback ? ' — Workers AI से लिखेगा' : ''}</span>}
+                {s.provider === 'groq' && !s.keys?.groq && <span className="td-warn"> · GROQ_API_KEY नहीं{s.fallback ? ' — Workers AI से लिखेगा' : ''}</span>}
+                {s.provider === 'openrouter' && !s.keys?.openrouter && <span className="td-warn"> · OPENROUTER_API_KEY नहीं{s.fallback ? ' — Workers AI से लिखेगा' : ''}</span>}
                 {' · '}आज ड्राफ्ट {s.todayDrafts}/{s.dailyLimit} · इस महीने {inr(s.monthUsd, s.usdInr)} / {inr(s.monthBudget, s.usdInr)}
               </>
             ) : (
@@ -1594,6 +1596,12 @@ function Cost({ flash }: { flash: (t: string, bad?: boolean) => void }) {
           </li>
           <li>
             {u.keys.openai ? '✅' : '❌'} OpenAI (OPENAI_API_KEY){u.provider === 'openai' && ' — चुना हुआ'}
+          </li>
+          <li>
+            {u.keys.groq ? '✅' : '❌'} Groq (GROQ_API_KEY){u.provider === 'groq' && ' — चुना हुआ'}
+          </li>
+          <li>
+            {u.keys.openrouter ? '✅' : '❌'} OpenRouter (OPENROUTER_API_KEY){u.provider === 'openrouter' && ' — चुना हुआ'}
           </li>
           <li>
             {u.keys.workers ? '✅' : '❌'} Cloudflare Workers AI {u.fallback ? '(बैकअप चालू)' : ''}

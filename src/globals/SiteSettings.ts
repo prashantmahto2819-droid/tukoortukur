@@ -103,6 +103,44 @@ export const SiteSettings: GlobalConfig = {
           ],
         },
         {
+          label: '📩 Newsletter',
+          description:
+            'Email se judne wale pathakon ko badi khabrein. Pehle Cloudflare mein Email Sending chalu karein. Dekhne ke liye: /api/subscribers/newsletter-preview · kahan tak gaya: /api/subscribers/newsletter-status (Admin login ke saath kholein).',
+          fields: [
+            { name: 'newsletterEnabled', type: 'checkbox', defaultValue: false, label: '🟢 Newsletter apne aap bhejein' },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'newsletterDay',
+                  type: 'select',
+                  defaultValue: 'sun',
+                  label: 'Kab',
+                  admin: { width: '50%', description: 'Cloudflare mahine mein 3,000 mail deta hai: 700 se zyada subscriber hon to saptahik hi rakhein.' },
+                  options: [
+                    { label: 'Har ravivaar (saptahik)', value: 'sun' },
+                    { label: 'Har somvaar', value: 'mon' },
+                    { label: 'Har mangalvaar', value: 'tue' },
+                    { label: 'Har budhvaar', value: 'wed' },
+                    { label: 'Har guruvaar', value: 'thu' },
+                    { label: 'Har shukravaar', value: 'fri' },
+                    { label: 'Har shanivaar', value: 'sat' },
+                    { label: 'Roz', value: 'daily' },
+                  ],
+                },
+                {
+                  name: 'newsletterTime',
+                  type: 'text',
+                  defaultValue: '08:00',
+                  label: 'Samay (bharatiya, 24 ghante)',
+                  admin: { width: '50%' },
+                  validate: (v: unknown) => (!v || /^([01]?\d|2[0-3])[:.][0-5]\d$/.test(String(v).trim()) ? true : 'Aise likhein: 08:00'),
+                },
+              ],
+            },
+          ],
+        },
+        {
           label: 'Analytics & Ads',
           fields: [
             {
