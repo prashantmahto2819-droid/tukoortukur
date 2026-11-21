@@ -50,9 +50,9 @@ const attr = (block: string, re: RegExp) => {
 
 const indiaHost = (h: string) => /\.(gov|nic)\.in$/i.test(h)
 const viaReader = new Map<string, number>() // host → use the reader straight away until this time
-let readerCfg: { at: number; url: string; key: string } | null = null
+let readerCfg: { at: number; url: string; key: string; always: boolean } | null = null
 
-async function reader(): Promise<{ url: string; key: string } | null> {
+async function reader(): Promise<{ url: string; key: string; always: boolean } | null> {
   if (!readerCfg || Date.now() - readerCfg.at > 300_000) {
     let env: Record<string, any> = process.env as any
     try {
@@ -63,7 +63,10 @@ async function reader(): Promise<{ url: string; key: string } | null> {
     }
     const url = String(env.INDIA_READER_URL || '').replace(/\/+$/, '')
     const key = String(env.INDIA_READER_KEY || '')
-    readerCfg = { at: Date.now(), url: /^https:\/\//.test(url) && key.length >= 24 ? url : '', key }
+    // tests only: a reader on the same machine may be plain http
+    const okUrl = /^https:\/\//.test(url) || (env.NEWSDESK_MOCK === '1' && /^http:\/\/127\.0\.0\.1:\d+$/.test(url))
+    // INDIA_READER_ALWAYS=1: Indian government sites are read through the reader without trying directly first
+    readerCfg = { at: Date.now(), url: okUrl && key.length >= 24 ? url : '', key, always: env.INDIA_READER_ALWAYS === '1' }
   }
   return readerCfg.url ? readerCfg : null
 }
@@ -106,7 +109,7 @@ async function reach(url: string, headers: Record<string, string>, timeout: numb
   const host = new URL(url).hostname
   const r = indiaHost(host) ? await reader() : null
   const accept = headers.accept || '*/*'
-  if (r && (viaReader.get(host) || 0) > Date.now()) return throughReader(r, url, accept, timeout)
+  if (r && (r.always || (viaReader.get(host) || 0) > Date.now())) return throughReader(r, url, accept, timeout)
   try {
     // with a reader at hand, a silent site is given 8 seconds, not the full wait
     const got = await direct(url, headers, r ? Math.min(timeout, 8_000) : timeout)
