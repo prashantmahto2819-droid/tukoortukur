@@ -248,7 +248,6 @@ export const PACKS: Pack[] = [
       office('सूचना विभाग मणिपुर', 'सूचना एवं जनसंपर्क विभाग, मणिपुर', ['https://dipr.manipur.gov.in/'], { category: 'politics', lang: 'en' }),
       paper('अमर उजाला — पंजाब', 'https://www.amarujala.com/rss/punjab.xml'),
       paper('अमर उजाला — उत्तराखंड', 'https://www.amarujala.com/rss/uttarakhand.xml'),
-      paper('अमर उजाला — चुनाव', 'https://www.amarujala.com/rss/elections.xml', 'politics'),
     ],
   },
 ]
