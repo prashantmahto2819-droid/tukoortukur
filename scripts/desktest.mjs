@@ -619,4 +619,22 @@ await b.close()
   await pm.goto(base + '/fact-check', { waitUntil: 'networkidle', timeout: 120000 }).catch(() => {}); await pm.screenshot({ path: `${out}/fact-page.png` })
   await bz.close()
 }
+// 🔤 Hindi seat names, 📩 newsletter, Groq / OpenRouter settings
+{
+  const H = { Authorization: `JWT ${login.token}`, 'Content-Type': 'application/json' }
+  const f = async (m, path, data, h = H) => { const r = await fetch(base + path, { method: m, headers: h, body: data ? JSON.stringify(data) : undefined }); const t = await r.text(); let j = null; try { j = JSON.parse(t) } catch {}; return { s: r.status, j, t } }
+  const sb = await f('GET', '/api/scoreboards?limit=5&where[kind][equals]=election'); const bid = sb.j?.docs?.[0]?.id
+  log('HINDI_NAMES', bid, JSON.stringify((await f('POST', `/api/scoreboards/${bid}/hindi-names`)).j), 'anon:', (await f('POST', `/api/scoreboards/${bid}/hindi-names`, null, {})).s)
+  const st = await f('GET', `/api/scoreboards/${bid}/seats`); log('HINDI_SEATS', JSON.stringify((st.j?.seats || []).slice(0, 2).map((x) => [x.name, x.nameHi, x.lead, x.leadHi, x.trailHi])))
+  log('HINDI_CLEAR', JSON.stringify((await f('POST', `/api/scoreboards/${bid}/hindi-clear`)).j), JSON.stringify(((await f('GET', `/api/scoreboards/${bid}/seats`)).j?.seats || []).slice(0, 1).map((x) => [x.name, x.nameHi])))
+  const pv = await f('GET', '/api/subscribers/newsletter-preview'); log('NL_PREVIEW', pv.s, pv.t.replace(/<style[\s\S]*?<\/style>|<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 420), '| unsub link:', pv.t.includes('/unsubscribe?t='))
+  log('NL_PREVIEW_ANON', (await f('GET', '/api/subscribers/newsletter-preview', null, {})).s)
+  log('NL_TEST', JSON.stringify((await f('POST', '/api/subscribers/newsletter-test')).j))
+  log('NL_STATUS', JSON.stringify((await f('GET', '/api/subscribers/newsletter-status')).j))
+  log('NL_SETTINGS', (await f('POST', '/api/globals/site-settings', { newsletterEnabled: true, newsletterDay: 'daily', newsletterTime: '00:05' })).s, 'bad time:', (await f('POST', '/api/globals/site-settings', { newsletterTime: '8 baje' })).s)
+  const ad = await f('POST', '/api/globals/ai-desk', { provider: 'groq', groqModel: 'llama-3.3-70b-versatile', openrouterModel: 'some/model:free' })
+  log('AI_PROVIDER_SAVE', ad.s, ad.j?.result?.provider, ad.j?.result?.groqModel, ad.j?.result?.openrouterModel)
+  const us = await f('GET', '/api/news-stories/usage'); log('AI_USAGE_KEYS', us.s, JSON.stringify(us.j?.keys), us.j?.provider, us.j?.model)
+  await f('POST', '/api/globals/ai-desk', { provider: 'gemini' }); await f('POST', '/api/globals/site-settings', { newsletterEnabled: false })
+}
 log('DONE')
