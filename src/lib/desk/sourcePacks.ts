@@ -126,6 +126,26 @@ const papers = (name: string, urls: string[], category?: string): Candidate => (
   tries: urls.map((url) => ({ url, feedType: 'rss' as const })),
 })
 
+/**
+ * Space / science agencies. `open` = the agency's own licence lets the text be reused with credit
+ * (Indian govt, US federal agencies, UK Open Government Licence, ESO's CC BY) → AI may read the release.
+ * Everything else is a headline tip only (`signal`): the desk sees the headline + link, never the text.
+ */
+const sci = (name: string, credit: string, tries: Try[], open: boolean, extra: Partial<Candidate> = {}): Candidate => ({
+  name,
+  region: 'world',
+  kind: open ? 'govt' : 'signal',
+  rights: open ? 'open' : 'signal',
+  lang: 'en',
+  creditLine: `स्रोत: ${credit}`,
+  category: 'science',
+  intervalMin: 60,
+  ...extra,
+  tries,
+})
+const rss = (url: string): Try => ({ url, feedType: 'rss' })
+const page = (url: string, linkPattern: string): Try => ({ url, feedType: 'page', linkPattern })
+
 export const PACKS: Pack[] = [
   {
     id: 'topic-feeds',
@@ -185,6 +205,29 @@ export const PACKS: Pack[] = [
       jobs('NTA — राष्ट्रीय परीक्षा एजेंसी', 'राष्ट्रीय परीक्षा एजेंसी', ['https://nta.ac.in/', 'https://www.nta.ac.in/'], { lang: 'en' }),
       jobs('CBSE', 'केंद्रीय माध्यमिक शिक्षा बोर्ड', ['https://www.cbse.gov.in/'], { lang: 'en' }),
       jobs('रेलवे भर्ती बोर्ड (RRB) बिलासपुर', 'रेलवे भर्ती बोर्ड, बिलासपुर', ['https://rrbbilaspur.gov.in/'], { region: 'cg', lang: 'en' }),
+    ],
+  },
+  {
+    id: 'space-science',
+    label: '🚀 अंतरिक्ष और विज्ञान — ISRO, NASA, ESA, JAXA और बड़े देशों के केंद्र',
+    note: 'भारत, अमेरिका, यूरोप, जापान, ब्रिटेन, कनाडा, जर्मनी, इटली, चीन की अंतरिक्ष / विज्ञान एजेंसियों की अपनी साइटें। ISRO, NASA, NOAA, NSF, UK Space Agency, ESO की प्रेस विज्ञप्ति AI पढ़ सकता है (खुला लाइसेंस, स्रोत के नाम के साथ); ESA, JAXA, DLR, ASI, CSA, CNSA से सिर्फ़ हेडलाइन-टिप आती है। सब “साइंस” में जाती हैं।',
+    candidates: [
+      sci('ISRO — Press releases', 'ISRO', [page('https://www.isro.gov.in/Press.html', 'press|update|mission|launch'), page('https://www.isro.gov.in/Updates.html', 'updates_')], true, { region: 'national', intervalMin: 30 }),
+      sci('विज्ञान एवं प्रौद्योगिकी विभाग (DST)', 'विज्ञान एवं प्रौद्योगिकी विभाग, भारत सरकार', [rss('https://www.dst.gov.in/rss.xml'), page('https://www.dst.gov.in/whatsnew', OFFICE)], true, { region: 'national' }),
+      sci('ICMR — Press releases', 'ICMR', [page('https://www.icmr.gov.in/press-releases', 'press|release|pdf')], true, { region: 'national', category: 'health' }),
+      sci('NASA — सभी खबरें', 'NASA', [rss('https://www.nasa.gov/feed/')], true),
+      sci('NASA Science', 'NASA', [rss('https://science.nasa.gov/feed/')], true),
+      sci('NASA JPL', 'NASA/JPL-Caltech', [rss('https://www.jpl.nasa.gov/feeds/news/')], true),
+      sci('NOAA (अमेरिका — मौसम, समुद्र)', 'NOAA', [rss('https://www.noaa.gov/rss.xml')], true, { intervalMin: 120 }),
+      sci('NSF (अमेरिका — विज्ञान शोध)', 'U.S. National Science Foundation', [rss('https://www.nsf.gov/rss/rss_www_news.xml')], true, { intervalMin: 120 }),
+      sci('UK Space Agency', 'UK Space Agency', [rss('https://www.gov.uk/government/organisations/uk-space-agency.atom')], true, { intervalMin: 120 }),
+      sci('ESO — European Southern Observatory', 'ESO', [rss('https://www.eso.org/public/news/feed/')], true, { intervalMin: 120 }),
+      sci('ESA — European Space Agency', 'ESA', [rss('https://www.esa.int/rss/latest-news-homepage.rss'), rss('https://www.esa.int/rssfeed/TopNews')], false),
+      sci('JAXA — जापान', 'JAXA', [rss('https://global.jaxa.jp/rss/press.rdf')], false, { intervalMin: 120 }),
+      sci('DLR — जर्मनी', 'DLR', [page('https://www.dlr.de/en/latest/news', '/latest/news/')], false, { intervalMin: 120 }),
+      sci('ASI — इटली', 'ASI', [rss('https://www.asi.it/en/feed/')], false, { intervalMin: 120 }),
+      sci('CSA — कनाडा', 'Canadian Space Agency', [rss('https://www.asc-csa.gc.ca/eng/rss/news.xml'), page('https://www.asc-csa.gc.ca/eng/news/', '/eng/news/articles/')], false, { intervalMin: 120 }),
+      sci('CNSA — चीन', 'CNSA', [page('https://www.cnsa.gov.cn/english/n6465652/n6465653/index.html', '/english/n6465652/')], false, { intervalMin: 120 }),
     ],
   },
   {
