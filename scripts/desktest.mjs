@@ -659,4 +659,19 @@ await b.close()
   const it = (await f('GET', '/api/news-items?limit=2&sort=-id&depth=0')).j?.docs || []
   for (const x of it) log('PDF_ITEM', x.title?.slice(0, 80), '|', String(x.body || '').slice(0, 120))
 }
+// 📱 admin on a phone
+{
+  const bz = await chromium.launch(); const cz = await bz.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 })
+  await cz.addCookies([{ name: 'payload-token', value: login.token, url: base }])
+  const pz = await cz.newPage()
+  for (const [n, u] of [['desk', '/admin/news-desk'], ['dash', '/admin']]) {
+    await pz.goto(base + u, { waitUntil: 'networkidle', timeout: 120000 }).catch(() => {})
+    await pz.waitForTimeout(2500)
+    const w = await pz.evaluate(() => { const wide = [...document.querySelectorAll('.td *, .tt-dash *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 2 && !e.closest('.td-tabs,.td-views,.td-chips,.td-srctable,.tt-table')).slice(0, 5).map((e) => e.className + ':' + Math.round(e.getBoundingClientRect().right)); return { sw: document.documentElement.scrollWidth, iw: innerWidth, td: Math.round(document.querySelector('.td, .tt-dash')?.getBoundingClientRect().width || 0), wide } })
+    log('MOBILE_' + n.toUpperCase(), JSON.stringify(w))
+    await pz.screenshot({ path: `${out}/m-${n}.png` })
+    if (n === 'desk') { await pz.locator('.td-title').first().click().catch(() => {}); await pz.waitForTimeout(1500); await pz.screenshot({ path: `${out}/m-desk-open.png`, fullPage: true }); await pz.locator('.td-tabs button').nth(1).click().catch(() => {}); await pz.waitForTimeout(2500); await pz.screenshot({ path: `${out}/m-desk-src.png` }) }
+  }
+  await bz.close()
+}
 log('DONE')
