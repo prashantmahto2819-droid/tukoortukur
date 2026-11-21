@@ -9,7 +9,7 @@ import { alertStaff } from '../push/server'
 import { mailHtml, sendMail } from '../email'
 import { getAI, getSettings, istDay, type DeskSettings } from './ai'
 import { embedTitles, similar, tokens, jaccard, type Comparable } from './cluster'
-import { discoverFeed, fetchText, isFeed, linkKey, parseFeed, parseLinks, robotsBlock, type FeedEntry } from './feeds'
+import { discoverFeed, fetchText, isFeed, linkKey, parseFeed, parseLinks, peekLinks, robotsBlock, type FeedEntry } from './feeds'
 import { detectPlace, guessCategory, isCG, sensitivity } from './flags'
 import { autoDrafts } from './draft'
 
@@ -285,7 +285,15 @@ export async function readSource(payload: Payload, src: Any, opts: { store: bool
   let { text, url } = await fetchText(src.url, { headers, timeout: opts.timeout })
   let discovered: string | null = null
   let entries: FeedEntry[]
-  if (src.feedType === 'page') entries = parseLinks(text, url, src.linkPattern)
+  if (src.feedType === 'page') {
+    entries = parseLinks(text, url, src.linkPattern)
+    // a page that opens but gives (almost) nothing: keep a look at its links, to correct the pattern
+    if (entries.length < 3) {
+      await import('../scores')
+        .then((m) => m.cacheSet(payload, `peek:${src.id ?? src.name}`, { url, pattern: src.linkPattern || '', matched: entries.length, ...peekLinks(text, url) }))
+        .catch(() => null)
+    }
+  }
   else {
     if (!isFeed(text)) {
       discovered = discoverFeed(text, url)

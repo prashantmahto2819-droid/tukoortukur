@@ -300,6 +300,26 @@ export function parseLinks(html: string, base: string, pattern?: string | null):
   return out
 }
 
+/** For a page that gave no stories: what links it does have (address + words), so the pattern can be corrected. */
+export function peekLinks(html: string, base: string) {
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const m of html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    let link: string
+    try {
+      link = new URL(decode(m[1]), base).toString()
+    } catch {
+      continue
+    }
+    const title = plain(m[2])
+    if (!/^https?:/i.test(link) || title.length < 4 || seen.has(link)) continue
+    seen.add(link)
+    out.push(`${link.replace(/^https?:\/\//, '').slice(0, 110)} :: ${title.slice(0, 70)}`)
+    if (out.length >= 60) break
+  }
+  return { chars: html.length, anchors: (html.match(/<a\b/gi) || []).length, title: plain((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || '').slice(0, 100), links: out }
+}
+
 /** Article page → main text (paragraphs), og:image and its published time when present. */
 export function extractArticle(html: string, base: string) {
   const meta = (prop: string) =>
