@@ -1,2 +1,8 @@
-for (const u of ['https://tukoortukur.com/', 'https://www.tukoortukur.com/', 'https://tukoortukur.com/aaj', 'https://reader.tukoortukur.com/ping']) { try { const r = await fetch(u, { signal: AbortSignal.timeout(25000), redirect: 'manual' }); const t = await r.text(); console.log(r.status, u, '| loc', r.headers.get('location'), '| cf', r.headers.get('x-tt-cache'), '|', (t.match(/<title>([^<]*)/) || [])[1], '|', t.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>|<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 200)) } catch (e) { console.log('ERR', u, String(e).slice(0, 80), String(e.cause || '').slice(0, 140)) } }
-for (const n of ['tukoortukur.com', 'www.tukoortukur.com', 'reader.tukoortukur.com']) { const d = await (await fetch(`https://cloudflare-dns.com/dns-query?name=${n}&type=A`, { headers: { accept: 'application/dns-json' } })).json(); console.log('DNS', n, d.Status, JSON.stringify(d.Answer || d.Authority).slice(0, 200)) }
+const u = 'https://www.sebi.gov.in/media-and-notifications/press-releases/nov-2026/inauguration-of-sebi-s-pavilion-at-the-iitf-2026-by-chairman-sebi_105775.html'
+const r = await fetch(u, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; TukoorTukurNewsDesk/1.0; +https://tukoortukur.com/about)' }, signal: AbortSignal.timeout(25000) }); const t = await r.text()
+console.log(r.status, r.headers.get('content-type'), t.length)
+console.log('IFRAMES', [...t.matchAll(/<iframe[^>]*>/gi)].map((m) => m[0].slice(0, 260)).join('\n'))
+console.log('PDF/EMBED', [...t.matchAll(/(?:href|src|data|file)=["']([^"']*\.pdf[^"']*)["']/gi)].map((m) => m[1].slice(0, 200)).slice(0, 6).join('\n'))
+console.log('P count', (t.match(/<p[ >]/gi) || []).length)
+const i = t.search(/Inauguration of SEBI/); const body = t.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ')
+const j = body.indexOf('Inauguration', body.indexOf('<body')); console.log('AROUND', body.slice(j - 200, j + 2500).replace(/\s+/g, ' '))
