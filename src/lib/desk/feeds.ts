@@ -42,20 +42,94 @@ const attr = (block: string, re: RegExp) => {
   return m ? decode(m[1]) : undefined
 }
 
+// ---------- 🇮🇳 India reader ----------
+// Many *.gov.in / *.nic.in sites accept connections only from inside India, and this server is often
+// abroad. When such a site does not answer, the page is read through our own small reader that runs
+// on a computer in India (tools/india-reader). Variable INDIA_READER_URL + secret INDIA_READER_KEY.
+// A site that answers with a refusal (403 etc.) is NOT retried this way: a "no" stays a "no".
+
+const indiaHost = (h: string) => /\.(gov|nic)\.in$/i.test(h)
+const viaReader = new Map<string, number>() // host → use the reader straight away until this time
+let readerCfg: { at: number; url: string; key: string } | null = null
+
+async function reader(): Promise<{ url: string; key: string } | null> {
+  if (!readerCfg || Date.now() - readerCfg.at > 300_000) {
+    let env: Record<string, any> = process.env as any
+    try {
+      const { getCloudflareContext } = await import('@opennextjs/cloudflare')
+      env = { ...env, ...((await getCloudflareContext({ async: true })).env as any) }
+    } catch {
+      /* not on Cloudflare (tests) */
+    }
+    const url = String(env.INDIA_READER_URL || '').replace(/\/+$/, '')
+    const key = String(env.INDIA_READER_KEY || '')
+    readerCfg = { at: Date.now(), url: /^https:\/\//.test(url) && key.length >= 24 ? url : '', key }
+  }
+  return readerCfg.url ? readerCfg : null
+}
+
+export const readerStatus = async () => {
+  const r = await reader()
+  if (!r) return { set: false as const }
+  try {
+    const res = await fetch(`${r.url}/ping`, { headers: { 'x-reader-key': r.key }, signal: AbortSignal.timeout(10_000) })
+    const j: any = await res.json().catch(() => null)
+    return { set: true as const, ok: res.ok && j?.ok === true, status: res.status, error: res.ok ? undefined : String(j?.error || `HTTP ${res.status}`) }
+  } catch (err: any) {
+    return { set: true as const, ok: false, error: String(err?.message || err).slice(0, 120) }
+  }
+}
+
+type Got = { status: number; type: string; text: string; url: string; len: number }
+
+async function direct(url: string, headers: Record<string, string>, timeout: number): Promise<Got> {
+  const res = await fetch(url, { headers, redirect: 'follow', signal: AbortSignal.timeout(timeout) })
+  const len = Number(res.headers.get('content-length') || 0)
+  // the body is read only when it will be used
+  const text = res.ok && len <= MAX_BYTES ? await res.text() : ''
+  return { status: res.status, type: res.headers.get('content-type') || '', text, url: res.url || url, len }
+}
+
+async function throughReader(r: { url: string; key: string }, url: string, accept: string, timeout: number): Promise<Got> {
+  const res = await fetch(`${r.url}/read?u=${encodeURIComponent(url)}&accept=${encodeURIComponent(accept)}`, { headers: { 'x-reader-key': r.key }, signal: AbortSignal.timeout(Math.max(timeout, 30_000)) })
+  const up = Number(res.headers.get('x-upstream-status') || 0)
+  if (!up) {
+    const j: any = await res.json().catch(() => null)
+    throw new Error(`India reader: ${String(j?.error || `HTTP ${res.status}`).slice(0, 100)}`)
+  }
+  const text = up >= 200 && up < 300 ? await res.text() : ''
+  return { status: up, type: res.headers.get('content-type') || '', text, url: res.headers.get('x-upstream-url') || url, len: text.length }
+}
+
+/** One GET, with the India reader as the second road for Indian government sites that don't answer. */
+async function reach(url: string, headers: Record<string, string>, timeout: number): Promise<Got> {
+  const host = new URL(url).hostname
+  const r = indiaHost(host) ? await reader() : null
+  const accept = headers.accept || '*/*'
+  if (r && (viaReader.get(host) || 0) > Date.now()) return throughReader(r, url, accept, timeout)
+  try {
+    // with a reader at hand, a silent site is given 8 seconds, not the full wait
+    const got = await direct(url, headers, r ? Math.min(timeout, 8_000) : timeout)
+    // 520–530: the connection to the site itself could not be made (seen from abroad)
+    if (r && got.status >= 520 && got.status <= 530) {
+      viaReader.set(host, Date.now() + 6 * 3600_000)
+      return throughReader(r, url, accept, timeout)
+    }
+    return got
+  } catch (err) {
+    if (!r) throw err
+    viaReader.set(host, Date.now() + 6 * 3600_000)
+    return throughReader(r, url, accept, timeout)
+  }
+}
+
 export async function fetchText(url: string, init: { headers?: Record<string, string>; timeout?: number } = {}) {
-  const go = (accept: string) =>
-    fetch(url, {
-      headers: { 'user-agent': UA, accept, 'accept-language': 'hi-IN,hi;q=0.9,en-IN;q=0.8,en;q=0.7', ...(init.headers || {}) },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(init.timeout ?? 20_000),
-    })
+  const go = (accept: string) => reach(url, { 'user-agent': UA, accept, 'accept-language': 'hi-IN,hi;q=0.9,en-IN;q=0.8,en;q=0.7', ...(init.headers || {}) }, init.timeout ?? 20_000)
   let res = await go('application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.9, */*;q=0.5')
   if (res.status === 406) res = await go('*/*') // some servers reject a specific Accept list
-  if (!res.ok) throw new Error(`HTTP ${res.status}${res.status === 403 ? ' (site ne mana kiya — firewall)' : ''}`)
-  const len = Number(res.headers.get('content-length') || 0)
-  if (len > MAX_BYTES) throw new Error('bahut badi file')
-  const text = await res.text()
-  return { text: text.length > MAX_BYTES ? text.slice(0, MAX_BYTES) : text, type: res.headers.get('content-type') || '', url: res.url || url }
+  if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}${res.status === 403 ? ' (site ne mana kiya — firewall)' : ''}`)
+  if (res.len > MAX_BYTES) throw new Error('bahut badi file')
+  return { text: res.text.length > MAX_BYTES ? res.text.slice(0, MAX_BYTES) : res.text, type: res.type, url: res.url }
 }
 
 // ---------- robots.txt ----------
@@ -120,8 +194,9 @@ export async function robotsAllows(url: string): Promise<boolean> {
   if (hit && Date.now() - hit.at < 6 * 3600_000) rules = hit.rules
   else {
     try {
-      const res = await fetch(`${u.origin}/robots.txt`, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(6000) })
-      rules = res.ok && /text\/plain/i.test(res.headers.get('content-type') || 'text/plain') ? parseRobots((await res.text()).slice(0, 200_000)) : null
+      // read the same way as the pages (so a site reached through the India reader has its robots.txt honoured too)
+      const res = await reach(`${u.origin}/robots.txt`, { 'user-agent': UA, accept: 'text/plain, */*;q=0.5' }, 6000)
+      rules = res.status >= 200 && res.status < 300 && /text\/plain/i.test(res.type || 'text/plain') ? parseRobots(res.text.slice(0, 200_000)) : null
     } catch {
       rules = null
     }

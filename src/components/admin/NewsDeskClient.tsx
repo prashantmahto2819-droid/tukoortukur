@@ -1598,6 +1598,12 @@ function Cost({ flash }: { flash: (t: string, bad?: boolean) => void }) {
             {u.keys.openai ? '✅' : '❌'} OpenAI (OPENAI_API_KEY){u.provider === 'openai' && ' — चुना हुआ'}
           </li>
           <li>
+            🇮🇳 India reader (भारत के अंदर से सरकारी साइट पढ़ने के लिए) —{' '}
+            <a href="/api/news-stories/reader-ping" target="_blank" rel="noreferrer">
+              जाँचें
+            </a>
+          </li>
+          <li>
             {u.keys.groq ? '✅' : '❌'} Groq (GROQ_API_KEY){u.provider === 'groq' && ' — चुना हुआ'}
           </li>
           <li>

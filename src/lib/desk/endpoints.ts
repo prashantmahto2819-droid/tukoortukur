@@ -801,6 +801,21 @@ export const deskEndpoints: Endpoint[] = [
     },
   },
   {
+    // GET /api/news-stories/reader-ping — is the India reader (for *.gov.in sites that answer only inside India) set and reachable?
+    path: '/reader-ping',
+    method: 'get',
+    handler: async (req) => {
+      if (!isMgr(req)) return fail('Sirf Editor/Admin', 403)
+      const { readerStatus, fetchText } = await import('./feeds')
+      const st = await readerStatus()
+      if (!st.set) return json({ ok: false, message: 'India reader set nahi hai: Cloudflare mein INDIA_READER_URL (https://…) aur secret INDIA_READER_KEY banayein.' })
+      if (!st.ok) return json({ ok: false, message: `India reader tak nahi pahunche: ${st.error}` })
+      // one real page as proof
+      const probe = await fetchText('https://dprcg.gov.in/', { timeout: 20_000 }).then((r) => `dprcg.gov.in khula (${r.text.length} akshar)`).catch((e) => `dprcg.gov.in nahi khula: ${String(e?.message || e).slice(0, 100)}`)
+      return json({ ok: true, message: `India reader chalu hai. ${probe}` })
+    },
+  },
+  {
     path: '/usage',
     method: 'get',
     handler: async (req) => {
