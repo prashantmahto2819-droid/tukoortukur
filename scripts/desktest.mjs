@@ -674,4 +674,20 @@ await b.close()
   }
   await bz.close()
 }
+// 🧭 admin menu
+{
+  const bz = await chromium.launch(); const cz = await bz.newContext({ viewport: { width: 1366, height: 1500 } })
+  await cz.addCookies([{ name: 'payload-token', value: login.token, url: base }])
+  const pz = await cz.newPage(); const errs = []; pz.on('pageerror', (e) => errs.push(String(e).slice(0, 120)))
+  await pz.goto(base + '/admin', { waitUntil: 'networkidle', timeout: 120000 }).catch(() => {}); await pz.waitForTimeout(2000)
+  log('NAV', (await pz.locator('nav').first().innerText().catch((e) => 'ERR ' + e)).replace(/\n+/g, ' | ').slice(0, 1400))
+  await pz.screenshot({ path: `${out}/nav.png` })
+  for (const u of ['/admin/collections/articles', '/admin/collections/notices', '/admin/collections/scoreboards', '/admin/globals/daily-rates', '/admin/globals/social-relay', '/admin/globals/site-settings', '/admin/globals/ai-desk', '/admin/collections/comments', '/admin/collections/subscribers', '/admin/collections/news-sources', '/admin/collections/users', '/admin/collections/pages', '/admin/collections/ads', '/admin/collections/media', '/admin/collections/polls', '/admin/collections/reader-tips', '/admin/collections/grievances', '/admin/collections/sliders', '/admin/globals/push-settings', '/admin/collections/news-stories']) {
+    const r = await pz.goto(base + u, { waitUntil: 'domcontentloaded', timeout: 120000 }).catch((e) => null); await pz.waitForTimeout(1200)
+    const t = (await pz.locator('h1').first().innerText().catch(() => '')).slice(0, 50); const bad = await pz.locator('text=/Not Found|Something went wrong|Application error|Unauthorized/i').count()
+    log('ADMIN_PAGE', u, r?.status(), '|', t, bad ? '| ⚠ ERROR TEXT' : '')
+  }
+  log('ADMIN_JS_ERRORS', errs.length, errs.slice(0, 4).join(' || '))
+  await bz.close()
+}
 log('DONE')
