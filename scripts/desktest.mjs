@@ -637,4 +637,13 @@ await b.close()
   const us = await f('GET', '/api/news-stories/usage'); log('AI_USAGE_KEYS', us.s, JSON.stringify(us.j?.keys), us.j?.provider, us.j?.model)
   await f('POST', '/api/globals/ai-desk', { provider: 'gemini' }); await f('POST', '/api/globals/site-settings', { newsletterEnabled: false })
 }
+// 🇮🇳 India reader
+{
+  const H = { Authorization: `JWT ${login.token}`, 'Content-Type': 'application/json' }
+  const f = async (m, path, data, h = H) => { const r = await fetch(base + path, { method: m, headers: h, body: data ? JSON.stringify(data) : undefined }); const t = await r.text(); let j = null; try { j = JSON.parse(t) } catch {}; return { s: r.status, j, t } }
+  log('READER_PING', JSON.stringify((await f('GET', '/api/news-stories/reader-ping')).j), 'anon:', (await f('GET', '/api/news-stories/reader-ping', null, {})).s)
+  const mk = await f('POST', '/api/news-sources', { name: 'CEO UK via reader', kind: 'govt', region: 'national', rights: 'open', url: 'https://ceo.uk.gov.in/', feedType: 'page', linkPattern: 'pdf|press|notice', lang: 'en', active: true })
+  log('READER_SOURCE', mk.s, mk.j?.errors ? JSON.stringify(mk.j.errors).slice(0, 200) : '', JSON.stringify((await f('POST', `/api/news-stories/sources/${mk.j?.doc?.id}/test`)).j).slice(0, 400))
+  const fs = await import('node:fs'); log('READER_LOG', fs.existsSync('reader.log') ? fs.readFileSync('reader.log', 'utf8').slice(0, 600).replace(/\n/g, ' | ') : 'no reader.log')
+}
 log('DONE')
