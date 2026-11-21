@@ -6,7 +6,7 @@
  */
 import type { Payload } from 'payload'
 import { budgetCheck, generate, getSettings, istDayStartIso, parseJson } from './ai'
-import { extractArticle, fetchText, robotsAllows } from './feeds'
+import { readStory, robotsAllows } from './feeds'
 import { unmatchedNumbers, sensitivity } from './flags'
 
 type Any = Record<string, any>
@@ -63,11 +63,10 @@ async function sourceTexts(payload: Payload, items: Any[]) {
     if (!text) {
       try {
         if (await robotsAllows(it.link)) {
-          const page = await fetchText(it.link, { timeout: 20_000 })
-          const art = extractArticle(page.text, page.url)
+          const art = await readStory(it.link, 20_000)
           text = art.text
           image ||= art.image
-          if (text.length < 150) fetchWhy.push(`${src.name || 'srot'}: page par text nahi mila`)
+          if (text.length < 150) fetchWhy.push(`${src.name || 'srot'}: ${art.pdf ? 'PDF se text nahi nikla (scan ho sakti hai)' : 'page par text nahi mila'}`)
           else await payload.update({ collection: 'news-items' as any, id: it.id, data: { body: text.slice(0, 9000), imageUrl: image } as any, depth: 0, overrideAccess: true })
         } else fetchWhy.push(`${src.name || 'srot'}: robots.txt mana karta hai`)
       } catch (err: any) {

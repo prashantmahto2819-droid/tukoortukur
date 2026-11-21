@@ -193,7 +193,7 @@ export async function saveOfficialImage(req: PayloadRequest, storyId: number | s
  * made from it. Newspaper sites are refused here — their text can't be used.
  */
 export async function addOfficialLink(req: PayloadRequest, storyId: number | string, rawUrl: string, pasted?: string) {
-  const { extractArticle, fetchText, linkKey, plain, robotsBlock } = await import('./feeds')
+  const { readStory, linkKey, plain, robotsBlock } = await import('./feeds')
   let url: URL
   try {
     url = new URL(String(rawUrl || '').trim())
@@ -215,15 +215,15 @@ export async function addOfficialLink(req: PayloadRequest, storyId: number | str
   } else {
     const blocked = await robotsBlock(url.toString())
     if (blocked) throw new Error(`Is site ka robots.txt padhne se mana karta hai (Disallow: ${blocked}) — page ka text niche chipkaakar jodein`)
-    let page: { text: string; url: string }
+    let page: Awaited<ReturnType<typeof readStory>>
     try {
-      page = await fetchText(url.toString(), { timeout: 20_000 })
+      page = await readStory(url.toString(), 20_000)
     } catch (err: any) {
       throw new Error(`Ye site apne aap nahi khulti (${err?.name === 'TimeoutError' ? 'samay khatm' : err?.message || err}) — page ka text niche chipkaakar jodein`)
     }
-    art = extractArticle(page.text, page.url)
-    if (art.text.replace(/\s+/g, '').length < 150) throw new Error('Is page par padhne layak text nahi mila — page ka text niche chipkaakar jodein')
-    title = plain((page.text.match(/<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)/i) || page.text.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || host).slice(0, 300)
+    art = { text: page.text, image: page.image }
+    if (art.text.replace(/\s+/g, '').length < 150) throw new Error(`${page.pdf ? 'Is PDF se text nahi nikla (scan ho sakti hai)' : 'Is page par padhne layak text nahi mila'} — page ka text niche chipkaakar jodein`)
+    title = plain((page.html.match(/<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)/i) || page.html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || art.text.split('\n').map((l) => l.trim()).find((l) => l.length > 15) || host).slice(0, 300)
   }
 
   // one "manual" source per website, so the credit line and approval stats work as usual
