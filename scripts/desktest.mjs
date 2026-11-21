@@ -646,4 +646,17 @@ await b.close()
   log('READER_SOURCE', mk.s, mk.j?.errors ? JSON.stringify(mk.j.errors).slice(0, 200) : '', JSON.stringify((await f('POST', `/api/news-stories/sources/${mk.j?.doc?.id}/test`)).j).slice(0, 400))
   const fs = await import('node:fs'); log('READER_LOG', fs.existsSync('reader.log') ? fs.readFileSync('reader.log', 'utf8').slice(0, 600).replace(/\n/g, ' | ') : 'no reader.log')
 }
+// 📄 PDF releases
+{
+  const H = { Authorization: `JWT ${login.token}`, 'Content-Type': 'application/json' }
+  const f = async (m, path, data, h = H) => { const r = await fetch(base + path, { method: m, headers: h, body: data ? JSON.stringify(data) : undefined }); const t = await r.text(); let j = null; try { j = JSON.parse(t) } catch {}; return { s: r.status, j, t } }
+  const st = (await f('GET', '/api/news-stories/desk?view=all&hours=720')).j?.stories || []
+  const sid = st[0]?.id
+  const a = await f('POST', `/api/news-stories/${sid}/add-link`, { url: 'https://www.sebi.gov.in/sebi_data/attachdocs/nov-2026/1794719436066.pdf' })
+  log('PDF_DIRECT', sid, a.s, JSON.stringify(a.j).slice(0, 300))
+  const b = await f('POST', `/api/news-stories/${sid}/add-link`, { url: 'https://www.sebi.gov.in/media-and-notifications/press-releases/nov-2026/inauguration-of-sebi-s-pavilion-at-the-iitf-2026-by-chairman-sebi_105775.html' })
+  log('PDF_IN_PAGE', b.s, JSON.stringify(b.j).slice(0, 300))
+  const it = (await f('GET', '/api/news-items?limit=2&sort=-id&depth=0')).j?.docs || []
+  for (const x of it) log('PDF_ITEM', x.title?.slice(0, 80), '|', String(x.body || '').slice(0, 120))
+}
 log('DONE')
