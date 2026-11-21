@@ -9,6 +9,12 @@
     "binding": "ASSETS",
   },
   "observability": { "enabled": true },
+  // The site's own addresses, kept here so every deploy puts them back if they are ever removed in the dashboard.
+  // No wildcard (*.tukoortukur.com): it would swallow other sub-domains such as reader.tukoortukur.com (the India reader tunnel).
+  "routes": [
+    { "pattern": "tukoortukur.com", "custom_domain": true },
+    { "pattern": "www.tukoortukur.com", "custom_domain": true },
+  ],
   // Every minute: send push notifications still waiting in the queue (see worker.ts)
   "triggers": { "crons": ["* * * * *"] },
   // Cloudflare Email Service (Workers Paid: 3,000 emails/month). Setup once in the dashboard:
