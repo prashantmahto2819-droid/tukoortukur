@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { anyone, isEditorOrAdmin, isLoggedIn } from '../access'
 import { compressImage } from '../hooks/compressImage'
+import { videoEndpoints } from '../lib/videoCompress'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -15,6 +16,7 @@ export const Media: CollectionConfig = {
   // Folders: "Browse by folder" to keep photos organised
   folders: true,
   hooks: { beforeOperation: [compressImage] },
+  endpoints: videoEndpoints,
   access: {
     read: anyone,
     create: isLoggedIn,
