@@ -30,6 +30,31 @@ export function ReelsFeed({
   const feed = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
   const [playing, setPlaying] = useState<number | null>(null)
+  const [open, setOpen] = useState(false) // caption shown in full
+
+  // The feed fills exactly what is left between the site header and the phone's bottom bar,
+  // so the caption is never hidden under that bar. The breaking ticker gives its room to the video here.
+  useEffect(() => {
+    const el = feed.current
+    if (!el) return
+    document.body.classList.add('on-reels')
+    const fit = () => {
+      const top = el.getBoundingClientRect().top + window.scrollY
+      const bar = document.querySelector<HTMLElement>('.bottom-nav')
+      const barH = bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight : 0
+      el.style.setProperty('--reel-h', `${Math.max(360, window.innerHeight - top - barH)}px`)
+    }
+    fit()
+    const t = setTimeout(fit, 400) // after fonts / header settle
+    window.addEventListener('resize', fit)
+    window.addEventListener('orientationchange', fit)
+    return () => {
+      clearTimeout(t)
+      window.removeEventListener('resize', fit)
+      window.removeEventListener('orientationchange', fit)
+      document.body.classList.remove('on-reels')
+    }
+  }, [reels.length])
 
   useEffect(() => {
     const el = feed.current
@@ -76,6 +101,7 @@ export function ReelsFeed({
         const isPlaying = playing === i
         return (
           <article className="reel" key={r.id} data-i={i} aria-label={r.title}>
+            {r.poster && near && <div className="reel-bg" style={{ backgroundImage: `url("${r.poster}")` }} aria-hidden="true" />}
             <div className="reel-frame">
               {isPlaying && near ? (
                 r.kind === 'youtube' ? (
@@ -103,9 +129,9 @@ export function ReelsFeed({
                   </span>
                 </button>
               )}
-              <div className="reel-info">
-                <h2>{r.title}</h2>
-                {r.caption && <p>{r.caption}</p>}
+              <div className={`reel-info${open ? ' open' : ''}${isPlaying && near && r.kind === 'upload' ? ' over-controls' : ''}`}>
+                <h2 onClick={() => setOpen((v) => !v)}>{r.title}</h2>
+                {r.caption && <p onClick={() => setOpen((v) => !v)}>{r.caption}</p>}
                 {r.articleHref && (
                   <a className="btn btn-sm" href={r.articleHref}>
                     {labels.readFull}

@@ -255,15 +255,23 @@ a:hover .thumb img { transform: scale(1.04); }
 .live-item h2 { font-size: 20px; margin: 2px 0 6px; }
 
 /* ================= Reels feed ================= */
-.reels-feed { height: calc(100dvh - 110px); overflow-y: auto; scroll-snap-type: y mandatory; background: #000; scrollbar-width: none; }
+.reels-feed { height: var(--reel-h, calc(100dvh - 110px)); overflow-y: auto; scroll-snap-type: y mandatory; background: #000; scrollbar-width: none; overscroll-behavior: contain; }
 .reels-feed::-webkit-scrollbar { display: none; }
-.reel { height: calc(100dvh - 110px); scroll-snap-align: start; scroll-snap-stop: always; display: grid; place-items: center; position: relative; }
+.reel { height: var(--reel-h, calc(100dvh - 110px)); scroll-snap-align: start; scroll-snap-stop: always; display: grid; place-items: center; position: relative; overflow: hidden; }
+/* the cover, blurred, behind the video: no hard black bars beside a 9:16 video */
+.reel-bg { position: absolute; inset: -30px; background-size: cover; background-position: center; filter: blur(26px) brightness(0.45); }
 .reel-frame { height: 100%; aspect-ratio: 9 / 16; max-width: 100%; position: relative; background: #111; }
-.reel-frame iframe, .reel-frame video { width: 100%; height: 100%; border: 0; object-fit: cover; }
-.reel-info { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 16px 20px; color: #fff; background: linear-gradient(transparent, rgba(6, 48, 107, 0.9)); pointer-events: none; }
-.reel-info h2 { font-size: 19px; font-weight: 800; }
-.reel-info p { margin: 4px 0 0; font-size: 14.5px; opacity: 0.9; }
+.reel-frame iframe, .reel-frame video { width: 100%; height: 100%; border: 0; object-fit: contain; background: #000; }
+.reel-info { position: absolute; left: 0; right: 0; bottom: 0; padding: 56px 14px 14px; color: #fff; background: linear-gradient(transparent, rgba(0, 0, 0, 0.82)); pointer-events: none; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+.reel-info.over-controls { padding-bottom: 62px; }
+.reel-info h2, .reel-info p { pointer-events: auto; cursor: pointer; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.reel-info h2 { font-size: 17px; font-weight: 800; line-height: 1.35; -webkit-line-clamp: 2; }
+.reel-info p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; opacity: 0.92; -webkit-line-clamp: 2; }
+.reel-info.open h2, .reel-info.open p { -webkit-line-clamp: unset; }
+.reel-info.open { background: linear-gradient(transparent, rgba(0, 0, 0, 0.9) 30%); max-height: 70%; overflow-y: auto; pointer-events: auto; }
 .reel-info .btn { pointer-events: auto; margin-top: 10px; }
+body.on-reels .ticker { display: none; }
+body.on-reels .install-bar, body.on-reels .to-top { display: none; }
 .reel-poster { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; background: #000; }
 .reel-poster img { width: 100%; height: 100%; object-fit: cover; }
 .reel-poster .play { width: 70px; height: 70px; font-size: 24px; left: 50%; top: 50%; transform: translate(-50%, -50%); bottom: auto; }
