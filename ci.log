@@ -1,0 +1,148 @@
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +900
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 900, reused 0, downloaded 180, added 172
+Progress: resolved 900, reused 0, downloaded 324, added 267
+Progress: resolved 900, reused 0, downloaded 376, added 293
+Progress: resolved 900, reused 0, downloaded 489, added 345
+Progress: resolved 900, reused 0, downloaded 548, added 369
+Progress: resolved 900, reused 0, downloaded 644, added 423
+Progress: resolved 900, reused 0, downloaded 845, added 515
+Progress: resolved 900, reused 0, downloaded 899, added 899
+Progress: resolved 900, reused 0, downloaded 900, added 899
+Progress: resolved 900, reused 0, downloaded 900, added 900, done
+.../node_modules/unrs-resolver postinstall$ node postinstall.js
+.../esbuild@0.28.2/node_modules/esbuild postinstall$ node install.js
+.../node_modules/workerd postinstall$ node install.js
+.../esbuild@0.28.1/node_modules/esbuild postinstall$ node install.js
+.../esbuild@0.27.7/node_modules/esbuild postinstall$ node install.js
+.../node_modules/unrs-resolver postinstall: Done
+.../esbuild@0.28.1/node_modules/esbuild postinstall: Done
+.../esbuild@0.25.12/node_modules/esbuild postinstall$ node install.js
+.../esbuild@0.18.20/node_modules/esbuild postinstall$ node install.js
+.../esbuild@0.28.2/node_modules/esbuild postinstall: Done
+.../node_modules/workerd postinstall: Done
+.../esbuild@0.27.7/node_modules/esbuild postinstall: Done
+.../esbuild@0.25.12/node_modules/esbuild postinstall: Done
+.../esbuild@0.18.20/node_modules/esbuild postinstall: Done
+
+dependencies:
++ @opennextjs/cloudflare 1.20.10
++ @payloadcms/db-d1-sqlite 3.82.1
++ @payloadcms/next 3.82.1
++ @payloadcms/richtext-lexical 3.82.1
++ @payloadcms/storage-r2 3.82.1
++ @payloadcms/ui 3.82.1
++ cross-env 10.1.0
++ dotenv 16.4.7
++ graphql 16.14.2
++ next 16.3.8
++ payload 3.82.1
++ react 19.3.0
++ react-dom 19.3.0
+
+devDependencies:
++ @types/node 24.12.3
++ @types/react 19.3.0
++ @types/react-dom 19.3.0
++ eslint 9.39.5
++ eslint-config-next 16.3.8
++ prettier 3.9.10
++ tsx 4.23.15
++ typescript 6.0.3
++ wrangler 4.116.0
+
+Done in 11.7s using pnpm v10.34.9
+
+> tukoor-tukur@1.0.0 payload /home/runner/work/tukoortukur/tukoortukur
+> cross-env NODE_OPTIONS=--no-deprecation payload migrate
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mProcessing wrangler.jsonc configuration:[0m
+
+  
+    - "env.ci" environment configuration
+      - The "env.ci" environment inherits the top-level `routes` configuration, which includes the custom domain(s): tukoortukur.com, www.tukoortukur.com. Deploying this environment will reassign these custom domains away from the top-level Worker. Add `"routes": []` to "env.ci" to prevent inheritance, or copy the route configuration from the top level to hide this warning.
+      - "vars" exists at the top level, but not on "env.ci".
+        This is not what you probably want, since "vars" is not inherited by environments.
+        Please add "vars" to "env.ci".
+      - "send_email" exists at the top level, but not on "env.ci".
+        This is not what you probably want, since "send_email" is not inherited by environments.
+        Please add "send_email" to "env.ci".
+      - "ai" exists at the top level, but not on "env.ci".
+        This is not what you probably want, since "ai" is not inherited by environments.
+        Please add "ai" to "env.ci".
+      - "images" exists at the top level, but not on "env.ci".
+        This is not what you probably want, since "images" is not inherited by environments.
+        Please add "images" to "env.ci".
+
+
+[07:51:32] [32mINFO[39m: [36mReading migration files from /home/runner/work/tukoortukur/tukoortukur/src/migrations[39m
+[07:51:32] [32mINFO[39m: [36mMigrating: 20261011_154143_initial[39m
+[07:51:35] [32mINFO[39m: [36mMigrated:  20261011_154143_initial (2870ms)[39m
+[07:51:35] [32mINFO[39m: [36mMigrating: 20261012_070317_update[39m
+[07:51:36] [32mINFO[39m: [36mMigrated:  20261012_070317_update (1908ms)[39m
+[07:51:37] [32mINFO[39m: [36mMigrating: 20261012_074632_update[39m
+[07:51:37] [32mINFO[39m: [36mMigrated:  20261012_074632_update (530ms)[39m
+[07:51:37] [32mINFO[39m: [36mMigrating: 20261012_170000_newsroom[39m
+[07:51:38] [32mINFO[39m: [36mMigrated:  20261012_170000_newsroom (596ms)[39m
+[07:51:38] [32mINFO[39m: [36mMigrating: 20261015_060000_slider_studio[39m
+[07:51:38] [32mINFO[39m: [36mMigrated:  20261015_060000_slider_studio (635ms)[39m
+[07:51:38] [32mINFO[39m: [36mMigrating: 20261017_140000_growth[39m
+[07:51:39] [32mINFO[39m: [36mMigrated:  20261017_140000_growth (345ms)[39m
+[07:51:39] [32mINFO[39m: [36mMigrating: 20261019_052910_newsdesk[39m
+[07:51:39] [32mINFO[39m: [36mMigrated:  20261019_052910_newsdesk (544ms)[39m
+[07:51:39] [32mINFO[39m: [36mMigrating: 20261114_160000_desk_skip_pattern[39m
+[07:51:39] [32mINFO[39m: [36mMigrated:  20261114_160000_desk_skip_pattern (11ms)[39m
+[07:51:39] [32mINFO[39m: [36mMigrating: 20261114_170000_desk_place[39m
+[07:51:39] [32mINFO[39m: [36mMigrated:  20261114_170000_desk_place (22ms)[39m
+[07:51:39] [32mINFO[39m: [36mMigrating: 20261114_190000_desk_meta[39m
+[07:51:39] [32mINFO[39m: [36mMigrated:  20261114_190000_desk_meta (22ms)[39m
+[07:51:39] [32mINFO[39m: [36mMigrating: 20261114_220000_social_relay[39m
+[07:51:39] [32mINFO[39m: [36mMigrated:  20261114_220000_social_relay (57ms)[39m
+[07:51:39] [32mINFO[39m: [36mMigrating: 20261115_010000_relay_vivid[39m
+[07:51:40] [32mINFO[39m: [36mMigrated:  20261115_010000_relay_vivid (23ms)[39m
+[07:51:40] [32mINFO[39m: [36mMigrating: 20261120_090000_comments_polls[39m
+[07:51:40] [32mINFO[39m: [36mMigrated:  20261120_090000_comments_polls (226ms)[39m
+[07:51:40] [32mINFO[39m: [36mMigrating: 20261120_140000_bulletin[39m
+[07:51:40] [32mINFO[39m: [36mMigrated:  20261120_140000_bulletin (88ms)[39m
+[07:51:40] [32mINFO[39m: [36mMigrating: 20261120_150000_reader_tips[39m
+[07:51:40] [32mINFO[39m: [36mMigrated:  20261120_150000_reader_tips (84ms)[39m
+[07:51:40] [32mINFO[39m: [36mMigrating: 20261120_160000_scoreboards[39m
+[07:51:40] [32mINFO[39m: [36mMigrated:  20261120_160000_scoreboards (104ms)[39m
+[07:51:40] [32mINFO[39m: [36mMigrating: 20261120_210000_notices_gallery[39m
+[07:51:40] [32mINFO[39m: [36mMigrated:  20261120_210000_notices_gallery (192ms)[39m
+[07:51:40] [32mINFO[39m: [36mMigrating: 20261120_220000_daily_rates[39m
+[07:51:40] [32mINFO[39m: [36mMigrated:  20261120_220000_daily_rates (35ms)[39m
+[07:51:40] [32mINFO[39m: [36mMigrating: 20261121_010000_factcheck[39m
+[07:51:40] [32mINFO[39m: [36mMigrated:  20261121_010000_factcheck (69ms)[39m
+[07:51:40] [32mINFO[39m: [36mMigrating: 20261121_090000_providers_newsletter[39m
+[07:51:41] [32mINFO[39m: [36mMigrated:  20261121_090000_providers_newsletter (55ms)[39m
+[07:51:41] [32mINFO[39m: [36mDone.[39m
+MIGRATE_OK
+OPENNEXT_BUILD_OK
+    .open-next/server-functions/default/.next/server/app/(payload)/admin/[[...segments]]/page.js:127:778974:
+      127 │ ...e"number":case"boolean":case"null":return String(C);case"objec...
+          ╵                                ~~~~~~
+
+  The expression "typeof x" actually evaluates to "object" in JavaScript, not "null". You need to use "x === null" to test for null.
+
+▲ [WARNING] The "typeof" operator will never evaluate to "null" [impossible-typeof]
+
+    .open-next/server-functions/default/.next/server/chunks/8058.js:253:130220:
+      253 │ ...e"number":case"boolean":case"null":return String(af);case"obje...
+          ╵                                ~~~~~~
+
+  The expression "typeof x" actually evaluates to "object" in JavaScript, not "null". You need to use "x === null" to test for null.
+
+▲ [WARNING] The "typeof" operator will never evaluate to "null" [impossible-typeof]
+
+    .open-next/server-functions/default/.next/server/chunks/6194.js:334:69658:
+      334 │ ...e"number":case"boolean":case"null":return String(af);case"obje...
+          ╵                                ~~~~~~
+
+  The expression "typeof x" actually evaluates to "object" in JavaScript, not "null". You need to use "x === null" to test for null.
+
+[35mWorker saved in `.open-next/worker.js` 🚀
+[0m
+OpenNext build complete.

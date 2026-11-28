@@ -1,0 +1,384 @@
+API POST /api/categories/setup-defaults 200 <!DOCTYPE html><html data-theme="light" dir="LTR" lang="en"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="preload" href="/icon-192.png" as="image"/><link rel
+API POST /api/globals/social-relay 200 {"message":"Updated successfully.","result":{"id":1,"enabled":true,"targets":[{"id":"6b0a885b8753cb00c85ef5d8","label":"TG test","kind":"telegram","enabled":true,"relayUrl":"https://relay.vividbrandify.com","relayKey":nu
+RELAY_GLOBAL [["TG test","telegram","TG_TEST_TOKEN","https://relay.vividbrandify.com",null],["Bad name","whapi","NOT_SET_SECRET","https://relay.vividbrandify.com",null],["Vivid Relay","vividrelay","TG_TEST_TOKEN","https://relay.vividbrandify.com","ci-fake-key"]]
+RELAY_TOKEN_REJECTED (expect 400) 400
+RELAY_TEST {"ok":false,"error":"Telegram: Unauthorized"}
+RELAY_TEST_VIVID (expect unknown website key) {"ok":false,"error":"Vivid Relay: unknown website key"}
+LOGOUT_LINK 1
+RELAY_PAGE 🧪 Test Test bhejein → TG test Test bhejein → Bad name Test bhejein → Vivid Relay 🗞️ Roz ka bulletin 👁️ Abhi ka bulletin dekhein (bheja nahi jaayega) 📤 Abhi bhejein 📜 Pichhle auto-post Abhi koi nahi.
+ANON_DESK (expect 401) 401
+ANON_RUN (expect 403) 403
+API POST /api/news-stories/sources/seed 200 {"ok":true,"added":60,"errors":[]}
+SOURCES 60
+SRC_TEST OK  [signal/signal] ABP Live | https://www.abplive.com/home/feed | 17 items  | विजय के विधायक की बढ़ीं मुश्किलें, महिला IAS से यौन उत्पीड़न के आरोप में गिरफ्तार | https://www.abplive.com/news/india/kallakurichi-women-police-arrested-tvk-mla-c-arul-vignesh-for-sexual-harassment-to-woman-ias-official-3220326
+SRC_TEST OK  [signal/signal] ABP Live — छत्तीसगढ़ | https://www.abplive.com/news/states/chhattisgarh/feed | 10 items  | छत्तीसगढ़ के पूर्व महाधिवक्ता कनक तिवारी का निधन, सियासी जगत में शोक की लहर | https://www.abplive.com/states/chhattisgarh/chhattisgarh-lop-charan-das-mahant-mourns-passing-of-former-advocate-general-kanak-tiwari-3219590
+SRC_TEST OK  [signal/signal] Al Jazeera | https://www.aljazeera.com/xml/rss/all.xml | 25 items  | Students killed, injured in school explosion in Afghanistan’s Kunar region | https://www.aljazeera.com/news/2026/11/28/students-killed-injured-in-school-explosion-in-afghanistans-kunar-region?traffic_source=rss
+SRC_TEST OK  [signal/signal] BBC हिंदी | https://feeds.bbci.co.uk/hindi/rss.xml | 36 items  | लाहौर के महिला कॉलेज के गुब्बारे 272 किलोमीटर दूर हिमाचल के सोलन कैसे पहुंच गए | https://www.bbc.com/hindi/articles/cqd017e50287o?at_medium=RSS&at_campaign=rss
+SRC_TEST ERR [govt/open] CGPSC — सूचनाएँ | https://psc.cg.gov.in/Advertisement.php | India reader: fetch failed
+SRC_TEST OK  [signal/signal] ESPNcricinfo | https://www.espncricinfo.com/rss/content/story/feeds/0.xml | 60 items  | Kemp helps Perth Scorchers lock in top two finish | https://www.cricinfo.com/ci/content/story/1564502.html?ex_cid=OTC-RSS
+SRC_TEST OK  [govt/open] Election Commission — Press notes | https://www.eci.gov.in/press-releases/ | 0 items  |  | 
+SRC_TEST OK  [trends/signal] Google Trends — India | https://trends.google.com/trending/rss?geo=IN | 10 items  | cat 2026 | https://trends.google.com/trending/rss?geo=IN
+SRC_TEST OK  [signal/signal] Hindustan Times — Cities | https://www.hindustantimes.com/feeds/rss/cities/rssfeed.xml | 60 items  | Cab driver accused of murdering family used media identity to evade suspicion, say police | https://www.hindustantimes.com/cities/bengaluru-news/cab-driver-accused-of-murdering-family-used-media-identity-to-evade-suspicion-say-police-101795851072194.html
+SRC_TEST OK  [signal/signal] Hindustan Times — Entertainment | https://www.hindustantimes.com/feeds/rss/entertainment/rssfeed.xml | 60 items  | Aditya Dhar calls himself ‘Yami Paglu’ in sweet birthday wish for wife Yami Gautam, says she makes him a better man | https://www.hindustantimes.com/entertainment/bollywood/aditya-dhar-calls-himself-yami-paglu-in-sweet-birthday-wish-for-wife-yami-gautam-says-she-makes-him-a-better-man-101795848395148.html
+SRC_TEST OK  [signal/signal] Hindustan Times — India | https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml | 60 items  | Unchanged Lok Sabha strength, women’s quota within existing seats among INDIA bloc’s 3 demands on delimitation | https://www.hindustantimes.com/india-news/unchanged-lok-sabha-strength-women-s-quota-within-existing-seats-among-india-bloc-s-3-demands-on-delimitation-101795850637768.html
+SRC_TEST OK  [signal/signal] Hindustan Times — Sports | https://www.hindustantimes.com/feeds/rss/sports/rssfeed.xml | 33 items  | Luka Doncic pushed by fan after appearing to throw something at woman following Lakers loss to Spurs - watch | https://www.hindustantimes.com/sports/us-sports/luka-doncic-fight-fan-pushes-la-lakers-star-after-he-appears-to-throw-something-at-a-woman-watch-video-101795845565161.html
+SRC_TEST OK  [govt/open] ISRO — Updates | https://www.isro.gov.in/Updates.html | 4 items  | Mexican Foreign Affairs Minister met Chairman, ISRO/ Secretary, DOS | https://www.isro.gov.in/updates_MexicanForeignAffairs.html
+SRC_TEST ERR [govt/open] MEA — Press releases | https://www.mea.gov.in/press-releases.htm | HTTP 403 (site ne mana kiya — firewall)
+SRC_TEST OK  [intl/open] NASA — News releases | https://www.nasa.gov/news-release/feed/ | 10 items  | APOD: 2026 November 28 – Apollo 17 VIP Site Anaglyph | https://science.nasa.gov/image-article/apod-2026-november-28-apollo-17-vip-site-anaglyph/
+SRC_TEST OK  [signal/signal] NDTV इंडिया (हिंदी) | https://feeds.feedburner.com/ndtvkhabar-latest | 60 items  | LIVE: मल्लिकार्जुन खरगे के घर पर INDIA ब्लॉक की बैठक खत्म, कुछ ही देर में राहुल गांधी की प्रेस कॉन्फ्रेंस | https://ndtv.in/india/parliament-special-session-delimitation-and-women-reservation-bill-all-live-updates-loksabha-rajyasabha-congress-displeased-pm-modi-rahul-gandhi-cm-yo-12387568#publisher=newsstand
+SRC_TEST OK  [signal/signal] NDTV — India | https://feeds.feedburner.com/ndtvnews-india-news | 20 items  | 'Committed To Fulfil Our Promise To Nari Shakti': PM Modi On Women's Quota Bill | https://www.ndtv.com/india-news/pm-modi-on-womens-quota-delimitation-bill-we-made-a-promise-to-nari-shakti-remain-committed-to-fulfilling-it-12388213#publisher=newsstand
+SRC_TEST OK  [signal/signal] News on AIR — National | https://newsonair.gov.in/category/national/feed/ | 10 items  | EAM Dr S Jaishankar calls Denmark an important partner in India’s Viksit Bharat journey at 5th India-Denmark Joint Commission Meeting | https://newsonair.gov.in/eam-dr-s-jaishankar-calls-denmark-an-important-partner-in-indias-viksit-bharat-journey-at-5th-india-denmark-joint-commission-meeting/
+SRC_TEST ERR [govt/open] PIB — English releases | https://www.pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3 | HTTP 403 (site ne mana kiya — firewall)
+SRC_TEST ERR [govt/open] PIB — हिंदी विज्ञप्तियाँ | https://www.pib.gov.in/RssMain.aspx?ModId=6&Lang=2&Regid=3 | HTTP 403 (site ne mana kiya — firewall)
+SRC_TEST OK  [govt/open] RBI — Press releases | https://www.rbi.org.in/pressreleases_rss.xml | 10 items  | RBI Issues Amendment Directions on ‘Suspected Money Mule Accounts to Prevent Cyber-enabled Financial Frauds’ | https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64062
+SRC_TEST ERR [govt/open] SEBI — Press releases | https://www.sebi.gov.in/sebirss.xml | India reader: site ka pata nahi mila (DNS)
+SRC_TEST OK  [signal/signal] Sportstar | https://sportstar.thehindu.com/feeder/default.rss | 60 items  | Mohammed Siraj has the numbers. So why is India leaving him out? | https://sportstar.thehindu.com/cricket/india-mohammed-siraj-exclusion-new-zealand-test-series/article71753546.ece
+SRC_TEST OK  [signal/signal] The Economic Times | https://economictimes.indiatimes.com/rssfeedstopstories.cms | 52 items  | INDIA bloc's meet against fresh delimitation Bill | https://economictimes.indiatimes.com/news/politics-and-nation/india-bloc-meets-to-chalk-out-strategy-against-centres-fresh-delimitation-bill/articleshow/136240938.cms
+SRC_TEST OK  [signal/signal] The Hindu — National | https://www.thehindu.com/news/national/feeder/default.rss | 60 items  | Thirupparankundram row: Palaniswami condemns TVK-led govt. over Supreme Court’s remarks | https://www.thehindu.com/news/national/tamil-nadu/thirupparankundram-row-palaniswami-condemns-tvk-led-govt-over-supreme-courts-remarks/article71753623.ece
+SRC_TEST ERR [signal/signal] The Indian Express — India | https://indianexpress.com/section/india/feed/ | HTTP 403 (site ne mana kiya — firewall)
+SRC_TEST ERR [signal/signal] The Telegraph | https://www.telegraphindia.com/feeds/rss.jsp?id=3 | HTTP 403 (site ne mana kiya — firewall)
+SRC_TEST OK  [signal/signal] The Times of India | https://timesofindia.indiatimes.com/rssfeedstopstories.cms | 46 items  | CJI had sought probe against HC judge. He is Jharkhand acting CJ now | https://timesofindia.indiatimes.com/india/cji-had-sought-probe-against-jharkhand-high-court-judge-he-is-jhakhand-acting-chief-justice-now/articleshow/136233286.cms
+SRC_TEST OK  [signal/signal] The Times of India — Business | https://timesofindia.indiatimes.com/rssfeeds/1898055.cms | 20 items  | Retailers pitch big buys on Black Friday | https://timesofindia.indiatimes.com/business/india-business/retailers-pitch-big-buys-on-black-friday/articleshow/136236387.cms
+SRC_TEST OK  [signal/signal] The Times of India — Entertainment | https://timesofindia.indiatimes.com/rssfeeds/1081479906.cms | 20 items  | 'Ramayana' day 23: Ranbir, Yash's film crosses Rs 1,000 crore net in India | https://timesofindia.indiatimes.com/entertainment/hindi/bollywood/news/ramayana-rise-of-a-legend-box-office-collection-day-23-ranbir-kapoor-yashs-film-crosses-rs-1000-crore-net-in-india-worldwide-gross-reaches-rs-1790-crore/articleshow/136235973.cms
+SRC_TEST OK  [signal/signal] The Times of India — Sports | https://timesofindia.indiatimes.com/rssfeeds/4719148.cms | 20 items  | India's biggest enemy at Hagley Oval? Poor catching, poorer shot selection | https://timesofindia.indiatimes.com/sports/cricket/india-vs-new-zealand/indias-biggest-enemy-at-hagley-oval-poor-catching-poorer-shot-selection/articleshow/136239902.cms
+SRC_TEST OK  [signal/signal] The Times of India — World | https://timesofindia.indiatimes.com/rssfeeds/296589292.cms | 20 items  | A house renovation in London uncovered a basket hidden behind a wall | https://timesofindia.indiatimes.com/science/archaeology/a-house-renovation-in-london-uncovered-a-basket-hidden-behind-a-wall-inside-were-17th-century-shoes-broken-glass-and-four-dried-chickens/articleshow/136213885.cms
+SRC_TEST ERR [signal/signal] The Tribune | https://www.tribuneindia.com/rss/feed?catId=7 | HTTP 403 (site ne mana kiya — firewall)
+SRC_TEST OK  [intl/press] WHO — News | https://www.who.int/rss-feeds/news-english.xml | 60 items  | New WHO technical package to help countries improve health data for COVID-19 response and beyond | https://www.who.int/news/item/27-08-2020-new-who-technical-package-health-data-for-covid-19-response
+SRC_TEST ERR [signal/signal] Zee News हिंदी — देश | https://zeenews.india.com/hindi/india.xml | robots.txt is URL ko padhne se mana karta hai (Disallow: /)
+SRC_TEST OK  [signal/signal] अमर उजाला | https://www.amarujala.com/rss/breaking-news.xml | 11 items  | एफएसएसएआई: पश्चिम बंगाल में नियामक की लैब रिपोर्ट्स पर बिसलेरी ने उठाए सवाल, जानिए जांच की मांग क्यों उठाई गई | https://www.amarujala.com/business/business-diary/bisleri-seeks-fssai-review-over-west-bengal-coliform-finding-cites-clean-reports-from-two-labs-2026-11-28
+SRC_TEST OK  [signal/signal] अमर उजाला — उत्तर प्रदेश | https://www.amarujala.com/rss/uttar-pradesh.xml | 40 items  | खतरनाक है ये रिपोर्ट: आगरा में हर साल कैंसर के 1800 नए मरीज, पांच अंगों में हो रहा ये जानलेवा रोग | https://www.amarujala.com/uttar-pradesh/agra/agra-s-sn-medical-college-reports-over-1-800-new-cancer-patients-annually-oral-and-throat-cancers-dominate-2026-11-28
+SRC_TEST OK  [signal/signal] अमर उजाला — कारोबार | https://www.amarujala.com/rss/business.xml | 40 items  | नवंबर में चमके भारतीय बाजार: सेंसेक्स 13% चढ़ा और रुपया 8 महीने के उच्चतम स्तर पर; 2027 का रोडमैप क्या? | https://www.amarujala.com/business/business-diary/indian-markets-stage-sharp-turnaround-in-november-hsbc-sees-equities-rally-driven-by-oil-drop-and-fii-return-2026-11-28
+SRC_TEST OK  [signal/signal] अमर उजाला — खेल | https://www.amarujala.com/rss/sports.xml | 40 items  | WWE को बड़ा झटका: 38 साल के ब्रॉनसन रीड का निधन, क्राउन ज्वेल में चोटिल होने के कुछ हफ्तों के बाद आई दुखद खबर | https://www.amarujala.com/photo-gallery/sports/wwe-star-and-the-vision-member-bronson-reed-dies-at-38-weeks-after-suffering-injuries-at-crown-jewel-2026-11-28
+SRC_TEST OK  [signal/signal] अमर उजाला — छत्तीसगढ़ | https://www.amarujala.com/rss/chhattisgarh.xml | 40 items  | Special: छत्तीसगढ़ में खेती-किसानी पर मौसम की मार; किसान संगठनों का बड़ा एलान, कर्जा माफ करें साय सरकार | https://www.amarujala.com/chhattisgarh/special-weather-takes-a-toll-on-agriculture-in-chhattisgarh-farmers-organizations-demand-loan-waiver-2026-11-28
+SRC_TEST OK  [signal/signal] अमर उजाला — झारखंड | https://www.amarujala.com/rss/jharkhand.xml | 40 items  | झारखंड: राशन कार्ड के नियम बदले, हर 5 साल में ई-केवाईसी अनिवार्य; 6 महीने राशन नहीं उठाया तो हो सकता है बंद | https://www.amarujala.com/jharkhand/jharkhand-senior-resident-one-year-service-assistant-professor-appointment-rules-2025-hemant-soren-2026-11-28
+SRC_TEST OK  [signal/signal] अमर उजाला — टेक | https://www.amarujala.com/rss/technology.xml | 40 items  | माइक्रोसॉफ्ट सीईओ को कर्मचारियों का खुला पत्र: एआई नीतियों के खिलाफ सत्या नडेला को घेरा, जानें क्यों भड़के? | https://www.amarujala.com/technology/tech-diary/microsoft-employees-challenge-satya-nadella-over-ai-policies-60000-get-buyout-2026-11-28
+SRC_TEST OK  [signal/signal] अमर उजाला — दिल्ली-NCR | https://www.amarujala.com/rss/delhi-ncr.xml | 40 items  | दिल्ली: नाबालिग ने दौड़ाई स्कॉर्पियो, राहगीर को मारी टक्कर, दो अन्य भी चपेट में आए; गाड़ी छोड़ फरार हुआ आरोपी | https://www.amarujala.com/delhi-ncr/a-speeding-vehicle-hit-several-people-in-the-paharganj-area-2026-11-28
+SRC_TEST OK  [signal/signal] अमर उजाला — दुनिया | https://www.amarujala.com/rss/world.xml | 40 items  | पेरू में घात लगाकर भारतीय से लूट: नकाबपोश 10 बदमाशों ने बरसाईं गोलियां, गहने लूटे; सीसीटीवी में क्या दिखा? | https://www.amarujala.com/world/indian-national-ambushed-robbed-in-peru-masked-assailants-open-fire-steal-jewelry-what-did-cctv-footage-reveal-2026-11-28
+SRC_TEST OK  [signal/signal] अमर उजाला — देश | https://www.amarujala.com/rss/india-news.xml | 40 items  | 'नारी शाक्ति से किया वादा पूरा करके रहेंगे': महिला आरक्षण विधेयक पर बोले पीएम, सोशल मीडिया पर साझा किया वीडियो | https://www.amarujala.com/india-news/pm-modi-shares-video-on-x-regarding-women-s-reservation-say-will-fulfill-the-promise-made-nari-shakti-2026-11-28
+SRC_TEST OK  [signal/signal] अमर उजाला — धर्म | https://www.amarujala.com/rss/religion.xml | 40 items  | कार्तिक पूर्णिमा पर ये उपाय करने से मां लक्ष्मी होंगी प्रसन्न, जानिए महत्व और 5 कारगर उपाय | https://www.amarujala.com/spirituality/religion/kartik-purnima-2026-upay-remedies-for-maa-laxmi-blessings-on-kartik-purnima-in-hindi-2026-11-23
+SRC_TEST OK  [signal/signal] अमर उजाला — बिहार | https://www.amarujala.com/rss/bihar.xml | 40 items  | 6 साल के बच्चे की मौत के बाद भड़के लोगों ने पुलिस पर किया हमला और गाड़ियों में लगाई आग! | https://www.amarujala.com/video/bihar/following-the-death-of-a-6-year-old-child-an-enraged-crowd-attacked-the-police-and-set-vehicles-on-fire-2026-11-28
+SRC_TEST OK  [signal/signal] अमर उजाला — मध्य प्रदेश | https://www.amarujala.com/rss/madhya-pradesh.xml | 40 items  | मध्य प्रदेश: भूजल नीति पर हाईकोर्ट सख्त, सरकार को जवाब दाखिल करने के लिए आखिरी चार सप्ताह की मोहलत | https://www.amarujala.com/madhya-pradesh/mp-high-court-groundwater-policy-state-government-final-four-weeks-reply-2026-11-28
+SRC_TEST OK  [signal/signal] अमर उजाला — मनोरंजन | https://www.amarujala.com/rss/entertainment.xml | 40 items  | साई पल्लवी: सीता के किरदार को लेकर हुई बहस पर अभिनेत्री ने दिया जवाब, खुद को मजबूत करने की कही बात | https://www.amarujala.com/entertainment/sai-pallavi-expressed-she-has-heard-criticism-people-have-expressed-after-watching-her-sita-ramayana-2026-11-28
+SRC_TEST OK  [signal/signal] अमर उजाला — राजस्थान | https://www.amarujala.com/rss/rajasthan.xml | 40 items  | राजस्थान: शिखर अग्रवाल को सुप्रीम कोर्ट से राहत नहीं, हाईकोर्ट में अंतरिम राहत मांगने की छूट | https://www.amarujala.com/rajasthan/jaipur/shikhar-agarwal-gets-no-relief-from-supreme-court-2026-11-28
+SRC_TEST OK  [signal/signal] अमर उजाला — लाइफ़स्टाइल | https://www.amarujala.com/rss/lifestyle.xml | 40 items  | गोवर्धन परिक्रमा: गिरिराज जी की परिक्रमा करने जा रहे हैं? पहले जान लें ये जरूरी बातें | https://www.amarujala.com/photo-gallery/lifestyle/travel/giriraj-ji-parikrama-route-distance-5-sacred-places-near-govardhan-parikrama-2026-11-28
+SRC_TEST OK  [signal/signal] आज तक | https://www.aajtak.in/rssfeeds/?id=home | 60 items  | DMK ने किया परिसीमन को समर्थन करने का ऐलान, स्टालिन बोले- हमारी मांगे पूरी हुई | https://www.aajtak.in/india/news/story/dmk-says-will-support-delimitation-in-parliament-special-session-mk-stalin-ntc-acwi-dskc-2708561-2026-11-28?utm_source=rssfeed
+SRC_TEST ERR [govt/open] छत्तीसगढ़ जनसंपर्क (DPR) | https://dprcg.gov.in/ | India reader: fetch failed
+SRC_TEST ERR [signal/signal] जनसत्ता | https://www.jansatta.com/feed/ | HTTP 403 (site ne mana kiya — firewall)
+SRC_TEST OK  [signal/signal] दैनिक भास्कर — देश | https://www.bhaskar.com/rss-v1--category-1061.xml | 48 items  | मोदी ने महिला आरक्षण पर पुराना VIDEO पोस्ट किया:कहा- वादा पूरा करेंगे; परिसीमन बिल को स्टालिन-पवार, जगनमोहन के 34 सांसदों का समर्थन | https://www.bhaskar.com/national/news/dmk-mp-a-raja-statement-tamil-nadu-delimitation-bill-lok-sabha-seats-139822422.html
+SRC_TEST OK  [signal/signal] नवभारत (छत्तीसगढ़) | https://navabharat.news/feed/ | 8 items  | आईपीएल 2027: रोहित शर्मा फिर बने मुंबई इंडियंस के कप्तान, हार्दिक के पंजाब किंग्स जाने के बाद फ्रेंचाइजी का बड़ा फैसला | https://navabharat.news/ipl-2027-rohit-sharma-mumbai-indians-captain-hardik-pandya-punjab-kings-trade/
+SRC_TEST ERR [govt/open] व्यापम छत्तीसगढ़ — सूचनाएँ | https://vyapamcg.cgstate.gov.in/ | India reader: fetch failed
+SRC_TEST OK  [signal/signal] हरिभूमि | https://www.haribhoomi.com/feed | 60 items  | Salman Khan Video: एयरपोर्ट पर नन्हे फैन को देख पिघले सलमान खान, प्यार से दुलारा फिर किया Kiss, वीडियो वायरल | https://www.haribhoomi.com/entertainment/news/salman-khan-meets-kid-fan-kisses-forehead-airport-viral-video-123817
+SRC_TEST OK  [signal/signal] हरिभूमि — खेल | https://www.haribhoomi.com/sports/feed | 50 items  | IND vs NZ 2nd Test Day 2: भारत की पारी लड़खड़ाई, 116 रन पर 6 विकेट गंवाए; आकाश ने खोला पंजा, न्यूजीलैंड 356 पर ऑलआउट | https://www.haribhoomi.com/sports/cricket/news/ind-vs-nz-2nd-test-day-2-india-116-6-akash-deep-five-wickets-123812
+SRC_TEST OK  [signal/signal] हरिभूमि — मनोरंजन | https://www.haribhoomi.com/entertainment/feed | 50 items  | Salman Khan Video: एयरपोर्ट पर नन्हे फैन को देख पिघले सलमान खान, प्यार से दुलारा फिर किया Kiss, वीडियो वायरल | https://www.haribhoomi.com/entertainment/news/salman-khan-meets-kid-fan-kisses-forehead-airport-viral-video-123817
+RUN 0 {"ok":true,"sources":6,"newItems":100,"newStories":9,"errors":[],"remaining":48}
+RUN 1 {"ok":true,"sources":6,"newItems":77,"newStories":13,"errors":["Zee News हिंदी — देश: robots.txt is URL ko padhne se mana karta hai (Disallow: /)"],"remaining":48}
+RUN 2 {"ok":true,"sources":6,"newItems":80,"newStories":14,"errors":[],"remaining":48}
+RUN 3 {"ok":true,"sources":6,"newItems":67,"newStories":5,"errors":[],"remaining":48}
+RUN 4 {"ok":true,"sources":6,"newItems":96,"newStories":9,"errors":[],"remaining":48}
+RUN 5 {"ok":true,"sources":6,"newItems":80,"newStories":17,"errors":[],"remaining":48}
+RUN 6 {"ok":true,"sources":6,"newItems":90,"newStories":5,"errors":[],"remaining":48}
+RUN 7 {"ok":true,"sources":6,"newItems":68,"newStories":5,"errors":[],"remaining":48}
+RUN 8 {"ok":true,"sources":6,"newItems":59,"newStories":7,"errors":[],"remaining":48}
+RUN 9 {"ok":true,"sources":6,"newItems":0,"newStories":0,"errors":["व्यापम छत्तीसगढ़ — सूचनाएँ: India reader: fetch failed","CGPSC — सूचनाएँ: India reader: fetch failed","छत्तीसगढ़ जनसंपर्क (DPR): India reader: fetch failed","SEBI — Press releases: India reader: site ka pata nahi mila (DNS)"],"remaining":48}
+COUNTS {"inbox":84,"breaking":0,"cg":19,"drafted":0,"mine":0,"approvedToday":0,"trending":1,"tips":626} total 84 sourcesInDb 60 folder 1
+SETTINGS {"enabled":true,"autoFetch":true,"provider":"gemini","model":"gemini-3.1-flash-lite","strongModel":"gemini-3-flash-preview","fallback":true,"keys":{"gemini":false,"openai":false,"groq":false,"openrouter":false,"workers":false,"mock":true},"usdInr":88,"todayDrafts":0,"dailyLimit":60,"monthUsd":0,"monthBudget":15}
+CARD 60 src=2 off=0 sig=2 cg cat=chhattisgarh    | छत्तीसगढ़: राज्यसभा सांसद लक्ष्मी वर्मा सड़क हादसे में घायल, एम्स रायपुर में भर्ती
+CARD 24 src=1 off=0 sig=1 national cat=jobs-education   TREND[cat 2026] | CAT 2026 Exam Day Guidelines: परीक्षा देने जा रहे हैं? ड्रेस कोड से लेकर एंट्री तक, जान लें CAT के ये जरूरी नियम
+CARD 23 src=2 off=0 sig=2 cg cat=chhattisgarh    | BJP MP Laxmi Verma Suffers Fracture After Car Crash In Chhattisgarh
+CARD 84 src=1 off=1 sig=0 world cat=science    | Shivelyuch Socked In
+CARD 83 src=1 off=1 sig=0 world cat=science    | APOD: 2026 November 27 – The Moon Watchers
+CARD 82 src=1 off=1 sig=0 world cat=science    | NASA’s NG-25 Mission to Launch Pioneering Space Crops Research
+CARD 81 src=1 off=1 sig=0 world cat=science    | Artemis III Astronaut Andre Douglas Visits VAB
+CARD 80 src=1 off=1 sig=0 world cat=science    | APOD: 2026 November 28 – Apollo 17 VIP Site Anaglyph
+CARD 79 src=1 off=0 sig=1 cg cat=chhattisgarh    | ‘No entry for pastors’: 5 tribal villages in Chhattisgarh put up boards
+CARD 78 src=1 off=0 sig=1 cg cat=chhattisgarh    | BJP Rajya Sabha MP Laxmi Verma injured in road accident in Raipur
+CARD 74 src=1 off=0 sig=1 cg cat=science    | छत्तीसगढ़ के तालाबों में उगेगा 'सुपर फूड' मखाना : किसानों की चमकेगी किस्मत, खेती से लेकर प्रोसेसिंग तक खुलेंगे रोजगार के नए रास्ते
+CARD 64 src=1 off=0 sig=1 cg cat=chhattisgarh    | धमतरी में एक ही दिन चार सड़क हादसे: बाइक सवार युवक की मौत, छह घायल
+CARD 63 src=1 off=0 sig=1 cg cat=chhattisgarh    | रायगढ़ में बड़ा हादसा टला: चलती कोयला लोड ट्रेलर में लगी आग, चालक ने कूदकर बचाई जान
+CARD 62 src=1 off=0 sig=1 cg cat=chhattisgarh    | धमतरी: 14 साल पहले लापता हुई बालिका ग्रेटर नोएडा में मिली, नाम और पहचान बदलकर रह रही थी महिला
+CARD 61 src=1 off=0 sig=1 cg cat=chhattisgarh    | छत्तीसगढ़: शराब घोटाले का आरोपी विकास अग्रवाल UAE से भारत लाया गया, 1280 करोड़ रुपये से अधिक के हेरफेर का आरोप
+VIEW cg 19 | छत्तीसगढ़: राज्यसभा सांसद लक्ष्मी वर्मा सड़क हादसे में घायल, एम्स रायपुर में भर्ती || BJP MP Laxmi Verma Suffers Fracture After Car Crash In Chhattisgarh || ‘No entry for pastors’: 5 tribal villages in Chhattisgarh put up boards
+VIEW world 9 | Shivelyuch Socked In || APOD: 2026 November 27 – The Moon Watchers || NASA’s NG-25 Mission to Launch Pioneering Space Crops Research
+VIEW sports 4 | Rohit Sharma to lead Mumbai Indians again in IPL 2027 || Chelsea vs Nottingham Forest Player Ratings — Blues suffer third successive loss as Gibbs-White grabs two || Kemp helps Perth Scorchers lock in top two finish
+VIEW trending 1 | CAT 2026 Exam Day Guidelines: परीक्षा देने जा रहे हैं? ड्रेस कोड से लेकर एंट्री तक, जान लें CAT के ये जरूरी नियम
+VIEW official 5 | Shivelyuch Socked In || APOD: 2026 November 27 – The Moon Watchers || NASA’s NG-25 Mission to Launch Pioneering Space Crops Research
+CLUSTERED_CARDS 2 2: नवभारत (छत्तीसगढ़)=राज्यसभा सांसद लक्ष्मी वर्मा भीषण सड़क हादसे में घायल, AIIMS में कराया गया भर्ती / अमर उजाला — छत्तीसगढ़=छत्तीसगढ़: राज्यसभा सांसद लक्ष्मी वर्मा सड़क हादसे में घायल, एम्स रायपुर में भर्ती ### 2: Hindustan Times — India=BJP MP Laxmi Verma injured in Chhattisgarh car accident, admitted to AIIMS / NDTV — India=BJP MP Laxmi Verma Suffers Fracture After Car Crash In Chhattisgarh
+API POST /api/news-stories/84/draft 200 {"ok":true}
+DRAFT drafted | Shivelyuch Socked In | seo: Shivelyuch Socked In | Shivelyuch Socked In — पूरी खबर, ताज़ा अपडेट और आधिकारिक जानकारी टुकूर टुकुर पर पढ़ें। | kw: Shivelyuch Socked In | slug: test-draft-story | tags: टेस्ट टैग, रायपुर | unmatched: 999 | prompts: 3 | model: mock: mock | official img: https://assets.science.nasa.gov/content/dam/science/esd/eo/images/iotd/2026/shivelyuch-socked-in/shivelyuchcloud_oli2_20261108_th.jpg/jcr:content/renditions/cq5dam.web.1280.1280.jpeg
+API POST /api/news-stories/84/official-image 200 {"ok":true,"media":{"id":1,"alt":"Shivelyuch Socked In","credit":"NASA","aiGenerated":false,"url":"http://localhost:8787/api/media/file/shivelyuch-socked-in-mx048rfk.jpg","thumb":"/img/320/shivelyuch-socked-in-mx048rfk.j
+API POST /api/news-stories/84/save 200 {"ok":true}
+API POST /api/news-stories/84/approve 200 {"ok":true,"article":{"id":1,"slug":"test-draft-story","status":"published"},"edit":"/admin/collections/articles/1"}
+ARTICLE published test-draft-story | cat india | seo {"t":"Shivelyuch Socked In","d":"Shivelyuch Socked In — पूरी खबर, ताज़ा अपडेट और आधिकारिक जानकारी टुकूर टुकुर पर पढ़ें।","k":"Shivelyuch Socked In","og":true} | tags रायपुर,टेस्ट टैग,छत्तीसगढ़ सरकार | source NASA https://science.nasa.gov/earth/earth-observatory/shivelyuch-socked-in/ | ai true | heroAI false | highlights 3
+PUBLIC_PAGE /india/test-draft-story aiNote true aiBadge false metaDesc Shivelyuch Socked In — पूरी खबर, ताज़ा अपडेट और आधिकारिक जानकारी टुकूर टुकुर पर  keywords Shivelyuch Socked In,रायपुर,टेस्ट टैग,छत्तीसगढ़ सरकार isBasedOn true
+API POST /api/news-stories/84/approve 400 {"error":"Ye sujhav pehle hi manzoor ho chuka hai"}
+APPROVE_TWICE (expect 400) 400
+API POST /api/news-stories/60/draft 400 {"error":"Is khabar ka koi adhikarik srot nahi — \"📰 Headlines se chhoti khabar\" chunein ya adhikarik link jodein."}
+SIGNAL_DRAFT (expect 400) 400
+API POST /api/news-stories/60/brief 200 {"ok":true}
+BRIEF "दावा: टेस्ट ब्रीफ\n\nपुष्टि करें:\n• क्या यह सही है?\n\nकिससे पूछें:\n• जिला कलेक्टर कार्यालय\n\nस्थानीय एंगल: स्थानीय असर"
+SIGNAL_ITEM_HAS_SUMMARY? no (good)
+API POST /api/news-stories/24/reject 200 {"ok":true}
+API POST /api/news-stories/24/restore 200 {"ok":true}
+TIPS 626 BBC हिंदी|-|india|डीलिमिटेशन विधेयक पर अखिलेश यादव, महबूबा मुफ़्ती और संजय सिंह क्या बोले ## News on AIR — National|-|india|EAM Dr S Jaishankar calls Denmark an important partner in India’s Viksit Bharat journey at 5th India-Denmark Joint Commission Meeting ## हरिभूमि — मनोरंजन|-|entertainment|Salman Khan Video: एयरपोर्ट पर नन्हे फैन को देख पिघले सलमान खान, प्यार से दुलारा फिर किया Kiss, वीडियो वायरल ## The Hindu — National|-|india|Thirupparankundram row: Palaniswami condemns TVK-led govt. over Supreme Court’s remarks ## दैनिक भास्कर — देश|-|politics|परिसीमन बिल पर विपक्ष की थोड़ी देर में प्रेस कॉन्फ्रेंस:कांग्रेस की मांग- लोकसभा सीटों की संख्या न बदले, इसी में महिला आरक्षण मिले ## The Hindu — National|-|politics|Delimitation Bill LIVE: INDIA bloc meets ahead of special Parliament session; DMK announces support for Centre's proposal
+API POST /api/news-stories/tips/562/promote 200 {"ok":true,"story":85}
+PROMOTE 200 {"ok":true,"story":85}
+SIMILAR 200 {"items":[{"id":564,"title":"डीलिमिटेशन पर दोबारा विधेयक लाने से बीजेपी को क्या फ़ायदा है?","link":"https://www.bbc.com/hindi/articles/c65y1l5q50x8o?at_medium=RSS&at_campaign=rss","outlet":"bbc.com","score":21,"onCard":false}]}
+ADD_OUTLET 200 {"ok":true,"title":"डीलिमिटेशन विधेयक पर अखिलेश यादव, महबूबा मुफ़्ती और संजय सिंह क्या बोले — doosre akhbaar mein"}
+ADD_SAME_OUTLET (expect error) 400 {"error":"Ye usi akhbaar ka link hai jo pehle se juda hai — kisi DOOSRE akhbaar/channel ka link dein"}
+HEADLINE_DRAFT_AFTER_OUTLET 200 {"ok":true}
+PLACES [["छत्तीसगढ़",7],["रायपुर",7],["मुंबई",2],["धमतरी",2],["दिल्ली",2],["पटना",1],["रायगढ़",1],["बिलासपुर",1],["बलौदाबाजार",1],["वाराणसी",1],["लखनऊ",1]] tipsCount 625
+PLACE_FILTER छत्तीसगढ़ 7 BJP MP Laxmi Verma Suffers Fracture After Car Crash In Chhattisgarh || ‘No entry for pastors’: 5 tribal villages in Chhattisgarh put up boards || छत्तीसगढ़ के तालाबों में उगेगा 'सुपर फूड' मखाना : किसानों की चमकेगी किस्मत, खेती से लेकर प्रोसेसिंग तक खुलेंगे रोजगार के नए रास्ते
+CARD2 रायपुर cat=chhattisgarh cg | छत्तीसगढ़: राज्यसभा सांसद लक्ष्मी वर्मा सड़क हादसे में घायल, एम्स रायपुर में भर्ती
+CARD2 - cat=jobs-education national | CAT 2026 Exam Day Guidelines: परीक्षा देने जा रहे हैं? ड्रेस कोड से लेकर एंट्री तक, जान ले
+CARD2 छत्तीसगढ़ cat=chhattisgarh cg | BJP MP Laxmi Verma Suffers Fracture After Car Crash In Chhattisgarh
+CARD2 - cat=science world | APOD: 2026 November 27 – The Moon Watchers
+CARD2 - cat=science world | NASA’s NG-25 Mission to Launch Pioneering Space Crops Research
+CARD2 - cat=science world | Artemis III Astronaut Andre Douglas Visits VAB
+CARD2 - cat=science world | APOD: 2026 November 28 – Apollo 17 VIP Site Anaglyph
+CARD2 छत्तीसगढ़ cat=chhattisgarh cg | ‘No entry for pastors’: 5 tribal villages in Chhattisgarh put up boards
+CARD2 रायपुर cat=chhattisgarh cg | BJP Rajya Sabha MP Laxmi Verma injured in road accident in Raipur
+CARD2 छत्तीसगढ़ cat=science cg | छत्तीसगढ़ के तालाबों में उगेगा 'सुपर फूड' मखाना : किसानों की चमकेगी किस्मत, खेती से लेकर प
+CARD2 धमतरी cat=chhattisgarh cg | धमतरी में एक ही दिन चार सड़क हादसे: बाइक सवार युवक की मौत, छह घायल
+CARD2 रायगढ़ cat=chhattisgarh cg | रायगढ़ में बड़ा हादसा टला: चलती कोयला लोड ट्रेलर में लगी आग, चालक ने कूदकर बचाई जान
+CARD2 धमतरी cat=chhattisgarh cg | धमतरी: 14 साल पहले लापता हुई बालिका ग्रेटर नोएडा में मिली, नाम और पहचान बदलकर रह रही थी मह
+CARD2 छत्तीसगढ़ cat=chhattisgarh cg | छत्तीसगढ़: शराब घोटाले का आरोपी विकास अग्रवाल UAE से भारत लाया गया, 1280 करोड़ रुपये से अध
+CARD2 रायपुर cat=chhattisgarh cg | शराब घोटाला: यूएई से रायपुर लाया गया विकास अग्रवाल, देर रात कोर्ट में पेश, 30 नवंबर तक ईओड
+CARD2 रायपुर cat=chhattisgarh cg | रायपुर में अभी तापमान कितना है?: जानें छत्तीसगढ़ में अगले पांच दिनों तक कैसा रहेगा मौसम, प
+CARD2 बिलासपुर cat=chhattisgarh cg | बिलासपुर: मेडिकल की पीजी सीट के नाम पर डॉक्टरों से 2.75 करोड़ की ठगी, फर्जी अलॉटमेंट लेटर 
+CARD2 रायपुर cat=chhattisgarh cg | रायपुर में नाबालिग से दुष्कर्म और गर्भपात कराने वाला इंजीनियर गिरफ्तार
+CARD2 रायपुर cat=chhattisgarh cg | जशपुर जायेंगे सीएम साय: एससी-एसटी कॉन्क्लेव में शाामिल होंगे केंद्रीय मंत्री मांझी, रायपुर
+CARD2 रायपुर cat=chhattisgarh cg | रायपुर: नशा तस्करी मामले में तीन दोषियों को 20-20 साल की सजा, एक नाइजीरियाई नागरिक भी शामि
+USAGE {"month":0,"today":2,"keys":{"gemini":false,"openai":false,"groq":false,"openrouter":false,"workers":false,"mock":true},"byModel":{"mock":{"calls":3,"inTok":2700,"outTok":1800,"usd":0,"fails":0}}}
+DESK_UI cards 60 navlink 1
+API POST /api/news-stories/83/draft 200 {"ok":true}
+WORK_PANEL 1 prompts 3 serp 1
+MOBILE_OVERFLOW false
+RELAY_ARTICLE 201 {"doc":{"id":2,"title":"Relay test khabar","heroImage":{"id":1,"alt":"Shivelyuch Socked In","caption":"","originalSize":null,"credit":"NASA","aiGenerated":false,"folder":null,"updatedAt":"2026-11-28T0
+RELAY_LOG {"rows":[{"article_id":2,"target_label":"Vivid Relay","status":"failed","error":"Vivid Relay: unknown website key","at":"2026-11-28T07:56:30.864Z","title":"Relay test khabar"},{"article_id":2,"target_label":"Bad name","status":"failed","error":"Secret \"NOT_SET_SECRET\" Cloudflare mein nahi mila","at":"2026-11-28T07:56:30.862Z","title":"Relay test khabar"},{"article_id":2,"target_label":"TG test","status":"failed","error":"Telegram: Unauthorized","at":"2026-11-28T07:56:30.590Z","title":"Relay test khabar"},{"article_id":1,"target_label":"Vivid Relay","status":"failed","error":"Vivid Relay: unknown website key","at":"2026-11-28T07:55:54.915Z","title":"Shivelyuch Socked In"},{"article_id":1,"t
+RELAY_AFTER_EDIT (expect same) 6 vs 6 true
+RELAY_RESEND {"results":[{"target":"TG test","ok":false,"error":"Telegram: Unauthorized"},{"target":"Bad name","ok":false,"error":"Secret \"NOT_SET_SECRET\" Cloudflare mein nahi mila"},{"target":"Vivid Relay","ok":false,"error":"Vivid Relay: unknown website key"}]}
+RESET_GET 200
+RESET_BADTOKEN (401) 401
+RESET_OK 200 ✅ Admin ka password badal gaya aur account unlock ho gaya. Ab Cloudflare se ADMIN_RESET_TOKEN hata dein.
+LOGIN_NEW_PASSWORD 200
+LOGIN_OLD_PASSWORD (401) 401
+CACHE_1 200 MISS | CACHE_2 200 HIT public, max-age=0, must-revalidate
+CACHE_AFTER_65s 200 STALE | THEN 200 HIT
+ARTICLE_ROBOTS /india/relay-test-khabar ["<meta name=\"robots\" content=\"index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1\"/>"]
+MEDIA_CACHE 200 public, max-age=86400
+CITY_ARTICLE 201
+CITY_API 200 public, max-age=120 {"place":"रायपुर","items":[{"id":3,"title":"रायपुर में नई सड़क का उद्घाटन, लोगों को मिलेगी राहत","href":"/india/raipur-road-test","img":"/img/320/shivelyuch-socked-in-mx048rfk.jpg","alt":"Shivelyuch Socked In","cat":"देश","at":"2026-11-28T07:57:58.333Z"},{"id":1,"title":"Shivelyuch Socked In","href"
+CITY_API_BAD (400) 400
+CITY_SECTION 1 | options 58
+CITY_ITEMS 2 | 📍 रायपुर की खबरें शहर बदलें रायपुर में नई सड़क का उद्घाटन, लोगों को मिलेगी राहत देश 1 मिनट पहले Shivelyuch Socked In देश 2 मिनट पहले इस शहर की और खबरें → 📨 आपके शहर में कुछ हुआ है? हमें खबर भेजें →
+CITY_REMEMBERED 2 📍
+रायपुर की खबरें
+LISTEN_BTN 1 🔊 खबर सुनें
+LISTEN_AFTER_CLICK 🔊 खबर सुनें इस फ़ोन/ब्राउज़र में हिंदी आवाज़ नहीं मिली — फ़ोन की Settings → Text-to-speech में हिंदी जोड़ें। | highlighted 0 | queue 2
+READER_PAGE_ERRORS []
+C_ARTICLE 3 india
+C_POST 200 {"ok":true}
+C_LINK (400 link) 400 {"error":"link"}
+C_HONEYPOT (ok, not saved) 200
+C_SHORT (400) 400
+C_LIST_BEFORE_APPROVAL (0) 0
+C_PUBLIC_REST (403) 403
+C_ADMIN_LIST 200 1 pending:रमेश
+C_APPROVE 200
+C_LIST_AFTER {"total":1,"comments":[{"id":1,"name":"रमेश","text":"बहुत अच्छी खबर है, धन्यवाद।","at":"2026-11-28T07:58:08.602Z","reply":"धन्यवाद रमेश जी।"}]}
+C_RATE_LIMIT (429) 429 {"error":"slow"}
+POLL_CREATE 201 {"doc":{"id":1,"question":"क्या आपके शहर की सड़कें ठीक हैं?","options":[{"id":"6b0a89908753cb00c85ef5e8","label":"हाँ","
+POLL_ACTIVE {"poll":{"id":1,"question":"क्या आपके शहर की सड़कें ठीक हैं?","options":[{"id":"6b0a89908753cb00c85ef5e8","label":"हाँ","votes":0},{"id":"6b0a89908753cb00c85ef5e9","label":"नहीं","votes":0},{"id":"6b0a89908753cb00c85ef5ea","label":"कह नहीं सकते","votes":0}],"total":0}}
+POLL_VOTE 200 {"ok":true,"already":false,"poll":{"id":1,"question":"क्या आपके शहर की सड़कें ठीक हैं?","options":[{"id":"6b0a89908753cb00c85ef5e8","label":"हाँ","votes":0},{"id":"6b0a89908753cb00c85ef5e9","label":"नहीं","votes":1},{"id":"6b0a89908753cb00c85ef5ea","label":"कह
+POLL_VOTE_AGAIN (already, total 1) 200 true 1
+POLL_BAD_OPTION (400) 400
+C_UI 💬 आपकी टिप्पणी (1) रमेश 28 नव॰ 2026 बहुत अच्छी खबर है, धन्यवाद। टुकूर टुकुर का जवाब: धन्यवाद रमेश जी। शालीन भाषा रखें। गाली, नफ़रत, निजी जानकारी या लिंक वाली टिप्पणी नहीं छपेगी। टिप्पणी भेजें
+POLL_UI 📊 आपकी राय क्या आपके शहर की सड़कें ठीक हैं? हाँ नहीं कह नहीं सकते वोट दें
+POLL_UI_AFTER 📊 आपकी राय क्या आपके शहर की सड़कें ठीक हैं? हाँ 0% नहीं 100% कह नहीं सकते 0% 1 वोट आप पहले ही वोट दे चुके हैं।
+READER2_PAGE_ERRORS []
+BULL_DEFAULTS false 07:30, 19:30 5 आज की बड़ी खबरें | target.bulletin true,true,true
+BULL_BAD_TIME (400) 400
+BULL_PREVIEW 200 {"text":"🗞️ *आज की बड़ी खबरें — 28 नवंबर*\n\n1️⃣ *रायपुर में नई सड़क का उद्घाटन, लोगों को मिलेगी राहत*\nhttp://localhost:8787/india/raipur-road-test\n\n2️⃣ *Relay test khabar*\nhttp://localhost:8787/india/relay-test-khabar\n\n3️⃣ *Shivelyuch Socked In*\nhttp://localhost:8787/india/test-draft-story\n\n📲 और खबरें: http://localhost:8787","count":3,"title":"आज की बड़ी खबरें — 28 नवंबर","targets":["TG test","Bad name","Vivid Relay"],"enabled":false,"times":["07:30","19:30"],"last":null}
+BULL_ANON (403) 403
+BULL_SEND_NOW 200 [{"target":"TG test","ok":false,"error":"Telegram: Unauthorized"},{"target":"Bad name","ok":false,"error":"Secret \"NOT_SET_SECRET\" Cloudflare mein nahi mila"},{"target":"Vivid Relay","ok":false,"error":"Vivid Relay: unknown website key"}] count 3
+BULL_ENABLE 200 13:25
+BULL_TICK_1 200 {"result":{"key":"2026-11-28 13:25","sent":[{"target":"TG test","ok":false,"error":"Telegram: Unauthorized"},{"target":"Bad name","ok":false,"error":"Secret \"NOT_SET_SECRET\" Cloudflare mein nahi mila"},{"target":"Vivid Relay","ok":false,"error":"Vivid Relay: unknown website key"}],"count":3,"text"
+BULL_TICK_2 (null = already sent) 200 {"result":null}
+BULL_LOG [{"article_id":-2611281325,"target_label":"🗞️ Vivid Relay","status":"failed","error":"Vivid Relay: unknown website key","at":"2026-11-28T07:58:18.321Z","title":null},{"article_id":-2611281325,"target_label":"🗞️ Bad name","status":"failed","error":"Secret \"NOT_SET_SECRET\" Cloudflare mein nahi mila","at":"2026-11-28T07:58:18.200Z","title":null},{"article_id":-2611281325,"target_label":"🗞️ TG test","status":"failed","error":"Telegram: Unauthorized","at":"2026-11-28T07:58:18.199Z","title":null}
+TIP_SHORT (400) 400
+TIP_BAD_PHONE (400) 400
+TIP_HONEYPOT 200
+TIP_PUBLIC_REST (403) 403
+TIP_PAGE 200 📨 आप भी खबर भेजें
+TIP_AFTER_SUBMIT र के आरोप, अफ़वाह या किसी की निजी जानकारी न भेजें। आपात स्थिति में पहले 112 पर कॉल करें। ✅ धन्यवाद! आपकी जानकारी हमारे न्यूज़रूम तक पहुँच गई है। एक और खबर भेजें
+TIP_PAGE_EN 200 📨 Send us news
+TIP_LINKS home 1 footer 1
+TIP_PAGE_ERRORS []
+TIP_ADMIN_LIST 200 1 [["new","सुरेश साहू","9876543210","रायपुर","हमारे वार्ड में तीन दिन से पान"]]
+TIP_UPDATE 200
+SB_CREATE 201 {"doc":{"id":1,"title":"पश्चिम बंगाल चुनाव नतीजे 2026","kind":"election","active":true,"totalSeats":294,"majority":null,
+SB_BAD_URL (400) 400
+SB_PASTE 200 {"ok":true,"rows":4}
+SB_PASTE_JUNK {"ok":false,"error":"Table samajh nahi aayi. Har line aise ho: Party ka naam, Won, Leading, Total"}
+SB_PASTE_ANON (403) 403
+SB_ECI_REFRESH (ok or a clear reason) 200 {"ok":false,"error":"ECI page nahi khula (HTTP 404) — table copy karke \"Paste\" karein"}
+SEATS_PASTE_1 {"ok":true,"added":2,"total":2}
+SEATS_PASTE_2 (added 2, total 3) {"ok":true,"added":2,"total":3}
+SEATS_PASTE_JUNK {"ok":false,"error":"Seat ki table samajh nahi aayi. ECI ke \"Constituency Wise\" page ki poori table copy karke chipkaayein."}
+SEATS_ANON_WRITE (403) 403
+SEATS_ECI (ok or clear reason) {"ok":false,"error":"Seat-wise pages nahi khule (ECI ne roka ho sakta hai) — seat ki table copy karke \"Paste\" karein"}
+SEATS_PUBLIC 200 {"seats":[{"no":12,"name":"Alipurduars","lead":"Paritosh Das","leadParty":"भाजपा","leadShort":"BJP","color":"#f97316","trail":"Suman Kanjilal","trailParty":"AITC","margin":70420,"round":"24/24","status":"Result Declared","declared":true},{"no":102,"name":"Amdanga","lead":"Mohammad Kasem Siddique","leadParty":"टीएमसी","leadShort":"AITC","color":"#16a34a","trail":"Arindam Dey","trailParty":"BJP","margin":3100,"round":"
+CRICKET_1 {"ok":true,"matches":1,"hits":"mock","list":["India vs New Zealand, 2nd ODI — Live"]}
+CRICKET_2 {"ok":true,"matches":1,"hits":"mock","list":["India vs New Zealand, 2nd ODI — Live"]}
+SB_LIVE 200 public, max-age=30 {"id":1,"title":"पश्चिम बंगाल चुनाव नतीजे 2026","kind":"election","note":"शाम 4 बजे तक","totalSeats":294,"majority":148,"rows":[{"label":"भाजपा","short":"BJP","won":150,"leading":57,"color":"#f97316"},{"label":"टीएमसी","short":"AITC","won":60,"leading":20,"color":"#16a34a"},{"label":"कांग्रेस","short":"INC","won":2,"leading":0,"color":"#0ea5e9"},{"label":"निर्दलीय","short":"IND","won":1,"leading":1,"color":"#6b7280"}],"counted":291,"declared":213,"updatedAt":"2026-11-28T07:58:23.367Z","official"
+SB_LIVE_MATCH {"id":"mock1","name":"India vs New Zealand, 2nd ODI","type":"ODI","status":"Live","teams":[{"name":"India","hi":"भारत","score":"286/7 (50)"},{"name":"New Zealand","hi":"न्यूज़ीलैंड","score":"214/2 (42)"}],"live":true,"ended":false,"venue":"Raipur","updates":[{"at":"2026-11-28T07:58:25.728Z","text":"भारत 286/7 (50) | न्यूज़ीलैंड 214/2 (42)"},{"at":"2026-11-28T07:58:25.715Z","text":"भारत 286/7 (50) | न्यूज़ीलैंड 207/1 (41)"}]}
+SB_HOME पश्चिम बंगाल चुनाव नतीजे 2026 291/294 सीटें शाम 4 बजे तक जीते आगे कुल भाजपा BJP 150 57 207 टीएमसी AITC 60 20 80 कांग्रेस INC 2 0 2 निर्दलीय IND 1 1 2 बहुमत: 148 · अपडेट: 1:28 pm · स्रोत: भारत निर्वाचन आयोग · रुझान/नतीजे अंतिम नहीं अपनी सीट का नतीजा खोजें → 🏏 क्रिकेट लाइव स्कोर लाइव ODI · Raipur भारत 286/7 (50) न्यूज़ीलैंड 214/2 (42) Live पूरा स्कोरकार्ड देखें →
+SB_PAGE 200 पश्चिम बंगाल चुनाव नतीजे 2026 291/294 सीटें शाम 4 बजे तक जीते आगे कुल भाजपा BJP 150 57 207 टीएमसी AITC 60 20 80 कांग्रेस INC 2 0 2 निर्दलीय IND 1 1 2 बहुमत: 148 · अपडेट: 1:28 pm · स्रोत: भारत निर्वाचन आयोग · रुझान/नतीजे अंतिम नहीं 🔎 अपनी सीट का नतीजा खोजें 3 / 3 सीटें Alipurduars #12 जीते Paritosh Das (भाजपा) +70,420 दूसरे नंबर पर: Suman Kanjilal (AITC) · राउंड 24/24 Amdanga #102 जीते Mohammad Kasem Siddique (टीएमसी) +3,100 दूसरे नंबर पर: Arindam Dey (BJP) · राउंड 20/20 Amta #181 जीते Amit Sama
+SEATS_UI 🔎 अपनी सीट का नतीजा खोजें
+
+3 / 3 सीटें
+
+Alipurduars #12
+जीते
+Paritosh Das (भाजपा)
++70,420
+दूसरे नंबर पर: Suman Kanjilal (AITC) · राउंड 24/24
+Amdanga #102
+जीते
+Mohammad Kasem Siddique (टीएमसी)
++3,100
+दूसरे नंबर पर: Arindam Dey (BJP) · राउंड 20/20
+Amta #181
+जीते
+Amit Samanta (भाजपा)
++4,454
+दूसरे नंबर
+SEATS_SEARCH amta 1 Amta #181
+जीते
+Amit Samanta (भाजपा)
++4,454
+दूसरे नंबर पर: Sukanta Kumar Paul (AITC) · राउंड 20/20
+SB_PAGE_EN 200 पश्चिम बंगाल चुनाव नतीजे 2026 291/294 seats शाम 4 बजे तक Won Leading Total BJP 150 57 207 AITC 60 20 80 INC 2 0 2 IND 1 1 2 Majority: 148 · Updated 1:28 pm · So
+SB_PAGE_ERRORS []
+SB_ADMIN_TOOLS 🗳️ Election Commission se aankde 🔄 ECI link se abhi laayein Ya table paste karein: ECI ke "Party Wise Results" page par table select karke copy karein aur yahan chipkaayein (har line: Party, Won, Leading, Total). 📋 Paste se aankde bharein 🔎 Seat-dar-seat n | rows 4
+STAFF_ALERT_JOBS 4 [["staff","📨 Paathak ki khabar — रायपुर","done"],["staff","💬 Nayi tippani jaanch ke liye","done"],["staff","💬 Nayi tippani jaanch ke liye","done"],["staff","💬 Nayi tippani jaanch ke liye","done"]]
+FORGOT_PASSWORD (email off in CI) 500 {"errors":[{"message":"Something went wrong."}]}
+THEME_BTN 1 theme light
+THEME_AFTER dark | rgb(14, 22, 38) | rgb(238, 243, 251) | dark
+THEME_KEPT_ON_NEXT_PAGE dark
+SAVE_BTN 📑 बाद में पढ़ें
+SAVE_AFTER 🔖 सेव हो गई सेव की गई खबरें →
+SAVED_PAGE हिंदी EN ☀️
+THEME_BACK_TO_LIGHT light | rgb(255, 255, 255)
+THEME_PAGE_ERRORS []
+PRIV_PAGE_CREATE 201
+PRIV /privacy-policy 200 addendum true आपकी भेजी जानकारी का हम क्या करते हैं
+PRIV /en/privacy-policy 200 addendum true What we do with information you send us
+PRIV /about-us 404 addendum false 
+CITY_PAGE /city 200 | h1: 📍 अपने शहर की खबरें | stories 0 | robots index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1 | title अपने शहर की खबरें — छत्तीसगढ़ के सभी ज़िले | Tukoor Tukur
+CITY_PAGE /city/raipur 200 | h1: 📍 रायपुर की खबरें | stories 3 | robots index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1 | title रायपुर न्यूज़ — रायपुर की ताज़ा खबरें (Raipur News in Hindi) | Tukoor 
+CITY_PAGE /en/city/raipur 200 | h1: 📍 Raipur news | stories 0 | robots noindex, follow | title Raipur News — latest Raipur updates | Tukoor Tukur
+CITY_PAGE /city/durg-bhilai 200 | h1: 📍 दुर्ग-भिलाई की खबरें | stories 0 | robots noindex, follow | title दुर्ग-भिलाई न्यूज़ — दुर्ग-भिलाई की ताज़ा खबरें (Durg-Bhilai News in H
+CITY_PAGE /city/bastar-jagdalpur 200 | h1: 📍 बस्तर-जगदलपुर की खबरें | stories 0 | robots noindex, follow | title बस्तर-जगदलपुर न्यूज़ — बस्तर-जगदलपुर की ताज़ा खबरें (Bastar-Jagdalpur 
+CITY_PAGE /city/not-a-city 404 | h1:  | stories 0 | robots noindex | title Tukoor Tukur — हर ख़बर पर नज़र
+JOB_CREATE 201 201 201 bad link (400): 400 anon create (403): 403
+JOBS_PAGE /jobs?c=1 200 items 3 old 1 JobPosting true 5 दिन बाकी
+JOBS_PAGE /jobs?type=result&c=1 200 items 1 old 0 JobPosting false 
+JOBS_PAGE /en/jobs?c=1 200 items 3 old 1 JobPosting true 5 days left
+GALLERY_SAVE 200 {"doc":{"title":"रायपुर में नई सड़क का उद्घाटन, लोगों को मिलेगी राहत","heroImage":{"id":1,"alt":"Shivelyuch Socked In","caption":"","originalSize":null,"credit"
+GALLERY_ON_ARTICLE 200 section true figures 3 caption true
+PHOTOS_PAGE 200 cards 1
+GALLERY_UI 📸 तस्वीरों में 2 / 2
+NEWPAGES_ERRORS []
+RATES_SAVE 200 anon (403): 403
+WEATHER_REFRESH {"ok":true,"cities":8}
+KUNDALI_REFRESH {"ok":true,"got":["panchang","daily","weekly","festivals 16"]} anon (403): 403
+AAJ 200 आज का पंचांग, मौसम और भाव — तिथि, नक्षत्र, राहुकाल, सोना-चाँदी | Tukoor Tukur मुख्य सामग्री पर जाएँ हिंदी EN रील्स 🌙 लॉगिन होम देश राज्य राजनीति विदेश क्राइम खेल मनोरंजन बिज़नेस टेक हेल्थ नौकरी-शिक्षा वायरल विचार स्तंभ वेब स्टोरी रील्स 🗓️ आज का दिन शनिवार, 28 नवंबर 2026 🕉️ आज का पंचांग (रायपुर) 🪔 आज: संकष्टी चतुर्थी वार शनिवार मास मार्गशीर्ष पक्ष कृष्ण तिथि चतुर्थी — 6:40 am तक, फिर पंचमी नक्षत्र पुनर्वसु — 12:49 pm तक, फिर पुष्य योग शुक्ल — 8:16 pm तक करण बालव — 6:40 am तक चंद्र राशि मिथुन सूर्य राशि वृश्चिक विक्रम संवत 2083 शक संवत 1948 सूर्योदय 6:22 am सूर्यास्त 5:20 pm चंद्रोदय 9:20 pm चंद्रास्त 10:06 am दिशा शूल पूर्व ✅ शुभ समय अभिजीत मुहूर्त 11:29 am – 12:13 pm अमृत काल 12:49 pm – 2:18 pm चौघड़िया: शुभ 7:44 am – 9:06 am चौघड़िया: लाभ 1:13 pm – 2:36 pm चौघड़िया: अमृत 2:36 pm – 3:58 pm ⛔ अशुभ समय राहुकाल 9:06 am – 10:29 am यमगंड 1:13 pm – 2:36 pm गुलिक काल 6:22 am – 7:44 am दुर्मुहूर्त 6:22 am – 7:06 am, 7:06 am – 7:50 am वर्ज्य 1:59 am – 3:25 am, 8:12 pm – 9:41 pm गणना: kundali.vividbrandify.com (सूर्योदय के समय, लाहिड़ी अयनांश, रायपुर)। व्रत, त्योहार और मुहूर्त के लिए अपने पंडित / छपे पंचांग से पुष्टि करें। 🔮 आज का राशिफल देखें → 🪔 आने वाले व्रत और त्योहार शुक्र, 4 दिस॰ उत्पन्ना एकादशी रवि, 6 दिस॰ प्रदोष व्रत सोम, 7 दिस॰ मासिक शिवरात्रि मंगल, 8 दिस॰ कार्तिक अमावस्या रवि, 13 दिस॰ विनायक चतुर्थी रवि, 20 दिस॰ मोक्षदा एकादशी मंगल, 22 दिस॰ प्रदोष व्रत गुरु, 24 दिस॰ मार्गशीर्ष पूर्णिमा शुक्र, 25 दिस॰ क्रिसमस रवि, 27 दिस॰ संकष्टी चतुर्थी गुरु, 31 दिस॰ प्रथमाष्टमी Odisha 
+AAJ_FEST 1163 आने वाले व्रत और त्योहार शुक्र, 4 दिस॰ उत्पन्ना एकादशी रवि, 6 दिस॰ प्रदोष व्रत सोम, 7 दिस॰ मासिक शिवरात्रि मंगल, 8 दिस॰ कार्तिक अमावस्या रवि, 13 दिस॰ विनायक चतुर्थी रवि, 20 दिस॰ मोक्षदा एकादशी मंगल, 22 दिस॰ प्रदोष व्रत गुरु, 24 दिस॰ मार्गशीर्ष पूर्णिमा शुक्र, 25 दिस॰ क्रिसमस रवि, 27 दिस॰ संकष्टी चतुर्थी गुरु, 31 दिस॰ प्रथमाष्टमी Odisha रवि, 3 जन॰ सफला एकादशी मंगल, 5 जन॰ प्रदोष व्रत बुध, 6 जन॰ मासि
+RASHIFAL 200 आज का राशिफल अभी तैयार नहीं है। थोड़ी देर में दोबारा देखें। 🗓️ आज का पंचांग, मौसम और भाव → होम ताज़ा रील्स स्टोरी खोजें हर ख़बर पर नज़र श्रेणियाँ देश राज्य राजनीति विदेश क्राइम खेल मनोरंजन बिज़नेस टेक हेल्थ नौकरी-शिक्षा वायरल विचार जानकारी Privacy Policy ताज़ा ख़बरें लाइव अपडेट हमारी टीम 🗓️ आज: पंचांग, मौसम, भाव ✅ फ़ैक्ट चेक 🔮 आज का राशिफल 📰 ई-पेपर 📍 अपने शहर की खबरें 🎓 नौकरी, रिज़ल्ट और एडमिट कार्ड 📸 फोटो गैलरी 📊 लाइव स्कोर और नतीजे 📨 आप भी खबर भेजें 🔖 सेव की गई खबरें शिकायत निवारण विज्ञापन दें हमारे लिए लिखें स्तंभ और विचार RSS Feed 📩 ख़बरें पाएँ कुकी सेटिंग 🔐 टीम लॉगिन (Admin) © 2026 Tukoor Tukur . सर्वाधिकार सुरक्षित। 
+RASHIFAL_WEEK साप्ताहिक राशिफल | Tukoor Tukur मुख्य सामग्री पर जाएँ हिंदी EN रील्स 🌙 लॉगिन होम देश राज्य राजनीति विदेश क्राइम खेल मनोरंजन बिज़नेस टेक हेल्थ नौकरी-शिक्षा वायरल विचार स्तंभ वेब स्टोरी रील्स 🔮 राशिफल
+RASHIFAL_NOTE 
+RASHIFAL_EN 200
+AAJ_WEATHER छत्तीसगढ़ का मौसम रायपुर ☀️ 25 °C साफ़ आसमान · नमी 43% · हवा 6 किमी/घं आज ☀️ 25 ° / 16 ° कल 🌙 25 ° / 13 ° सोम, 30 नव॰ ⛅ 25 ° / 13 ° बिलासपुर ☀️ 24 °C साफ़ आसमान · नमी 46% · हवा 6 किमी/घं आज ☀️ 25 ° / 15 ° कल 🌙 24 ° / 13 ° सोम, 30 नव॰ ⛅ 25 ° / 12 ° दुर्ग-भिलाई ☀️ 24 °C साफ़ आसमान · नमी 41% · हवा 8 
+AAJ_RATES आज के भाव (रायपुर) सोना 24 कैरेट ( 10 ग्राम ) ₹1,28,450 सोना 22 कैरेट ( 10 ग्राम ) ₹1,17,750 चाँदी ( 1 किलो ) ₹1,58,000 पेट्रोल ( 1 लीटर ) ₹100.45 डीज़ल ( 1 लीटर ) ₹93.39 तारीख़: 28 नवंबर 2026 · स्रोत: IBJA / IOCL . दुकान / पंप पर भाव थोड़ा अलग हो सकता है। होम
+HOME_TODAY_STRIP 🕉️ कृष्ण पक्ष पंचमी 🌅 6:22 am · 🌇 5:20 pm ☀️ रायपुर 25 °C 🪙 सोना ₹1,28,450 पूरा देखें → 📍 रायपुर देश रायपुर में नई सड़क का उद्घाटन, लोगों को मिलेगी राहत रा
+AAJ_EN 200
+EPAPER_BACKDATE raipur-road-test 200
+EPAPER_BACKDATE relay-test-khabar 200
+EPAPER_BACKDATE test-draft-story 200
+EPAPER /epaper 200 items 2 lead true sections 1 इस अंक में 3 खबरें
+EPAPER /epaper/2026-11-28 200 items 2 lead true sections 1 इस अंक में 3 खबरें
+EPAPER /epaper/2026-11-27 200 items 0 lead false sections 0 
+EPAPER /epaper/2999-01-01 404 items 0 lead false sections 0 
+EPAPER /epaper/abc 404 items 0 lead false sections 0 
+EPAPER /en/epaper 200 items 2 lead true sections 1 
+NOTICE_SRC 201 21
+NOTICE_ITEMS_INSERTED
+NOTICE_SYNC 200 {"added":3,"sources":3}
+NOTICE_SYNC_AGAIN (added 0) {"added":0,"sources":3}
+NOTICE_SYNC_ANON (403) 403
+NOTICE_AUTO 3 [["admit","CGPSC","cg","प्रवेश पत्र: वन सेवा परीक्षा 2026"],["result","CGPSC","cg","State Service Exam 2025 – Final Re"],["job","CGPSC","cg","राज्य सेवा परीक्षा 2026 हेतु विज्ञ"]]
+TODAY_ERRORS []
+DESK_GROUPED true stories 60 sections 23 prio {"high":14,"low":46} why ["लोग खोज रहे हैं","अभी-अभी"]
+DESK_LIST false 20 sort new first two lastSeen desc true
+DESK_UI sections 20 cards 60 chips 23 high 14 | छत्तीसगढ़ 18 / नौकरी-शिक्षा 3 / देश 5 / साइंस 4 / मध्य प्रदेश 4 / खेल 1 / क्रिकेट 3 / बिहार 3 / उत्तर प्रदेश 3 / झारखंड 3 / दिल्ली-NCR 3 / राजस्थान 3 / राजनीति 3 / क्राइम 3 / टेक 3 / हेल्थ 2 / लाइफस्ट
+DESK_UI_CHIP sections 0 cards 18
+DESK_UI_LIST sections 0 cards 20
+DESK_UI_OPEN 1 errors []
+FACT_CREATE 201 false 
+FACT_PATH /india/fact-school-test
+FACT_PAGE 200 ✅ फ़ैक्ट चेक वायरल दावों की पड़ताल — सबूत के साथ। कोई संदिग्ध मैसेज, फ़ोटो या वीडियो मिला है? हमें भेजिए, हम जाँचेंगे। 📨 जाँच के लिए भेजें ❌ ग़लत / फ़र्ज़ी रायपुर में कल से सभी स्कूल 10 दिन बंद रहेंगे क्या रायपुर में 10 दिन स्कूल बंद रहेंगे? जानिए सच देश 1 मिनट पहले 🔥 ट्रेंडिंग क्या रायपुर में 10 दिन स्कूल बंद रहेंगे? जानिए सच रायपुर में नई सड़क का उद्घाटन, लोगों को मिलेगी राहत Relay test khabar Shivelyuch Socked I
+FACT_ARTICLE 200 दावा रायपुर में कल से सभी स्कूल 10 दिन बंद रहेंगे हमारी जाँच ❌ ग़लत / फ़र्ज़ी A − A + वायरल मैसेज की पड़ताल। Admin 28 नव॰ 2026, 1:31 pm 1 मिनट में पढ़ें Shively | ClaimReview: true | AI line: true
+AI_SWITCH_SAVE 200
+AI_LINE_AFTER_SWITCH false
+TEAM_REPORT 📈 Team report (pichhle 30 din) Lekhak 7 din 30 din Views Prati khabar 🤖 AI se Admin 4 4 0 0 2 Views = in khabron ke ab tak ke kul views. Ginti prakashan ki taarikh se hai.
+HINDI_NAMES 1 {"ok":true,"made":9,"left":0} anon: 403
+HINDI_SEATS [["Alipurduars","हि:Alipurduars","Paritosh Das","हि:Paritosh Das","हि:Suman Kanjilal"],["Amdanga","हि:Amdanga","Mohammad Kasem Siddique","हि:Mohammad Kasem Siddique","हि:Arindam Dey"]]
+HINDI_CLEAR {"ok":true} [["Alipurduars",null]]
+NL_PREVIEW 200  Tukoor Tukur · टुकूर टुकुर इस हफ़्ते की बड़ी खबरें — 28 नवंबर देश क्या रायपुर में 10 दिन स्कूल बंद रहेंगे? जानिए सच वायरल मैसेज की पड़ताल। देश रायपुर में नई सड़क का उद्घाटन, लोगों को मिलेगी राहत रायपुर शहर में नई सड़क शुरू हुई। देश Relay test khabar Edited later देश Shivelyuch Socked In A cloud layer encircled the flanks of the volcano on the Kamchatka Peninsula but left its restless summit caldera in view. In the s | unsub link: true
+NL_PREVIEW_ANON 403
+NL_TEST {"ok":false,"error":"Mail nahi gaya — Cloudflare mein Email Sending chalu (domain onboard) karein"}
+NL_STATUS {"emailSubscribers":0,"last":null}
+NL_SETTINGS 200 bad time: 400
+AI_PROVIDER_SAVE 200 groq llama-3.3-70b-versatile some/model:free
+AI_USAGE_KEYS 200 {"gemini":false,"openai":false,"groq":false,"openrouter":false,"workers":false,"mock":true} groq llama-3.3-70b-versatile
+READER_PING {"ok":true,"message":"India reader chalu hai. dprcg.gov.in nahi khula: India reader: fetch failed"} anon: 403
+READER_SOURCE 201  {"ok":true,"count":6,"discovered":null,"sample":[{"title":"Polling Station List 2024","link":"https://election.uk.gov.in/Pdf_Roll/PollingStation/PS-2024LS/Uttranchal_pdf_page.htm","published":"2024-12-31T06:30:00.000Z","image":false},{"title":"List of ASD 2023","link":"https://election.uk.gov.in/Pdf_Roll/ASD_List/ASD_2023/Uttranchal_pdf_page.htm","published":"2023-12-31T06:30:00.000Z","image":fals
+READER_LOG india-reader chalu: http://127.0.0.1:8790  (sirf .gov.in / .nic.in) | 2026-11-28T07:53:28.469Z 200 https://www.eci.gov.in/robots.txt 67 | 2026-11-28T07:53:29.408Z 200 https://www.eci.gov.in/press-releases/ 1279 | 2026-11-28T07:53:30.343Z 404 https://www.isro.gov.in/robots.txt 89 | 2026-11-28T07:53:30.919Z 200 https://www.isro.gov.in/Updates.html 9231 | 2026-11-28T07:53:31.508Z 403 https://www.mea.gov.in/robots.txt 919 | 2026-11-28T07:53:31.518Z 403 https://www.mea.gov.in/press-releases.htm 919 | 2026-11-28T07:53:34.186Z 200 https://newsonair.gov.in/robots.txt 68 | 2026-11-28T07:53:36.970Z 200 https://newsonai
+PDF_DIRECT 60 200 {"ok":true,"title":"नकली PDF पाठ (1794719436066.pdf). यह परीक्षण के लिए PDF से निकला हुआ पाठ है। यह परीक्षण के लिए PDF से निकला हुआ पाठ है। यह परीक्षण के लिए PDF से निकला हुआ पाठ है। यह परीक्षण के लिए PDF से निकला हुआ पाठ है। यह परीक्षण के लिए PDF से निकला हुआ पाठ है। यह परीक्षण के लिए PDF से निकला 
+PDF_IN_PAGE 400 {"error":"Ye site apne aap nahi khulti (India reader: site ka pata nahi mila (DNS)) — page ka text niche chipkaakar jodein"}
+PDF_ITEM नकली PDF पाठ (1794719436066.pdf). यह परीक्षण के लिए PDF से निकला हुआ पाठ है। यह  | नकली PDF पाठ (1794719436066.pdf). यह परीक्षण के लिए PDF से निकला हुआ पाठ है। यह परीक्षण के लिए PDF से निकला हुआ पाठ है। 
+PDF_ITEM प्रवेश पत्र: वन सेवा परीक्षा 2026 | 
+MOBILE_DESK {"sw":390,"iw":390,"td":358,"wide":[]}
+MOBILE_DASH {"sw":390,"iw":390,"td":358,"wide":[]}
+NAV 🤖 AI News Desk | Browse by Folder | 📰 Newsroom (Khabar) | News Articles (Khabrein) | Live Updates | Reels | Image Stories (Web Stories) | Naukri, Result, Admit card | Live scorecard (chunav / match) | Aaj ke bhav (sona, chandi, petrol) | 🤖 AI News Desk | Srot (Sources) | Srot ki khabrein | Kharch log | AI Desk settings | 🗂️ Library | Categories | Tags | Media Library | Columns (स्तंभ) | 💬 Paathak (Readers) | Tippaniyan (Comments) | Paathakon ki khabrein (Tips) | Polls (Aapki rai) | Subscribers (Email / WhatsApp) | Shikayatein (Grievances) | 📣 Push & Channels | Push subscribers | Push notifications (bheje gaye) | Channel / Group auto-post | Push & Alerts | 💼 Ads | Advertisements (Apne Ads) | 🎨 Site Design | Slider Studio | Pages (About, Privacy…) | ⚙️ Settings & Team | Team (Staff) | Site Settings | 🚪 Logout
+ADMIN_PAGE /admin/collections/articles 200 | News Articles (Khabrein) 
+ADMIN_PAGE /admin/collections/notices 200 | Naukri, Result, Admit card 
+ADMIN_PAGE /admin/collections/scoreboards 200 | Live scorecard (chunav / match) 
+ADMIN_PAGE /admin/globals/daily-rates 200 | Aaj ke bhav (sona, chandi, petrol) 
+ADMIN_PAGE /admin/globals/social-relay 200 | Channel / Group auto-post | ⚠ ERROR TEXT
+ADMIN_PAGE /admin/globals/site-settings 200 | Site Settings 
+ADMIN_PAGE /admin/globals/ai-desk 200 | AI Desk settings 
+ADMIN_PAGE /admin/collections/comments 200 | Tippaniyan (Comments) 
+ADMIN_PAGE /admin/collections/subscribers 200 | Subscribers (Email / WhatsApp) 
+ADMIN_PAGE /admin/collections/news-sources 200 | Srot (Sources) 
+ADMIN_PAGE /admin/collections/users 200 | Team (Staff) 
+ADMIN_PAGE /admin/collections/pages 200 | Pages (About, Privacy…) 
+ADMIN_PAGE /admin/collections/ads 200 | Advertisements (Apne Ads) 
+ADMIN_PAGE /admin/collections/media 200 | Media Library 
+ADMIN_PAGE /admin/collections/polls 200 | Polls (Aapki rai) 
+ADMIN_PAGE /admin/collections/reader-tips 200 | Paathakon ki khabrein (Tips) 
+ADMIN_PAGE /admin/collections/grievances 200 | Shikayatein (Grievances) 
+ADMIN_PAGE /admin/collections/sliders 200 | Slider Studio 
+ADMIN_PAGE /admin/globals/push-settings 200 | Push & Alerts 
+ADMIN_PAGE /admin/collections/news-stories 404 | Nothing found | ⚠ ERROR TEXT
+ADMIN_JS_ERRORS 0 
+PC_1 200 48ms cache=MISS len=47609 title=ताज़ा ख़बरें — हर पल की अपडेट | Tukoor T
+PC_2 200 5ms cache=HIT len=47609 title=ताज़ा ख़बरें — हर पल की अपडेट | Tukoor T
+PC_R2 200 6ms cache=R2 len=47609 title=ताज़ा ख़बरें — हर पल की अपडेट | Tukoor T
+PC_QUERY 404 19ms cache=null len=27371 title=Tukoor Tukur — हर ख़बर पर नज़र
+PC_WARM_BAD 403
+PC_ADMIN 200 17ms cache=null len=47218 title=Login  — Tukoor Tukur Admin
+REEL_CREATE 201 {"doc":{"id":1,"title":"मां को अंतिम विदाई देते छलक पड़े योगी आदित्यनाथ के आंसू — परीक्षण रील 1","caption":"उत्तर प्रदेश के मुख्यमंत्री योगी आदित्यनाथ अपनी मां सावित्री देवी को अंतिम विदाई देते समय भा
+REELS_FIT {"reels":2,"feedTop":107,"feedBottom":792,"barTop":792,"infoBottom":792,"vh":852,"ticker":"block","onReels":true}
+DONE

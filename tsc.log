@@ -1,0 +1,101 @@
+src/app/(frontend)/[slug]/[article]/page.tsx(81,12): error TS7011: Function expression, which lacks return-type annotation, implicitly has an 'any' return type.
+src/app/(frontend)/[slug]/page.tsx(158,53): error TS2339: Property 'id' does not exist on type 'number | Category'.
+src/collections/AiUsage.ts(34,44): error TS2322: Type '"news-stories"' is not assignable to type 'CollectionSlug | CollectionSlug[]'.
+src/collections/Articles.ts(138,57): error TS2322: Type '"push-settings"' is not assignable to type '"site-settings"'.
+src/collections/Articles.ts(138,120): error TS7011: Function expression, which lacks return-type annotation, implicitly has an 'any' return type.
+src/collections/Articles.ts(144,142): error TS7011: Function expression, which lacks return-type annotation, implicitly has an 'any' return type.
+src/collections/Articles.ts(414,7): error TS2322: Type '"columns"' is not assignable to type 'CollectionSlug | CollectionSlug[]'.
+src/collections/NewsItems.ts(20,45): error TS2322: Type '"news-sources"' is not assignable to type 'CollectionSlug | CollectionSlug[]'.
+src/collections/NewsItems.ts(21,44): error TS2322: Type '"news-stories"' is not assignable to type 'CollectionSlug | CollectionSlug[]'.
+src/collections/NewsStories.ts(33,96): error TS2339: Property 'id' does not exist on type 'Arguments<any> | Arguments<any>'.
+src/components/admin/Dashboard.tsx(166,21): error TS2322: Type '"push-jobs"' is not assignable to type '"reels" | "web-stories" | "users" | "articles" | "live-blogs" | "categories" | "tags" | "media" | "pages" | "ads" | "grievances" | "payload-kv" | "payload-jobs" | "payload-locked-documents" | "payload-preferences" | "payload-migrations"'.
+src/components/admin/NewsDeskClient.tsx(19,33): error TS2339: Property 'error' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(19,45): error TS2339: Property 'errors' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(154,46): error TS2339: Property 'sources' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(154,84): error TS2339: Property 'newItems' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(154,127): error TS2339: Property 'newStories' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(154,171): error TS2339: Property 'errors' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(155,16): error TS2339: Property 'remaining' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(292,20): error TS2339: Property 'added' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(292,76): error TS2339: Property 'errors' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(292,100): error TS2339: Property 'errors' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(292,131): error TS2339: Property 'errors' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(292,162): error TS2339: Property 'errors' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(511,70): error TS2339: Property 'story' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(560,47): error TS2345: Argument of type '{ method: string; body: { strong: boolean; }; }' is not assignable to parameter of type 'RequestInit<CfProperties<unknown>> & { body?: any; }'.
+src/components/admin/NewsDeskClient.tsx(613,76): error TS2345: Argument of type '{ method: string; body: { userId: string; }; }' is not assignable to parameter of type 'RequestInit<CfProperties<unknown>> & { body?: any; }'.
+src/components/admin/NewsDeskClient.tsx(631,108): error TS2345: Argument of type '{ method: string; body: { reason: string; }; }' is not assignable to parameter of type 'RequestInit<CfProperties<unknown>> & { body?: any; }'.
+src/components/admin/NewsDeskClient.tsx(695,33): error TS2345: Argument of type '{ method: string; body: { category: string; headline: any; excerpt: any; body: any; highlights: any; location: any; tags: any; seoTitle: any; metaDescription: any; focusKeyword: any; keywords: any; slugEn: any; }; }' is not assignable to parameter of type 'RequestInit<CfProperties<unknown>> & { body?: any; }'.
+src/components/admin/NewsDeskClient.tsx(701,48): error TS2345: Argument of type '{ method: string; body: { category: string; imageId: any; sendPush: boolean; isBreaking: boolean; headline: any; excerpt: any; body: any; highlights: any; location: any; tags: any; seoTitle: any; metaDescription: any; focusKeyword: any; keywords: any; slugEn: any; mode: "draft" | "publish"; }; }' is not assignable to parameter of type 'RequestInit<CfProperties<unknown>> & { body?: any; }'.
+src/components/admin/NewsDeskClient.tsx(705,54): error TS2339: Property 'edit' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(924,48): error TS2345: Argument of type '{ method: string; body: { itemId: any; text: string; }; }' is not assignable to parameter of type 'RequestInit<CfProperties<unknown>> & { body?: any; }'.
+src/components/admin/NewsDeskClient.tsx(970,24): error TS2339: Property 'items' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(988,55): error TS2345: Argument of type '{ method: string; body: { itemId: any; }; }' is not assignable to parameter of type 'RequestInit<CfProperties<unknown>> & { body?: any; }'.
+src/components/admin/NewsDeskClient.tsx(1010,61): error TS2345: Argument of type '{ method: string; body: { url: string; title: string; }; }' is not assignable to parameter of type 'RequestInit<CfProperties<unknown>> & { body?: any; }'.
+src/components/admin/NewsDeskClient.tsx(1011,58): error TS2339: Property 'title' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(1061,46): error TS2345: Argument of type '{ method: string; body: { fromHeadlines: boolean; }; }' is not assignable to parameter of type 'RequestInit<CfProperties<unknown>> & { body?: any; }'.
+src/components/admin/NewsDeskClient.tsx(1083,59): error TS2345: Argument of type '{ method: string; body: { url: string; text: string; }; }' is not assignable to parameter of type 'RequestInit<CfProperties<unknown>> & { body?: any; }'.
+src/components/admin/NewsDeskClient.tsx(1084,50): error TS2339: Property 'title' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(1113,38): error TS2339: Property 'edit' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(1149,48): error TS2345: Argument of type '{ method: string; body: { mediaId: any; }; }' is not assignable to parameter of type 'RequestInit<CfProperties<unknown>> & { body?: any; }'.
+src/components/admin/NewsDeskClient.tsx(1150,14): error TS2339: Property 'media' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(1186,16): error TS2339: Property 'media' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(1227,30): error TS2339: Property 'media' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(1322,39): error TS2339: Property 'sources' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(1351,168): error TS2339: Property 'added' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(1461,41): error TS2339: Property 'errors' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(1461,60): error TS2339: Property 'errors' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(1461,77): error TS2339: Property 'newItems' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(1461,103): error TS2339: Property 'newStories' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(1461,136): error TS2339: Property 'errors' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(1468,162): error TS2345: Argument of type '{ method: string; body: { active: boolean; }; }' is not assignable to parameter of type 'RequestInit<CfProperties<unknown>> & { body?: any; }'.
+src/components/admin/NewsDeskClient.tsx(1490,31): error TS2339: Property 'packs' does not exist on type 'unknown'.
+src/components/admin/NewsDeskClient.tsx(1499,55): error TS2345: Argument of type '{ method: string; body: { pack: string; offset: number; }; }' is not assignable to parameter of type 'RequestInit<CfProperties<unknown>> & { body?: any; }'.
+src/components/admin/RelayTools.tsx(23,97): error TS7011: Function expression, which lacks return-type annotation, implicitly has an 'any' return type.
+src/components/admin/RelayTools.tsx(24,16): error TS2339: Property 'rows' does not exist on type 'unknown'.
+src/components/admin/RelayTools.tsx(41,38): error TS2339: Property 'ok' does not exist on type 'unknown'.
+src/components/admin/RelayTools.tsx(41,50): error TS2339: Property 'message' does not exist on type 'unknown'.
+src/components/admin/RelayTools.tsx(41,69): error TS2339: Property 'error' does not exist on type 'unknown'.
+src/components/admin/RelayTools.tsx(47,122): error TS7011: Function expression, which lacks return-type annotation, implicitly has an 'any' return type.
+src/components/admin/RelayTools.tsx(48,21): error TS2339: Property 'results' does not exist on type 'unknown'.
+src/components/admin/RelayTools.tsx(49,43): error TS2339: Property 'error' does not exist on type 'unknown'.
+src/components/admin/RelayTools.tsx(49,58): error TS2339: Property 'error' does not exist on type 'unknown'.
+src/components/admin/RelayTools.tsx(75,110): error TS7011: Function expression, which lacks return-type annotation, implicitly has an 'any' return type.
+src/components/admin/RelayTools.tsx(89,126): error TS7011: Function expression, which lacks return-type annotation, implicitly has an 'any' return type.
+src/components/admin/RelayTools.tsx(90,29): error TS2339: Property 'sent' does not exist on type 'unknown'.
+src/components/admin/RelayTools.tsx(93,52): error TS2339: Property 'count' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(38,26): error TS2339: Property 'ok' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(38,38): error TS2339: Property 'rows' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(38,99): error TS2339: Property 'error' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(56,26): error TS2339: Property 'ok' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(56,38): error TS2339: Property 'rows' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(56,101): error TS2339: Property 'error' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(57,23): error TS2339: Property 'ok' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(78,30): error TS2339: Property 'ok' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(78,42): error TS2339: Property 'seats' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(78,83): error TS2339: Property 'error' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(92,30): error TS2339: Property 'error' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(92,42): error TS2339: Property 'made' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(92,56): error TS2339: Property 'error' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(92,73): error TS2339: Property 'made' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(92,103): error TS2339: Property 'left' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(92,118): error TS2339: Property 'left' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(118,30): error TS2339: Property 'ok' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(118,42): error TS2339: Property 'added' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(118,72): error TS2339: Property 'total' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(118,89): error TS2339: Property 'error' does not exist on type 'unknown'.
+src/components/admin/ScoreTools.tsx(119,23): error TS2339: Property 'ok' does not exist on type 'unknown'.
+src/lib/desk/approve.ts(161,169): error TS7011: Function expression, which lacks return-type annotation, implicitly has an 'any' return type.
+src/lib/desk/cluster.ts(70,48): error TS7011: Function expression, which lacks return-type annotation, implicitly has an 'any' return type.
+src/lib/desk/cluster.ts(81,23): error TS7011: Function expression, which lacks return-type annotation, implicitly has an 'any' return type.
+src/lib/desk/endpoints.ts(48,127): error TS7011: Function expression, which lacks return-type annotation, implicitly has an 'any' return type.
+src/lib/desk/endpoints.ts(424,139): error TS7011: Function expression, which lacks return-type annotation, implicitly has an 'any' return type.
+src/lib/desk/endpoints.ts(830,18): error TS7011: Function expression, which lacks return-type annotation, implicitly has an 'any[]' return type.
+src/lib/desk/feeds.ts(84,43): error TS7011: Function expression, which lacks return-type annotation, implicitly has an 'any' return type.
+src/lib/desk/feeds.ts(109,43): error TS7011: Function expression, which lacks return-type annotation, implicitly has an 'any' return type.
+src/lib/desk/feeds.ts(136,78): error TS7011: Function expression, which lacks return-type annotation, implicitly has an 'any' return type.
+src/lib/desk/runner.ts(238,22): error TS2345: Argument of type '{ id: any; }' is not assignable to parameter of type 'Comparable & Any'.
+src/lib/desk/runner.ts(294,16): error TS7011: Function expression, which lacks return-type annotation, implicitly has an 'any' return type.
+src/lib/desk/runner.ts(323,9): error TS7018: Object literal's property 'docs' implicitly has an 'any[]' type.
+src/lib/desk/storyMeta.ts(57,14): error TS7011: Function expression, which lacks return-type annotation, implicitly has an 'any' return type.
+total lines: 315
