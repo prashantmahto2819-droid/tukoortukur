@@ -308,14 +308,15 @@ export async function readSource(payload: Payload, src: Any, opts: { store: bool
   if (!opts.store) return { entries, discovered, fresh: 0 }
 
   const c = opts.ctx!
-  const cutoff = Date.now() - 48 * H
+  // a notice is often dated a day or two before it reaches the website: list pages get four days, feeds two
+  const cutoff = Date.now() - (src.feedType === 'page' ? 96 : 48) * H
   let skip: RegExp | null = null
   try {
     skip = src.skipPattern ? new RegExp(src.skipPattern, 'i') : null
   } catch {
     skip = null
   }
-  entries = entries.filter((e) => (!e.published || Date.parse(e.published) > cutoff) && !(skip && skip.test(e.title))).slice(0, src.kind === 'trends' ? 25 : 20)
+  entries = entries.filter((e) => (!e.published || Date.parse(e.published) > cutoff) && !(skip && skip.test(e.title))).slice(0, src.kind === 'trends' ? 25 : src.feedType === 'page' ? 60 : 20)
   const keyed = await Promise.all(entries.map(async (e) => ({ e, key: await linkKey(e.link) })))
   const existing = keyed.length
     ? await payload.find({ collection: 'news-items' as any, where: { key: { in: keyed.map((k) => k.key) } }, limit: keyed.length, depth: 0, overrideAccess: true, select: { key: true } as any })
@@ -324,7 +325,17 @@ export async function readSource(payload: Payload, src: Any, opts: { store: bool
   const fresh = keyed.filter((k) => !have.has(k.key))
   if (!fresh.length) return { entries, discovered, fresh: 0 }
 
-  const baseline = src.feedType === 'page' && !src.lastOkAt && !(src.itemsTotal > 0)
+  // List pages: what is "new"?  A link with its own date is judged by that date (old ones were dropped above).
+  // A link without a date is new only when it was not on the page before — so the first read of a page, and a
+  // read that suddenly finds many "new" links (the address or pattern was changed, the page was rebuilt), only
+  // note what is there: no cards, no job notices, for things that may be months old.
+  let baseline = false
+  if (src.feedType === 'page') {
+    const known = await payload.count({ collection: 'news-items' as any, where: { source: { equals: src.id } }, overrideAccess: true }).then((r) => r.totalDocs).catch(() => 1)
+    baseline = known === 0 || fresh.filter((f) => !f.e.published).length >= 8
+  }
+  /** stored as "was already there": the date is unknown, so it gets one that no "recent" list will ever pick */
+  const ALREADY = '2000-01-01T00:00:00.000Z'
   const vecs = await embedTitles(c.ai, fresh.map((f) => f.e.title))
   const official = OFFICIAL.has(src.rights)
   if (src.kind !== 'trends') await loadTrends(c)
@@ -345,7 +356,7 @@ export async function readSource(payload: Payload, src: Any, opts: { store: bool
           // newspapers: headline + link only
           summary: official ? e.summary : undefined,
           imageUrl: official ? e.image : undefined,
-          publishedAt: e.published || new Date().toISOString(),
+          publishedAt: e.published || (baseline ? ALREADY : new Date().toISOString()),
           lang: src.lang,
           vec: vecs[i] || undefined,
         } as any,
@@ -359,7 +370,7 @@ export async function readSource(payload: Payload, src: Any, opts: { store: bool
       continue
     }
     // list pages have no dates: the first read only notes what is already there (no old cards)
-    if (baseline) continue
+    if (baseline && !e.published) continue
     if (src.kind === 'factcheck') {
       await markFactcheck(c, item)
       continue

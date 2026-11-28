@@ -292,6 +292,45 @@ export function parseFeed(xml: string, base: string): FeedEntry[] {
 }
 
 /** A list page (no RSS): links whose URL matches the pattern become entries. */
+const MONTHS: Record<string, number> = {
+  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12,
+  जनवरी: 1, फरवरी: 2, फ़रवरी: 2, मार्च: 3, अप्रैल: 4, मई: 5, जून: 6, जुलाई: 7, अगस्त: 8, सितंबर: 9, सितम्बर: 9, अक्टूबर: 10, अक्तूबर: 10, नवंबर: 11, नवम्बर: 11, दिसंबर: 12, दिसम्बर: 12,
+}
+const MON = Object.keys(MONTHS).join('|')
+
+/**
+ * The date a notice / release carries in its own words or address ("(23-12-2024)", "12 Nov 2026", "/2026/11/").
+ * List pages have no feed dates, so this is how an old notice is told from today's. The latest date found wins
+ * ("Exam 2024 — result, 12-11-2026" is a 2026 item). Only a year, two or more years back → the end of that year.
+ * Nothing found → undefined (the caller then goes by "was it already on the page").
+ */
+export function dateIn(text: string, now = Date.now()): string | undefined {
+  const t = ` ${text} `
+  const found: number[] = []
+  const add = (y: number, m: number, d: number, monthOnly = false) => {
+    if (y < 2000 || m < 1 || m > 12 || d < 1 || d > 31) return
+    const ms = Date.UTC(y, m - 1, d, 6, 30) // noon in India
+    if (ms <= now + 2 * 86400_000) found.push(ms)
+    // "this month" with no day: it cannot be later than today
+    else if (monthOnly && Date.UTC(y, m - 1, 1) <= now) found.push(now)
+  }
+  for (const m of t.matchAll(/(?<!\d)(\d{1,2})[-./](\d{1,2})[-./](20\d{2})(?!\d)/g)) add(+m[3], +m[2], +m[1])
+  for (const m of t.matchAll(/(?<!\d)(20\d{2})[-./](\d{1,2})[-./](\d{1,2})(?!\d)/g)) add(+m[1], +m[2], +m[3])
+  for (const m of t.matchAll(new RegExp(`(?<!\\d)(\\d{1,2})(?:st|nd|rd|th)?[\\s,._-]*(${MON})[a-z]*\\.?[\\s,._-]*(20\\d{2})(?!\\d)`, 'gi'))) add(+m[3], MONTHS[m[2].toLowerCase()] || 0, +m[1])
+  for (const m of t.matchAll(new RegExp(`(${MON})[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(20\\d{2})(?!\\d)`, 'gi'))) add(+m[3], MONTHS[m[1].toLowerCase()] || 0, +m[2])
+  // month only ("/2026/11/", "nov-2026"): the last day of that month
+  for (const m of t.matchAll(/\/(20\d{2})\/(0?[1-9]|1[0-2])\//g)) add(+m[1], +m[2], new Date(Date.UTC(+m[1], +m[2], 0)).getUTCDate(), true)
+  for (const m of t.matchAll(new RegExp(`(?<![a-z])(${MON})[a-z]*[\\s._-]+(20\\d{2})(?!\\d)`, 'gi'))) {
+    const mo = MONTHS[m[1].toLowerCase()] || 0
+    if (mo) add(+m[2], mo, new Date(Date.UTC(+m[2], mo, 0)).getUTCDate(), true)
+  }
+  if (found.length) return new Date(Math.max(...found)).toISOString()
+  const years = [...t.matchAll(/(?<!\d)(20\d{2})(?!\d)/g)].map((m) => +m[1])
+  const thisYear = new Date(now).getUTCFullYear()
+  if (years.length && Math.max(...years) <= thisYear - 2) return new Date(Date.UTC(Math.max(...years), 11, 31, 6, 30)).toISOString()
+  return undefined
+}
+
 export function parseLinks(html: string, base: string, pattern?: string | null): FeedEntry[] {
   let re: RegExp | null = null
   if (pattern) {
@@ -316,8 +355,17 @@ export function parseLinks(html: string, base: string, pattern?: string | null):
     const title = plain(m[2])
     if (title.length < 15 || seen.has(link)) continue
     seen.add(link)
-    out.push({ title: title.slice(0, 300), link })
-    if (out.length >= 40) break
+    // its date: in the words or the address, else in the same table row / list line (a "date" cell beside the link)
+    let published = dateIn(`${title} ${decodeURIComponent(link.replace(/%(?![0-9a-f]{2})/gi, '%25')).slice(-200)}`)
+    if (!published && m.index != null) {
+      const before = html.slice(Math.max(0, m.index - 400), m.index)
+      const after = html.slice(m.index + m[0].length, m.index + m[0].length + 400)
+      const open = Math.max(before.lastIndexOf('<tr'), before.lastIndexOf('<li'))
+      const close = after.search(/<\/tr>|<\/li>/i)
+      if (open >= 0 && close >= 0) published = dateIn(plain(before.slice(open) + ' ' + after.slice(0, close)))
+    }
+    out.push({ title: title.slice(0, 300), link, published })
+    if (out.length >= 60) break
   }
   return out
 }

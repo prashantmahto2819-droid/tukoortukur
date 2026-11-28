@@ -33,7 +33,8 @@ export async function syncNotices(payload: Payload, force = false): Promise<{ ad
     const byId = new Map(official.map((s) => [String(s.id), s]))
     const items = await payload.find({
       collection: 'news-items' as any,
-      where: { and: [{ source: { in: official.map((s) => s.id) } }, { createdAt: { greater_than: new Date(Date.now() - 3 * 86400_000).toISOString() } }] },
+      // only items whose own date is recent: a list page's backlog (old notices met for the first time) carries an old date
+      where: { and: [{ source: { in: official.map((s) => s.id) } }, { createdAt: { greater_than: new Date(Date.now() - 3 * 86400_000).toISOString() } }, { publishedAt: { greater_than: new Date(Date.now() - 7 * 86400_000).toISOString() } }] },
       sort: '-createdAt',
       limit: 200,
       depth: 0,
