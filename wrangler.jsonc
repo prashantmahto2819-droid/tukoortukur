@@ -55,4 +55,6 @@
   // Secrets (dashboard ya `wrangler secret put` se, yahan kabhi na likhein):
   //   PAYLOAD_SECRET  — `openssl rand -hex 32`
   //   CRON_SECRET     — scheduled publish ke liye random string
+  //   STUDIO_INGEST_KEY — (optional) AI Studio se draft khabar lene ke liye, 24+ akshar ki random string;
+  //                       wahi value AI Studio ke TUKOOR_INGEST_KEY mein. Set na ho to ye raasta band rehta hai.
 }

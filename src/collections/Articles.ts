@@ -1,6 +1,7 @@
 import { countThisView } from '../lib/viewGuard'
 import { relayInBackground } from '../lib/relay'
 import { cityEndpoint } from '../lib/cityNews'
+import { studioEndpoint } from '../lib/studioIngest'
 import { APIError, type CollectionConfig } from 'payload'
 import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
@@ -207,6 +208,7 @@ export const Articles: CollectionConfig = {
   },
   endpoints: [
     cityEndpoint,
+    studioEndpoint,
     {
       // POST /api/articles/:id/view — cheap view counter for Trending (no new version created)
       path: '/:id/view',
