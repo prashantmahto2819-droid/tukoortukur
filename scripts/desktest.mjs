@@ -699,10 +699,14 @@ await b.close()
   log('PC_QUERY', await g('/latest?page=2', { 'x-tt-skip-edge': '1' }))
   log('PC_WARM_BAD', (await fetch(base + '/', { headers: { 'x-tt-warm': 'wrong' } })).status)
   log('PC_ADMIN', await g('/admin/login'))
+  { const H = { Authorization: `JWT ${login.token}`, 'Content-Type': 'application/json' }; const med = await (await fetch(base + '/api/media?limit=1', { headers: H })).json()
+    for (const n of [1, 2]) { const r = await fetch(base + '/api/reels', { method: 'POST', headers: H, body: JSON.stringify({ title: 'मां को अंतिम विदाई देते छलक पड़े योगी आदित्यनाथ के आंसू — परीक्षण रील ' + n, caption: 'उत्तर प्रदेश के मुख्यमंत्री योगी आदित्यनाथ अपनी मां सावित्री देवी को अंतिम विदाई देते समय भावुक हो गए। हरिद्वार के चंडी घाट पर अंतिम संस्कार के दौरान उनकी आंखें नम हो गईं। मां की अर्थी को कंधा देते हुए वे कई बार रुके।', source: 'youtube', youtubeUrl: 'https://www.youtube.com/shorts/aqz-KE-bpKQ', poster: med.docs?.[0]?.id, _status: 'published' }) }); if (n === 1) log('REEL_CREATE', r.status, (await r.text()).slice(0, 200)) }
+    await new Promise((r) => setTimeout(r, 62000)) }
   const bz = await chromium.launch(); const cz = await bz.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
   const pz = await cz.newPage(); await pz.goto(base + '/reels', { waitUntil: 'networkidle', timeout: 120000 }).catch(() => {}); await pz.waitForTimeout(2500)
   log('REELS_FIT', JSON.stringify(await pz.evaluate(() => { const f = document.querySelector('.reels-feed'); const b = document.querySelector('.bottom-nav'); const i = document.querySelector('.reel-info'); const fr = f?.getBoundingClientRect(); const br = b?.getBoundingClientRect(); const ir = i?.getBoundingClientRect(); return { reels: document.querySelectorAll('.reel').length, feedTop: Math.round(fr?.top || 0), feedBottom: Math.round(fr?.bottom || 0), barTop: Math.round(br?.top || 0), infoBottom: Math.round(ir?.bottom || 0), vh: innerHeight, ticker: getComputedStyle(document.querySelector('.ticker') || document.body).display, onReels: document.body.classList.contains('on-reels') } })))
   await pz.screenshot({ path: `${out}/m-reels.png` })
+  await pz.locator('.reel-info h2').first().click().catch(() => {}); await pz.waitForTimeout(600); await pz.screenshot({ path: `${out}/m-reels-open.png` })
   await bz.close()
 }
 log('DONE')
