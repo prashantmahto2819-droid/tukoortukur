@@ -47,10 +47,14 @@ const attr = (block: string, re: RegExp) => {
 // Many *.gov.in / *.nic.in sites accept connections only from inside India, and this server is often
 // abroad. When such a site does not answer, the page is read through our own small reader that runs
 // on a computer in India (tools/india-reader). Variable INDIA_READER_URL + secret INDIA_READER_KEY.
-// A site that answers with a refusal (403 etc.) is NOT retried this way: a "no" stays a "no".
+// A 403 is tried through the reader ONCE: many NIC-hosted sites (PIB, PMO, MEA…) answer "Access Denied" to
+// every network outside India, robots.txt included — that is the same wall as the silent ones, not a "no" to us.
+// When the reader gets 403 as well, it IS a "no": the host is then left alone (for 6 hours at a time), and in
+// every case the site's robots.txt, read from inside India, still decides what may be fetched.
 
 const indiaHost = (h: string) => /\.(gov|nic)\.in$/i.test(h)
 const viaReader = new Map<string, number>() // host → use the reader straight away until this time
+const refused = new Map<string, number>() // host → said no from inside India too: no reader until this time
 let readerCfg: { at: number; url: string; key: string; always: boolean } | null = null
 
 async function reader(): Promise<{ url: string; key: string; always: boolean } | null> {
@@ -127,6 +131,14 @@ async function reach(url: string, headers: Record<string, string>, timeout: numb
     if (r && got.status >= 520 && got.status <= 530) {
       viaReader.set(host, Date.now() + 6 * 3600_000)
       return throughReader(r, url, accept, timeout, bin)
+    }
+    if (r && got.status === 403 && (refused.get(host) || 0) < Date.now()) {
+      const inside = await throughReader(r, url, accept, timeout, bin).catch(() => null)
+      if (inside && inside.status !== 403) {
+        viaReader.set(host, Date.now() + 6 * 3600_000)
+        return inside
+      }
+      refused.set(host, Date.now() + 6 * 3600_000)
     }
     return got
   } catch (err) {
@@ -410,6 +422,11 @@ export function peekLinks(html: string, base: string) {
     out.push(`${link.replace(/^https?:\/\//, '').slice(0, 110)} :: ${title.slice(0, 70)}`)
     if (out.length >= 60) break
   }
+  // a page built by JavaScript has no links of its own: its scripts and the addresses they call are the clue
+  const scripts = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)].map((m) => m[1].slice(0, 120)).slice(0, 12)
+  const calls = [...new Set([...html.matchAll(/["'`]((?:https?:)?\/?\/?[\w./-]*(?:api|json|ajax|notice|notification|getdata|list)[\w./?=&-]*)["'`]/gi)].map((m) => m[1].slice(0, 140)))].filter((x) => x.length > 6).slice(0, 25)
+  const text = plain(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ')).slice(0, 500)
+  if (!out.length) return { chars: html.length, anchors: 0, title: plain((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || '').slice(0, 100), links: out, scripts, calls, text }
   return { chars: html.length, anchors: (html.match(/<a\b/gi) || []).length, title: plain((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || '').slice(0, 100), links: out }
 }
 
