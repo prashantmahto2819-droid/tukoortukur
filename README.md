@@ -42,6 +42,7 @@ npx wrangler r2 bucket create tukoor-tukur-media
 cp .env.example .env                           # PAYLOAD_SECRET mein `openssl rand -hex 32` ka output daalein
 npx wrangler secret put PAYLOAD_SECRET         # wahi value
 npx wrangler secret put CRON_SECRET            # koi bhi lambi random string
+npx wrangler secret put STUDIO_INGEST_KEY      # (optional) AI Studio se draft khabar lene ke liye; 24+ akshar
 
 # 4. Local chala kar dekhein (http://localhost:3000/admin par pehla Admin account banayein)
 pnpm dev
