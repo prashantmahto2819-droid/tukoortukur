@@ -709,4 +709,21 @@ await b.close()
   await pz.locator('.reel-info h2').first().click().catch(() => {}); await pz.waitForTimeout(600); await pz.screenshot({ path: `${out}/m-reels-open.png` })
   await bz.close()
 }
+// 👥 reporter WhatsApp on assign
+{
+  const H = { Authorization: `JWT ${login.token}`, 'Content-Type': 'application/json' }
+  const f = async (m, path, data, h = H) => { const r = await fetch(base + path, { method: m, headers: h, body: data ? JSON.stringify(data) : undefined }); const t = await r.text(); let j = null; try { j = JSON.parse(t) } catch {}; return { s: r.status, j, t } }
+  const st = (await f('GET', '/api/news-stories/desk?view=all&hours=720')).j?.stories || []; const sid = st.find((x) => !x.assignedTo)?.id || st[0]?.id
+  const me = (await f('GET', '/api/users/me')).j?.user
+  log('WA_OFF', JSON.stringify((await f('POST', `/api/news-stories/${sid}/assign`, { userId: me.id })).j))
+  await f('POST', `/api/news-stories/${sid}/assign`, { userId: null })
+  const sv = await f('POST', '/api/globals/social-relay', { staffNotify: true, staffRelayUrl: 'https://mock.invalid', staffSession: '930000', staffSecretName: 'TG_TEST_TOKEN' }); log('WA_SETTINGS', sv.s, sv.j?.result?.staffSession, 'bad secret name:', (await f('POST', '/api/globals/social-relay', { staffSecretName: 'abc 123' })).s)
+  log('WA_NO_PHONE', JSON.stringify((await f('POST', `/api/news-stories/${sid}/assign`, { userId: me.id })).j))
+  await f('POST', `/api/news-stories/${sid}/assign`, { userId: null })
+  log('WA_PHONE_SAVE', (await f('PATCH', `/api/users/${me.id}`, { phone: '98261 23456' })).s)
+  log('WA_SENT', JSON.stringify((await f('POST', `/api/news-stories/${sid}/assign`, { userId: me.id })).j))
+  log('WA_SAME_AGAIN (no second message)', JSON.stringify((await f('POST', `/api/news-stories/${sid}/assign`, { userId: me.id })).j))
+  log('WA_TEST', JSON.stringify((await f('POST', '/api/globals/social-relay/staff-test')).j), 'anon:', (await f('POST', '/api/globals/social-relay/staff-test', null, {})).s)
+  await f('POST', '/api/globals/social-relay', { staffNotify: false }); await f('POST', `/api/news-stories/${sid}/assign`, { userId: null })
+}
 log('DONE')
