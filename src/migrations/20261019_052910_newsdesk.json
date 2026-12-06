@@ -11874,6 +11874,37 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "staff_notify": {
+          "name": "staff_notify",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": false
+        },
+        "staff_relay_url": {
+          "name": "staff_relay_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": "'https://relay.vividbrandify.com'"
+        },
+        "staff_session": {
+          "name": "staff_session",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "staff_secret_name": {
+          "name": "staff_secret_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": "'VIVID_RELAY_API_KEY'"
         }
       },
       "indexes": {},

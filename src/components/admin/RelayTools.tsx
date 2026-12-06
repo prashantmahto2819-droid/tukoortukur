@@ -53,6 +53,23 @@ export function RelayTools() {
 
   return (
     <div className="td-relay">
+      <h3>👥 Team WhatsApp — test</h3>
+      <div className="td-relay-row">
+        <button
+          type="button"
+          className="btn btn--style-secondary btn--size-small"
+          disabled={!!busy}
+          onClick={async () => {
+            setBusy('staff')
+            const r = await fetch(`${API}/staff-test`, { method: 'POST', credentials: 'include' }).then((x) => x.json()).catch(() => null)
+            setMsg((m) => ({ ...m, staff: r?.ok ? `✅ ${r.message}` : `❌ ${r?.message || r?.error || 'Jawab nahi aaya'}` }))
+            setBusy('')
+          }}
+        >
+          {busy === 'staff' ? '⏳ Bhej rahe hain…' : '📲 Mujhe test WhatsApp bhejein'}
+        </button>
+        <span>{msg.staff || 'Aapke apne Mobile number par ek test sandesh jaayega (pehle upar Save dabayein).'}</span>
+      </div>
       <h3>🧪 Test</h3>
       {!targets.length && <p>Upar &quot;Add Channel / Group&quot; se jodein aur <b>Save</b> dabayein.</p>}
       {targets.length > 0 && modified && <p>⚠️ Badlaav save nahi hue — test se pehle upar <b>Save</b> dabayein.</p>}

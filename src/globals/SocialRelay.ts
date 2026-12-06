@@ -1,6 +1,7 @@
 import type { GlobalConfig } from 'payload'
 import { isAdmin } from '../access'
 import { relayEndpoints } from '../lib/relay'
+import { staffWaEndpoints } from '../lib/staffWhatsapp'
 
 /**
  * Auto-post to official channels / groups: when an article is published for the first time,
@@ -17,7 +18,7 @@ export const SocialRelay: GlobalConfig = {
       'Khabar publish hote hi uska link chune hue channel/group mein apne aap jaata hai. Token yahan nahi likhein — Cloudflare → Workers → tukoor-tukur → Settings → Variables and Secrets mein Secret banayein (jaise TELEGRAM_BOT_TOKEN) aur neeche sirf uska NAAM likhein.',
   },
   access: { read: isAdmin, update: isAdmin },
-  endpoints: relayEndpoints,
+  endpoints: [...relayEndpoints, ...staffWaEndpoints],
   fields: [
     { name: 'enabled', type: 'checkbox', defaultValue: true, label: '🟢 Auto-post chalu' },
     {
@@ -149,6 +150,38 @@ export const SocialRelay: GlobalConfig = {
           ],
         },
         { name: 'bulletinLast', type: 'text', admin: { hidden: true } },
+      ],
+    },
+    {
+      type: 'collapsible',
+      label: '👥 Team ko WhatsApp soochna (reporter ko khabar saunpne par)',
+      admin: {
+        initCollapsed: false,
+        description:
+          'AI News Desk mein kisi reporter ko khabar saunpte hi use WhatsApp par sandesh jaata hai — us mobile number par jo uski staff profile (Team → naam → Mobile) mein hai. Sandesh Vivid Relay ke ek jude hue number se seedha jaata hai.',
+      },
+      fields: [
+        { name: 'staffNotify', type: 'checkbox', defaultValue: false, label: '🟢 Reporter ko WhatsApp bhejein' },
+        {
+          type: 'row',
+          fields: [
+            { name: 'staffRelayUrl', type: 'text', defaultValue: 'https://relay.vividbrandify.com', label: 'Vivid Relay ka pata', admin: { width: '34%' } },
+            {
+              name: 'staffSession',
+              type: 'text',
+              label: 'Kis number se (Vivid Relay → Numbers mein number ka naam)',
+              admin: { width: '33%', description: 'Jaise 930000' },
+            },
+            {
+              name: 'staffSecretName',
+              type: 'text',
+              defaultValue: 'VIVID_RELAY_API_KEY',
+              label: 'Cloudflare secret ka NAAM (API key)',
+              admin: { width: '33%', description: 'Vivid Relay → API keys se bani key ko Cloudflare mein isi naam ke Secret mein rakhein' },
+              validate: (v: unknown) => (!v || /^[A-Z][A-Z0-9_]{2,60}$/.test(String(v)) ? true : 'Sirf secret ka naam (CAPITAL_LETTERS), key khud nahi'),
+            },
+          ],
+        },
       ],
     },
     {

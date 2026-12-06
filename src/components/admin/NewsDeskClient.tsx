@@ -610,7 +610,28 @@ function Card({ st, data, mgr, open, toggle, reload, flash }: { st: Any; data: A
             <select
               className="td-assign"
               value={st.assignedTo?.id || ''}
-              onChange={(e) => run('assign', () => api(`/${st.id}/assign`, { method: 'POST', body: { userId: e.target.value || null } }), e.target.value ? 'रिपोर्टर को सौंपा 👤' : 'हटाया')}
+              onChange={async (e) => {
+                const userId = e.target.value || null
+                setBusy('assign')
+                try {
+                  const r = await api(`/${st.id}/assign`, { method: 'POST', body: { userId } })
+                  const wa = r?.wa
+                  const note = !userId
+                    ? 'हटाया'
+                    : !wa || wa.skipped === 'off'
+                      ? 'रिपोर्टर को सौंपा 👤'
+                      : wa.ok
+                        ? 'रिपोर्टर को सौंपा 👤 · WhatsApp पर सूचना गई ✅'
+                        : wa.skipped === 'no-phone'
+                          ? `रिपोर्टर को सौंपा 👤 · WhatsApp नहीं गया: ${wa.name || 'रिपोर्टर'} की प्रोफ़ाइल में मोबाइल नंबर नहीं है`
+                          : `रिपोर्टर को सौंपा 👤 · WhatsApp नहीं गया: ${wa.skipped === 'no-key' ? 'Cloudflare में API key नहीं मिली' : wa.skipped === 'no-session' ? 'भेजने वाला नंबर सेटिंग में नहीं भरा' : wa.error || 'गड़बड़ी'}`
+                  flash(note, !!userId && !!wa && !wa.ok && wa.skipped !== 'off')
+                  await reload()
+                } catch (err: any) {
+                  flash(err.message, true)
+                }
+                setBusy('')
+              }}
             >
               <option value="">👤 रिपोर्टर को सौंपें…</option>
               {data.staff.map((u: Any) => (

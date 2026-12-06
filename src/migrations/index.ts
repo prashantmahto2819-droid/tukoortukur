@@ -18,6 +18,7 @@ import * as migration_20261120_210000_notices_gallery from './20261120_210000_no
 import * as migration_20261120_220000_daily_rates from './20261120_220000_daily_rates';
 import * as migration_20261121_010000_factcheck from './20261121_010000_factcheck';
 import * as migration_20261121_090000_providers_newsletter from './20261121_090000_providers_newsletter';
+import * as migration_20261206_090000_staff_whatsapp from './20261206_090000_staff_whatsapp';
 
 export const migrations = [
   {
@@ -119,5 +120,10 @@ export const migrations = [
     up: migration_20261121_090000_providers_newsletter.up,
     down: migration_20261121_090000_providers_newsletter.down,
     name: '20261121_090000_providers_newsletter',
+  },
+  {
+    up: migration_20261206_090000_staff_whatsapp.up,
+    down: migration_20261206_090000_staff_whatsapp.down,
+    name: '20261206_090000_staff_whatsapp',
   },
 ];

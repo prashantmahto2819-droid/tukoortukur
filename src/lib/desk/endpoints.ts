@@ -513,7 +513,14 @@ export const deskEndpoints: Endpoint[] = [
           depth: 0,
           overrideAccess: true,
         })
-        return json({ ok: true })
+        // the reporter is told on WhatsApp (only when the story really went to someone new)
+        const before = st.assignedTo && typeof st.assignedTo === 'object' ? st.assignedTo.id : st.assignedTo
+        let wa: Any = null
+        if (uid && String(uid) !== String(before ?? '')) {
+          const { notifyAssigned } = await import('../staffWhatsapp')
+          wa = await notifyAssigned(req.payload, st, uid, (req.user as Any)?.name || 'डेस्क').catch((err: Any) => ({ ok: false, error: String(err?.message || err) }))
+        }
+        return json({ ok: true, wa })
       } catch (err) {
         return fail(err)
       }
