@@ -3,7 +3,7 @@ name: Android app
 #   - tukoor-tukur-debug.apk          test build (any phone, "install unknown apps")
 #   - tukoor-tukur-release.aab/.apk   Play Store build — only when the signing secrets are set
 #   - fingerprint.txt                 the SHA-256 of the signing key (for the website's assetlinks.json)
-#   - screenshots for the Play Store listing
+#   - screenshots of the app's screens, taken on an emulator (for the Play Store listing)
 # The full build log goes to the branch "android-logs".
 on:
   push:
@@ -27,6 +27,12 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.13' }
+
+      - name: Let the emulator use the machine's virtualisation
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
 
       - name: Test build (debug APK)
         id: debug
@@ -69,13 +75,18 @@ jobs:
           "$B/aapt2" dump badging out/tukoor-tukur-debug.apk | grep -E "^package|sdkVersion|targetSdkVersion|application-label:|launchable-activity" | tee -a out/build.log
           ls -la out | tee -a out/build.log
 
-      - name: Play Store pictures (phone screenshots of the live site, feature graphic in Hindi)
+      - name: Run the app on an emulator (screenshots of every screen, then the same without a network)
         if: steps.debug.outcome == 'success'
         continue-on-error: true
-        run: |
-          cd android/store
-          npm init -y >/dev/null 2>&1 && npm i --no-audit --no-fund playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
-          node make-assets.mjs ../../out 2>&1 | tee -a ../../out/build.log
+        timeout-minutes: 20
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: bash android/ci/emulator-test.sh
 
       - name: Publish (release "android-latest" + log branch)
         if: always()
@@ -83,6 +94,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp android/store/*.png out/ 2>/dev/null || true
+          for f in out/shots/*.png; do [ -f "$f" ] && cp "$f" "out/screenshot-$(basename "$f")"; done
           echo "${GITHUB_SHA} debug=${{ steps.debug.outcome }} release=${{ steps.release.outcome }} signed=${HAS_KEY} run=${GITHUB_RUN_NUMBER}" > out/meta.txt
           if [ -f out/tukoor-tukur-debug.apk ] && [ "${GITHUB_REF_NAME}" = "main" ]; then
             gh release delete android-latest --yes --cleanup-tag >/dev/null 2>&1 || true
@@ -92,7 +104,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p /tmp/alog && cp out/build.log out/meta.txt /tmp/alog/ 2>/dev/null; cp out/*.png /tmp/alog/ 2>/dev/null || true
+          mkdir -p /tmp/alog && cp out/build.log out/meta.txt out/emulator.log out/crash.txt out/logcat.txt /tmp/alog/ 2>/dev/null; cp out/screenshot-*.png /tmp/alog/ 2>/dev/null || true
           git checkout -q --orphan android-logs; git rm -rfq . >/dev/null 2>&1 || true; git clean -fdxq || true
           cp /tmp/alog/* . ; git add -A; git commit -qm "android ${GITHUB_SHA}"; git push -f origin android-logs
 

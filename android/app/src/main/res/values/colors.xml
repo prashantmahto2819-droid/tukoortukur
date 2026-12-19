@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="colorPrimary">#0A4BA0</color>
-    <color name="colorPrimaryDark">#0B1220</color>
-    <color name="navigationColor">#FFFFFF</color>
-    <color name="navigationColorDark">#0B1220</color>
-    <color name="backgroundColor">#FFFFFF</color>
+    <color name="navDark">#0B1220</color>
     <color name="iconBackground">#FFC93C</color>
+    <color name="widgetBg">#FFFFFF</color>
+    <color name="widgetText">#16181D</color>
 </resources>
