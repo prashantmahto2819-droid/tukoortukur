@@ -1,0 +1,101 @@
+name: Android app
+# Builds the Android app in /android. Result: a GitHub Release called "android-latest" with
+#   - tukoor-tukur-debug.apk          test build (any phone, "install unknown apps")
+#   - tukoor-tukur-release.aab/.apk   Play Store build — only when the signing secrets are set
+#   - fingerprint.txt                 the SHA-256 of the signing key (for the website's assetlinks.json)
+#   - screenshots for the Play Store listing
+# The full build log goes to the branch "android-logs".
+on:
+  push:
+    branches: ['main', 'android/**']
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.13' }
+
+      - name: Test build (debug APK)
+        id: debug
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p out
+          { echo "== tools"; java -version 2>&1; gradle --version | head -8; ls "$ANDROID_HOME/platforms" | tr '\n' ' '; echo; ls "$ANDROID_HOME/build-tools" | tr '\n' ' '; echo; } > out/build.log 2>&1
+          gradle -p android --no-daemon --stacktrace assembleDebug 2>&1 | tee -a out/build.log
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/tukoor-tukur-debug.apk
+
+      - name: Play Store build (signed AAB + APK)
+        id: release
+        if: env.HAS_KEY == 'true' && steps.debug.outcome == 'success'
+        continue-on-error: true
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          export KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+          : "${KEY_PASSWORD:=$KEYSTORE_PASSWORD}"; export KEY_PASSWORD
+          gradle -p android --no-daemon --stacktrace bundleRelease assembleRelease 2>&1 | tee -a out/build.log
+          cp android/app/build/outputs/bundle/release/app-release.aab out/tukoor-tukur-release.aab
+          cp android/app/build/outputs/apk/release/app-release.apk out/tukoor-tukur-release.apk
+          # the key's fingerprint: goes into the website's assetlinks.json (the key itself stays secret)
+          keytool -list -v -keystore "$KEYSTORE_FILE" -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null | grep -m1 'SHA256:' | sed 's/.*SHA256: *//' > out/fingerprint.txt
+          echo "upload key SHA-256: $(cat out/fingerprint.txt)" | tee -a out/build.log
+          rm -f "$KEYSTORE_FILE"
+
+      - name: Fingerprint of the test build
+        if: steps.debug.outcome == 'success'
+        continue-on-error: true
+        run: |
+          B=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$B/apksigner" verify --print-certs out/tukoor-tukur-debug.apk | grep -m1 'SHA-256' | tee -a out/build.log
+          "$B/aapt2" dump badging out/tukoor-tukur-debug.apk | grep -E "^package|sdkVersion|targetSdkVersion|application-label:|launchable-activity" | tee -a out/build.log
+          ls -la out | tee -a out/build.log
+
+      - name: Play Store pictures (phone screenshots of the live site, feature graphic in Hindi)
+        if: steps.debug.outcome == 'success'
+        continue-on-error: true
+        run: |
+          cd android/store
+          npm init -y >/dev/null 2>&1 && npm i --no-audit --no-fund playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+          node make-assets.mjs ../../out 2>&1 | tee -a ../../out/build.log
+
+      - name: Publish (release "android-latest" + log branch)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/store/*.png out/ 2>/dev/null || true
+          echo "${GITHUB_SHA} debug=${{ steps.debug.outcome }} release=${{ steps.release.outcome }} signed=${HAS_KEY} run=${GITHUB_RUN_NUMBER}" > out/meta.txt
+          if [ -f out/tukoor-tukur-debug.apk ] && [ "${GITHUB_REF_NAME}" = "main" ]; then
+            gh release delete android-latest --yes --cleanup-tag >/dev/null 2>&1 || true
+            gh release create android-latest out/*.apk $(ls out/*.aab 2>/dev/null) $(ls out/fingerprint.txt 2>/dev/null) out/*.png \
+              --title "Tukoor Tukur Android — build ${GITHUB_RUN_NUMBER}" --prerelease \
+              --notes "Version 1.0.${GITHUB_RUN_NUMBER}. tukoor-tukur-debug.apk = test build. tukoor-tukur-release.aab = Play Store (only when the signing key is set). See android/README.md."
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/alog && cp out/build.log out/meta.txt /tmp/alog/ 2>/dev/null; cp out/*.png /tmp/alog/ 2>/dev/null || true
+          git checkout -q --orphan android-logs; git rm -rfq . >/dev/null 2>&1 || true; git clean -fdxq || true
+          cp /tmp/alog/* . ; git add -A; git commit -qm "android ${GITHUB_SHA}"; git push -f origin android-logs
+
+      - name: Fail when the build failed
+        if: steps.debug.outcome != 'success' || steps.release.outcome == 'failure'
+        run: exit 1

@@ -1,0 +1,57 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Every build on GitHub gets the next version number by itself.
+def runNo = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+// The signing key never lives in the repository: GitHub Actions hands it over through these variables.
+def keyFile = System.getenv('KEYSTORE_FILE')
+
+android {
+    namespace 'com.tukoortukur.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.tukoortukur.app'
+        minSdk 23
+        targetSdk 36
+        versionCode 100 + runNo
+        versionName "1.0.${runNo}"
+    }
+
+    signingConfigs {
+        release {
+            if (keyFile) {
+                storeFile file(keyFile)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keyFile) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    // Google's library for Trusted Web Activities: the site runs full screen in Chrome's engine,
+    // with the site's own push notifications, offline pages and login.
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+}

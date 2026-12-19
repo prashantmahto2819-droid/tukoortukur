@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- long-press on the app icon -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="latest" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/scLatest">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.tukoortukur.app" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="https://tukoortukur.com/latest?utm_source=android_app" />
+    </shortcut>
+    <shortcut android:shortcutId="reels" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/scReels">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.tukoortukur.app" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="https://tukoortukur.com/reels?utm_source=android_app" />
+    </shortcut>
+    <shortcut android:shortcutId="today" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/scToday">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.tukoortukur.app" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="https://tukoortukur.com/aaj?utm_source=android_app" />
+    </shortcut>
+    <shortcut android:shortcutId="jobs" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/scJobs">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.tukoortukur.app" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="https://tukoortukur.com/jobs?utm_source=android_app" />
+    </shortcut>
+</shortcuts>

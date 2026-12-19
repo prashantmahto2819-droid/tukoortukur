@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appName">Tukoor Tukur</string>
+    <string name="launcherName">Tukoor Tukur</string>
+    <string name="hostName">tukoortukur.com</string>
+    <!-- utm_source lets the site's statistics tell app readers from browser readers -->
+    <string name="launchUrl">https://tukoortukur.com/?utm_source=android_app</string>
+    <string name="webManifestUrl">https://tukoortukur.com/manifest.webmanifest</string>
+    <string name="providerAuthority">com.tukoortukur.app.fileprovider</string>
+    <string name="fallbackType">webview</string>
+    <string name="assetStatements">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://tukoortukur.com\" } }]</string>
+    <string name="scLatest">ताज़ा खबरें</string>
+    <string name="scReels">रील्स</string>
+    <string name="scToday">आज: पंचांग, मौसम</string>
+    <string name="scJobs">नौकरी-रिज़ल्ट</string>
+</resources>
