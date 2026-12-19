@@ -9,10 +9,11 @@ const b = await chromium.launch()
 // 1080 x 1920 screenshots (Play wants 2–8, sides between 320 and 3840 px)
 const phone = await b.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'hi-IN', userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' })
 const p = await phone.newPage()
-const shots = [['1-home', '/'], ['2-latest', '/latest'], ['3-reels', '/reels'], ['4-aaj', '/aaj'], ['5-jobs', '/jobs'], ['6-chhattisgarh', '/chhattisgarh']]
+const shots = [['1-home', '/'], ['2-latest', '/latest'], ['3-aaj', '/aaj'], ['4-jobs', '/jobs'], ['5-epaper', '/epaper'], ['6-india', '/india'], ['7-sports', '/sports'], ['8-business', '/business']]
 for (const [name, path] of shots) {
   try {
-    await p.goto('https://tukoortukur.com' + path, { waitUntil: 'networkidle', timeout: 60000 })
+    const r = await p.goto('https://tukoortukur.com' + path, { waitUntil: 'networkidle', timeout: 60000 })
+    if (!r || r.status() >= 400) { console.log('screenshot', name, 'skipped — page answered', r && r.status()); continue }
     // first-visit boxes (cookies, notifications, install) are not part of the picture
     await p.addStyleTag({ content: '.cookie-bar,.cookie,.consent,.push-bar,.install-bar,[class*="cookie"],[class*="consent"]{display:none!important}' })
     await p.waitForTimeout(1500)

@@ -2,7 +2,8 @@
 
 Pictures are in the GitHub release "android-latest":
 `play-icon-512.png` (app icon), `feature-graphic-hindi-1024x500.png` (feature graphic),
-`screenshot-1-home.png` … `screenshot-6-chhattisgarh.png` (phone screenshots, 1080 × 1920).
+`screenshot-1-home.png` … `screenshot-8-business.png` (phone screenshots, 1080 × 1920 — pick the 4–6 best;
+Play needs at least 2).
 
 ## App details
 
