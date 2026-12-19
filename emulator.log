@@ -1,0 +1,186 @@
+Performing Streamed Install
+Success
+== site: latest=26 cats=13 url1=https://tukoortukur.com/jobs-education/exam-prep-karo-portal-launched url2=https://tukoortukur.com/india/tribal-pride-festival-lucknow
+== api today → 200 3413b 1.328896s {"date":"शनिवार, 19 दिसंबर 2026","sections":[{"title":"🕉️ आज का पंचांग (रायपुर)","rows":[{"k":"वार","v":"शनिवार"},{"k":"मास","v":"मार्गशीर्ष"},{"k":"पक
+== api jobs → 200 645b 1.910481s {"items":[{"id":57,"title":"अवसर परीक्षा प्रथम वर्ष - 2026 (17-12-2026)","kind":"exam","org":"CG बोर्ड (CGBSE)","posts":0,"qualification":"","start":null,"last":null,"left":null,"link":"https://vidia.cgbse.nic.
+== api reels → 200 1355b 2.331506s {"items":[{"id":1,"slug":"man-ko-antim-vidai-dete-chhalak-pare-yogi-adityanath-ke-ansu","title":"मां को अंतिम विदाई देते छलक पड़े योगी आदित्यनाथ के आंसू ","caption":"उ�
+== api fresh → 200 10730b 1.838006s {"items":[{"id":37,"slug":"exam-prep-karo-portal-launched","title":"शिक्षा मंत्रालय ने छात्रों के लिए Exam Prep Karo पोर्टल लॉन्च किया","excerpt":"शिक्षा मं�
+== api offline?page=1 → 200 67228b 2.966072s {"items":[{"id":37,"slug":"exam-prep-karo-portal-launched","title":"शिक्षा मंत्रालय ने छात्रों के लिए Exam Prep Karo पोर्टल लॉन्च किया","excerpt":"शिक्षा मं�
+== api list?q=RBI → 200 4282b 1.277179s {"items":[{"id":36,"slug":"rbi-repo-rate-hike-december-2026","title":"RBI Repo Rate Hike: आरबीआई ने रेपो रेट 0.50% बढ़ाया, अब 6% हुआ","excerpt":"भारतीय रिजर्व बैंक ने मह�
+== api article?slug=exam-prep-karo-portal-launched → 200 12376b 3.765192s {"id":37,"slug":"exam-prep-karo-portal-launched","title":"शिक्षा मंत्रालय ने छात्रों के लिए Exam Prep Karo पोर्टल लॉन्च किया","excerpt":"शिक्षा मंत्रा
+{"blocks":24,"kinds":["h","p"],"related":1,"img":"https://tukoortukur.com/img/800/Free%20Exam%20Preparation%20Study%20Poster.webp"}
+Starting: Intent { cmp=com.tukoortukur.app/.MainActivity (has extras) }
+Status: ok
+LaunchState: COLD
+Activity: com.tukoortukur.app/.MainActivity
+TotalTime: 3997
+WaitTime: 4021
+Complete
+== shot 01-home (1257298 bytes) top= topResumedActivity=ActivityRecord{3a2e6ed u0 com.tukoortukur.app/.MainActivity t8}
+== shot 02-home-list (790547 bytes) top= topResumedActivity=ActivityRecord{3a2e6ed u0 com.tukoortukur.app/.MainActivity t8}
+Starting: Intent { act=android.intent.action.VIEW dat=https://tukoortukur.com/... cmp=com.tukoortukur.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.tukoortukur.app/.MainActivity
+TotalTime: 0
+WaitTime: 11
+Complete
+== shot 03-category (1445221 bytes) top= topResumedActivity=ActivityRecord{3a2e6ed u0 com.tukoortukur.app/.MainActivity t8}
+Starting: Intent { act=android.intent.action.VIEW dat=tukoortukur://open/... cmp=com.tukoortukur.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.tukoortukur.app/.MainActivity
+TotalTime: 0
+WaitTime: 25
+Complete
+== shot 03b-swipe-to-category (1280623 bytes) top= topResumedActivity=ActivityRecord{3a2e6ed u0 com.tukoortukur.app/.MainActivity t8}
+Starting: Intent { act=android.intent.action.VIEW dat=https://tukoortukur.com/... cmp=com.tukoortukur.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.tukoortukur.app/.MainActivity
+TotalTime: 0
+WaitTime: 3
+Complete
+== shot 04-story (1097875 bytes) top= topResumedActivity=ActivityRecord{3a2e6ed u0 com.tukoortukur.app/.MainActivity t8}
+== shot 05-story-text (826502 bytes) top= topResumedActivity=ActivityRecord{3a2e6ed u0 com.tukoortukur.app/.MainActivity t8}
+== shot 06-story-end (345971 bytes) top= topResumedActivity=ActivityRecord{3a2e6ed u0 com.tukoortukur.app/.MainActivity t8}
+Starting: Intent { act=android.intent.action.VIEW dat=tukoortukur://open/... cmp=com.tukoortukur.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.tukoortukur.app/.MainActivity
+TotalTime: 0
+WaitTime: 5
+Complete
+== shot 07-reels (360667 bytes) top= topResumedActivity=ActivityRecord{3a2e6ed u0 com.tukoortukur.app/.MainActivity t8}
+Starting: Intent { act=android.intent.action.VIEW dat=tukoortukur://open/... cmp=com.tukoortukur.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.tukoortukur.app/.MainActivity
+TotalTime: 0
+WaitTime: 12
+Complete
+== shot 07b-saved (231801 bytes) top= topResumedActivity=ActivityRecord{3a2e6ed u0 com.tukoortukur.app/.MainActivity t8}
+Starting: Intent { act=android.intent.action.VIEW dat=tukoortukur://open/... cmp=com.tukoortukur.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.tukoortukur.app/.MainActivity
+TotalTime: 0
+WaitTime: 7
+Complete
+== shot 08-today (141185 bytes) top= topResumedActivity=ActivityRecord{3a2e6ed u0 com.tukoortukur.app/.MainActivity t8}
+Starting: Intent { act=android.intent.action.VIEW dat=tukoortukur://open/... cmp=com.tukoortukur.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.tukoortukur.app/.MainActivity
+TotalTime: 0
+WaitTime: 3
+Complete
+== shot 09-jobs (113318 bytes) top= topResumedActivity=ActivityRecord{3a2e6ed u0 com.tukoortukur.app/.MainActivity t8}
+Starting: Intent { act=android.intent.action.VIEW dat=tukoortukur://open/... cmp=com.tukoortukur.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.tukoortukur.app/.MainActivity
+TotalTime: 0
+WaitTime: 4
+Complete
+== shot 10-more (133371 bytes) top= topResumedActivity=ActivityRecord{3a2e6ed u0 com.tukoortukur.app/.MainActivity t8}
+Starting: Intent { act=android.intent.action.VIEW dat=tukoortukur://open/... cmp=com.tukoortukur.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.tukoortukur.app/.MainActivity
+TotalTime: 0
+WaitTime: 3
+Complete
+== shot 11-settings (123665 bytes) top= topResumedActivity=ActivityRecord{3a2e6ed u0 com.tukoortukur.app/.MainActivity t8}
+Starting: Intent { act=android.intent.action.VIEW dat=tukoortukur://open/... cmp=com.tukoortukur.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.tukoortukur.app/.MainActivity
+TotalTime: 0
+WaitTime: 5
+Complete
+== shot 12-search (664297 bytes) top= topResumedActivity=ActivityRecord{3a2e6ed u0 com.tukoortukur.app/.MainActivity t8}
+Starting: Intent { act=android.intent.action.VIEW dat=https://tukoortukur.com/... cmp=com.tukoortukur.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.tukoortukur.app/.MainActivity
+TotalTime: 0
+WaitTime: 4
+Complete
+== shot 13-web-epaper (251884 bytes) top= topResumedActivity=ActivityRecord{3a2e6ed u0 com.tukoortukur.app/.MainActivity t8}
+Starting: Intent { act=android.intent.action.VIEW dat=tukoortukur://open/... cmp=com.tukoortukur.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.tukoortukur.app/.MainActivity
+TotalTime: 0
+WaitTime: 6
+Complete
+== shot 13b-alert (129316 bytes) top= topResumedActivity=ActivityRecord{3a2e6ed u0 com.tukoortukur.app/.MainActivity t8}
+Starting: Intent { act=android.intent.action.VIEW dat=tukoortukur://open/... cmp=com.tukoortukur.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.tukoortukur.app/.MainActivity
+TotalTime: 0
+WaitTime: 14
+Complete
+== shot 13c-dark-home (1260154 bytes) top= topResumedActivity=ActivityRecord{3a2e6ed u0 com.tukoortukur.app/.MainActivity t8}
+Starting: Intent { act=android.intent.action.VIEW dat=https://tukoortukur.com/... cmp=com.tukoortukur.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.tukoortukur.app/.MainActivity
+TotalTime: 0
+WaitTime: 4
+Complete
+== shot 13d-dark-story (1100263 bytes) top= topResumedActivity=ActivityRecord{3a2e6ed u0 com.tukoortukur.app/.MainActivity t8}
+Starting: Intent { act=android.intent.action.VIEW dat=tukoortukur://open/... cmp=com.tukoortukur.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.tukoortukur.app/.MainActivity
+TotalTime: 0
+WaitTime: 12
+Complete
+== shot 13e-english (1241312 bytes) top= topResumedActivity=ActivityRecord{3a2e6ed u0 com.tukoortukur.app/.MainActivity t8}
+== offline test: network off
+Starting: Intent { cmp=com.tukoortukur.app/.MainActivity (has extras) }
+Status: ok
+LaunchState: COLD
+Activity: com.tukoortukur.app/.MainActivity
+TotalTime: 1893
+WaitTime: 1897
+Complete
+== shot 14-offline-home (1257890 bytes) top= topResumedActivity=ActivityRecord{772e05e u0 com.tukoortukur.app/.MainActivity t9}
+Starting: Intent { act=android.intent.action.VIEW dat=https://tukoortukur.com/... cmp=com.tukoortukur.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.tukoortukur.app/.MainActivity
+TotalTime: 0
+WaitTime: 4
+Complete
+== shot 15-offline-story (1532898 bytes) top= topResumedActivity=ActivityRecord{772e05e u0 com.tukoortukur.app/.MainActivity t9}
+== shot 16-offline-story-text (900174 bytes) top= topResumedActivity=ActivityRecord{772e05e u0 com.tukoortukur.app/.MainActivity t9}
+Starting: Intent { act=android.intent.action.VIEW dat=tukoortukur://open/... cmp=com.tukoortukur.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.tukoortukur.app/.MainActivity
+TotalTime: 0
+WaitTime: 3
+Complete
+== shot 17-offline-today (142455 bytes) top= topResumedActivity=ActivityRecord{772e05e u0 com.tukoortukur.app/.MainActivity t9}
+== crash lines: 0
