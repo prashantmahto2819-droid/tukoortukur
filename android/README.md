@@ -1,14 +1,40 @@
 # Tukoor Tukur — Android app
 
-The app is a **Trusted Web Activity**: it opens https://tukoortukur.com full screen inside Chrome's engine.
-So everything the site does works in the app the same day it goes live on the site — news, reels, e-paper,
-push notifications, dark mode, saved stories — and there is no second codebase to maintain.
+A native Android app (Kotlin + Jetpack Compose). Package `com.tukoortukur.app`, Android 7.0 and newer.
+It reads the same published news as the website, through `https://tukoortukur.com/appdata/*`
+(`src/lib/appApi.ts` in this repository), so a story published on the site is in the app within a minute.
 
-- Package name: `com.tukoortukur.app`
-- Built by GitHub Actions (`.github/workflows/android.yml`) on every change in this folder.
-  Downloads: **Releases → android-latest** on GitHub.
-- Phones without Chrome fall back to an in-app web view.
-- Long-press on the icon: ताज़ा खबरें, रील्स, आज, नौकरी-रिज़ल्ट.
+## What is in the app
+
+| Screen | What it does |
+|---|---|
+| होम | "ताज़ा" plus one tab per menu category (swipe sideways), breaking strip, pull to refresh, endless list |
+| खबर | Headline, picture, key points, full text with links, photos, fact-check box, source, tags, related stories; listen (phone's voice), save, share / WhatsApp, text size |
+| रील्स | One video a screen, swipe up. Uploaded videos and Cloudflare Stream play in the app's own player, YouTube Shorts in YouTube's player |
+| आज | Panchang, good / bad times, festivals, weather, daily rates |
+| सेव | Saved stories — kept on the phone for good, open without a network |
+| और | Search, jobs / results / admit cards, settings; e-paper, photos, fact check, scores, rashifal and the info pages open inside the app as web pages |
+| Offline | The newest 30 stories with text and pictures are downloaded in the background (switch + "Wi-Fi only" in settings). Every list and story once opened also stays on the phone. Without a network a yellow bar says so |
+| Alerts | Every 15 minutes the app looks for new stories: breaking only / every story / off |
+| Widget | "ताज़ा सुर्खियाँ" — four newest headlines on the home screen |
+| Links | A `tukoortukur.com` link (WhatsApp, browser) opens the story in the app |
+
+Hindi / English switch and light / dark mode are in the app.
+
+Not in the app yet: adverts, comments (the button opens the site's comment box), login for staff,
+instant push (needs a Firebase project — the 15-minute check needs no account).
+
+## Files
+
+- `app/src/main/java/com/tukoortukur/app/` — `Data.kt` (settings, storage, site), `App.kt` (background check, widget),
+  `MainActivity.kt` (theme, navigation), `Home.kt`, `Article.kt`, `Reels.kt`, `Other.kt` (screens)
+- `ci/emulator-test.sh` — GitHub runs the app on an emulator after every build, photographs each screen and
+  repeats with the network off
+- `store/` — Play Store texts and pictures
+
+Every push that touches `android/` builds the app: **Releases → android-latest** has the APK, the AAB (when
+the signing key is set) and the screenshots. The log and screenshots of every build are on the branch
+`android-logs`.
 
 ## The two things only the owner can do
 
@@ -39,20 +65,19 @@ Never put the `.jks` file or the password in the repository or in a chat.
 Then: Actions → "Android app" → Run workflow. The release now also has `tukoor-tukur-release.aab` (for the
 Play Store), `tukoor-tukur-release.apk` and `fingerprint.txt`.
 
-### 2. Tie the app to the website (no address bar)
+### 2. Let site links open in the app without asking
 
-Android shows the site without the browser's address bar only when the website names the app's signing key.
+Android opens `tukoortukur.com` links straight in the app only when the website names the app's signing key.
 The site serves `/.well-known/assetlinks.json` from the Cloudflare secret `ANDROID_CERT_SHA256`:
 
 1. Cloudflare → Workers & Pages → tukoor-tukur → Settings → Variables and Secrets → Add → Secret
    `ANDROID_CERT_SHA256` = the line in `fingerprint.txt` (looks like `AB:12:…`, 32 pairs).
-2. After the app is in the Play Console: Play Console → Test and release → App integrity → App signing →
-   copy **SHA-256 certificate fingerprint** of the *App signing key* and add it to the same secret,
-   separated by a comma: `UPLOAD_FINGERPRINT,PLAY_FINGERPRINT`. (Play re-signs the app with its own key;
-   readers' phones see that one.)
+2. After the app is in the Play Console: Test and release → App integrity → App signing → copy the
+   **SHA-256 certificate fingerprint** of the *App signing key* and add it to the same secret, separated by
+   a comma: `UPLOAD_FINGERPRINT,PLAY_FINGERPRINT`. (Play re-signs the app with its own key.)
 3. Check: https://tukoortukur.com/.well-known/assetlinks.json shows both fingerprints.
 
-Until this is done the app works, but with a thin address bar on top.
+Without this the app works fully; only a tapped site link asks "open with…" instead of going straight to the app.
 
 ## Play Store
 

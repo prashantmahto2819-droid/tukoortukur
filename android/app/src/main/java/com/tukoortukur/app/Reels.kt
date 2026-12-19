@@ -68,7 +68,7 @@ fun ReelsTab(active: Boolean) {
     }
     LaunchedEffect(lang) { load(false) }
     val list = reels
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding()) {
         when {
             list == null -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
             list.isEmpty() -> Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -82,7 +82,6 @@ fun ReelsTab(active: Boolean) {
                 }
             }
         }
-        Text(t("रील्स", "Reels"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp, modifier = Modifier.statusBarsPadding().padding(start = 16.dp, top = 10.dp))
     }
 }
 
@@ -92,23 +91,23 @@ private fun ReelPage(r: Reel, playing: Boolean) {
     // a tap pauses / plays again
     var paused by remember { mutableStateOf(false) }
     LaunchedEffect(playing) { if (!playing) paused = false }
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        if (r.poster.isNotBlank()) AsyncImage(r.poster, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-        if (playing && !paused) {
-            if (r.kind == "youtube") YouTubeReel(r.src) else VideoReel(if (r.kind == "stream") "https://videodelivery.net/${r.src}/manifest/video.m3u8" else r.src)
-        }
-        // YouTube's own player takes the taps (its controls); for our own videos a tap is pause / play
-        if (r.kind != "youtube" || !playing || paused) Box(Modifier.fillMaxSize().clickable(enabled = playing) { paused = !paused })
-        if (paused || !playing) Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(76.dp).clip(CircleShape).background(Color(0x88000000)).padding(12.dp))
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC000000)))).padding(start = 16.dp, end = 16.dp, top = 40.dp, bottom = 16.dp)) {
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(r.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 22.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (r.caption.isNotBlank()) Text(r.caption, color = Color(0xFFDDDDDD), fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (r.article.isNotBlank()) Text(t("पूरी खबर पढ़ें →", "Read the full story →"), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(50)).background(Yellow).clickable { Nav.article(r.article) }.padding(horizontal = 12.dp, vertical = 6.dp))
-                }
-                Icon(Icons.Filled.Share, t("शेयर", "Share"), tint = Color.White, modifier = Modifier.size(46.dp).clip(CircleShape).background(Color(0x55FFFFFF)).clickable { Nav.share(c, r.title, r.url) }.padding(11.dp))
+    // the video on top, a bar with the title and buttons under it (nothing lies over the player's own buttons)
+    Column(Modifier.fillMaxSize().background(Color.Black)) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (r.poster.isNotBlank()) AsyncImage(r.poster, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            if (playing && !paused) {
+                if (r.kind == "youtube") YouTubeReel(r.src) else VideoReel(if (r.kind == "stream") "https://videodelivery.net/${r.src}/manifest/video.m3u8" else r.src)
             }
+            // YouTube's own player takes the taps (its controls); for our own videos a tap is pause / play
+            if (r.kind != "youtube" || !playing || paused) Box(Modifier.fillMaxSize().clickable(enabled = playing) { paused = !paused })
+            if (paused || !playing) Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(76.dp).clip(CircleShape).background(Color(0x88000000)).padding(12.dp))
+        }
+        Row(Modifier.fillMaxWidth().background(Color(0xFF10131A)).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(r.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (r.article.isNotBlank()) Text(t("पूरी खबर पढ़ें →", "Read the full story →"), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(50)).background(Yellow).clickable { Nav.article(r.article) }.padding(horizontal = 12.dp, vertical = 5.dp))
+            }
+            Icon(Icons.Filled.Share, t("शेयर", "Share"), tint = Color.White, modifier = Modifier.size(44.dp).clip(CircleShape).background(Color(0x33FFFFFF)).clickable { Nav.share(c, r.title, r.url) }.padding(11.dp))
         }
     }
 }

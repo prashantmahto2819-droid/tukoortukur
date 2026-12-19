@@ -345,6 +345,7 @@ sealed class Dest {
     data object Today : Dest()
     data object Search : Dest()
     data object Settings : Dest()
+    data object TestAlert : Dest()
     data class Web(val url: String) : Dest()
 }
 
@@ -364,6 +365,7 @@ fun route(uri: Uri?): Dest? {
             "jobs" -> Dest.Jobs
             "search" -> Dest.Search
             "settings" -> Dest.Settings
+            "test-alert" -> Dest.TestAlert
             "story" -> seg.getOrNull(1)?.let { Dest.Article(it, seg.getOrNull(2) ?: Prefs.lang) }
             else -> Dest.Tab(0)
         }

@@ -30,14 +30,22 @@ shot 01-home 15
 adb shell input swipe 540 1500 540 600 400
 shot 02-home-list 3
 [ -n "$CAT" ] && { open "https://tukoortukur.com/$CAT"; shot 03-category 8; }
-[ -n "$URL1" ] && { open "$URL1"; shot 04-story 9; adb shell input swipe 540 1600 540 500 400; shot 05-story-text 3; adb shell input swipe 540 1600 540 300 300; adb shell input swipe 540 1600 540 300 300; shot 06-story-end 3; }
+adb shell am start -W -n $PKG/.MainActivity --ez quiet true >>out/emulator.log 2>&1; sleep 2
+adb shell input swipe 900 1200 150 1200 300; shot 03b-swipe-to-category 5
+[ -n "$URL1" ] && { open "$URL1"; shot 04-story 9; adb shell input tap 753 160; sleep 1; adb shell input swipe 540 1600 540 500 400; shot 05-story-text 3; adb shell input swipe 540 1600 540 300 300; adb shell input swipe 540 1600 540 300 300; shot 06-story-end 3; }
 open "tukoortukur://open/reels"; shot 07-reels 12
+open "tukoortukur://open/saved"; shot 07b-saved 4
 open "tukoortukur://open/aaj"; shot 08-today 7
 open "tukoortukur://open/jobs"; shot 09-jobs 7
 open "tukoortukur://open/more"; shot 10-more 4
 open "tukoortukur://open/settings"; shot 11-settings 4
 open "tukoortukur://open/search"; sleep 3; adb shell input text "RBI"; adb shell input keyevent 66; shot 12-search 7
 open "https://tukoortukur.com/epaper"; shot 13-web-epaper 12
+
+open "tukoortukur://open/test-alert"; sleep 6; adb shell cmd statusbar expand-notifications; shot 13b-alert 3; adb shell cmd statusbar collapse
+adb shell cmd uimode night yes; open "tukoortukur://open/home"; shot 13c-dark-home 5
+[ -n "$URL1" ] && { open "$URL1"; shot 13d-dark-story 5; }
+adb shell cmd uimode night no; open "tukoortukur://open/home"; sleep 3; adb shell input tap 876 160; shot 13e-english 8
 
 # the background download of the newest stories has had about two minutes by now
 sleep 20

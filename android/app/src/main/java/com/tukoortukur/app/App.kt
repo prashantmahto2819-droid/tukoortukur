@@ -79,14 +79,17 @@ class Sync(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params
         return Result.success()
     }
 
-    private fun announce(c: Context, cards: List<Card>) {
-        val seen = Prefs.seen
+    private fun announce(c: Context, cards: List<Card>) = Companion.announce(c, cards)
+
+    companion object {
+    fun announce(c: Context, cards: List<Card>, test: Boolean = false) {
+        val seen = if (test) setOf("x") else Prefs.seen
         val ids = cards.map { it.id.toString() }.toSet()
         // first run: nothing is "new" yet
         val news = if (seen.isEmpty()) emptyList() else cards.filter { it.id.toString() !in seen }
-        Prefs.seen = (seen + ids).toList().takeLast(200).toSet()
+        if (!test) Prefs.seen = (seen + ids).toList().takeLast(200).toSet()
         if (Prefs.notify == "off" || news.isEmpty()) return
-        val pick = (if (Prefs.notify == "all") news else news.filter { it.breaking }).take(3)
+        val pick = (if (Prefs.notify == "all" || test) news else news.filter { it.breaking }).take(if (test) 1 else 3)
         val nm = NotificationManagerCompat.from(c)
         if (!nm.areNotificationsEnabled()) return
         for (a in pick) {
@@ -107,7 +110,6 @@ class Sync(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params
 
     private fun lang() = Prefs.lang
 
-    companion object {
         fun unmetered(c: Context): Boolean {
             val cm = c.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
             val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false

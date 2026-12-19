@@ -29,6 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 val Blue = Color(0xFF0A4BA0)
 val Red = Color(0xFFE11D2E)
@@ -89,6 +91,7 @@ object Nav {
             Dest.Today -> { stack.clear(); tab = 2 }
             Dest.Search -> push(Screen.Search())
             Dest.Settings -> push(Screen.Settings())
+            Dest.TestAlert -> {}
             is Dest.Web -> web(d.url)
         }
     }
@@ -117,6 +120,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) Nav.go(route(intent?.data))
+        testAlert(intent)
         setContent {
             MaterialTheme(colorScheme = if (isDark()) Dark else Light) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -161,5 +165,15 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         Nav.go(route(intent.data))
+        testAlert(intent)
+    }
+
+    /** test builds only (the emulator check on GitHub): shows one news alert for the newest story */
+    private fun testAlert(i: Intent?) {
+        if (!BuildConfig.DEBUG || route(i?.data) != Dest.TestAlert) return
+        lifecycleScope.launch {
+            val got = Repo.get("/appdata/fresh?lang=${Prefs.lang}", 0, true) ?: return@launch
+            Sync.announce(this@MainActivity, got.json.optJSONArray("items").list { it.toCard() }, test = true)
+        }
     }
 }
