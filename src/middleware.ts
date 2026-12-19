@@ -29,5 +29,5 @@ export function middleware(req: NextRequest) {
 
 export const config = {
   // Skip admin, API, Next internals and plain files (images, icons, xml, txt…)
-  matcher: ['/((?!admin|api|_next|.*\\.[a-zA-Z0-9]+$).*)'],
+  matcher: ['/((?!admin|api|appdata|_next|.*\\.[a-zA-Z0-9]+$).*)'],
 }

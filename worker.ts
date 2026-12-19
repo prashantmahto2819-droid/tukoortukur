@@ -34,7 +34,7 @@ const STALE = 15 * 60 // up to this age a reader still gets the cached page at o
 const KEEP = 60 * 60 // how long the edge keeps a copy at all
 /** pages being re-rendered in the background right now (so a busy page is refreshed once, not per reader) */
 const refreshing = new Set<string>()
-const SKIP_PATH = /^\/(?:admin|api|_next|cdn-cgi|preview|en\/preview|slider-preview|img\/)/
+const SKIP_PATH = /^\/(?:admin|api|appdata|_next|cdn-cgi|preview|en\/preview|slider-preview|img\/)/
 
 function cacheable(req: Request, url: URL): boolean {
   if (req.method !== 'GET') return false
@@ -131,6 +131,26 @@ export default {
       const out = new Response(res.body, res)
       out.headers.set('Cache-Control', 'public, max-age=86400')
       return out
+    }
+
+    // The Android app's data (/appdata/…): the same answer for every reader, kept at the edge for a minute
+    if (request.method === 'GET' && url.pathname.startsWith('/appdata/')) {
+      const k = new Request(url.toString(), { method: 'GET' })
+      let c: Cache | undefined
+      try {
+        c = (globalThis as any).caches?.default
+      } catch {
+        c = undefined
+      }
+      const hit = c ? await c.match(k).catch(() => undefined) : undefined
+      if (hit) return hit
+      const res: Response = await handler.fetch(request, env, ctx)
+      if (c && res.status === 200 && !res.headers.has('set-cookie')) {
+        const copy = new Response(res.clone().body, res)
+        copy.headers.delete('Vary')
+        ctx.waitUntil(c.put(k, copy))
+      }
+      return res
     }
 
     if (!cacheable(request, url)) return handler.fetch(request, env, ctx)
