@@ -30,8 +30,8 @@ shot 01-home 15
 adb shell input swipe 540 1500 540 600 400
 shot 02-home-list 3
 [ -n "$CAT" ] && { open "https://tukoortukur.com/$CAT"; shot 03-category 8; }
-adb shell am start -W -n $PKG/.MainActivity --ez quiet true >>out/emulator.log 2>&1; sleep 2
-adb shell input swipe 900 1200 150 1200 300; shot 03b-swipe-to-category 5
+open "tukoortukur://open/home"; sleep 2
+adb shell input swipe 900 1200 150 1200 300; shot 03b-swipe-to-category 6
 [ -n "$URL1" ] && { open "$URL1"; shot 04-story 9; adb shell input tap 753 160; sleep 1; adb shell input swipe 540 1600 540 500 400; shot 05-story-text 3; adb shell input swipe 540 1600 540 300 300; adb shell input swipe 540 1600 540 300 300; shot 06-story-end 3; }
 open "tukoortukur://open/reels"; shot 07-reels 12
 open "tukoortukur://open/saved"; shot 07b-saved 4
@@ -46,6 +46,7 @@ open "tukoortukur://open/test-alert"; sleep 6; adb shell cmd statusbar expand-no
 adb shell cmd uimode night yes; open "tukoortukur://open/home"; shot 13c-dark-home 5
 [ -n "$URL1" ] && { open "$URL1"; shot 13d-dark-story 5; }
 adb shell cmd uimode night no; open "tukoortukur://open/home"; sleep 3; adb shell input tap 876 160; shot 13e-english 8
+adb shell input tap 780 160; sleep 4
 
 # the background download of the newest stories has had about two minutes by now
 sleep 20
