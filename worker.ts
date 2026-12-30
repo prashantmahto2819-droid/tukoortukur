@@ -36,6 +36,15 @@ const KEEP = 60 * 60 // how long the edge keeps a copy at all
 const refreshing = new Set<string>()
 const SKIP_PATH = /^\/(?:admin|api|appdata|_next|cdn-cgi|preview|en\/preview|slider-preview|img\/)/
 
+/**
+ * Payload asks every browser for its colour scheme (Critical-CH), which makes Chrome load the page twice on a
+ * reader's first visit. Only the admin panel uses the answer, so public pages go out without these headers.
+ */
+function noHints(h: Headers) {
+  h.delete('critical-ch')
+  h.delete('accept-ch')
+}
+
 function cacheable(req: Request, url: URL): boolean {
   if (req.method !== 'GET') return false
   if (SKIP_PATH.test(url.pathname)) return false
@@ -174,6 +183,7 @@ export default {
           copy.headers.set('x-tt-at', String(Date.now()))
           copy.headers.delete('Vary') // the cache key is the URL only; RSC requests never reach here
           copy.headers.delete('x-tt-cache')
+          noHints(copy.headers)
           ctx.waitUntil(cache.put(key, copy))
           if (env.R2 && r2Able(url) && /text\/html/.test(type)) {
             const forR2 = res.clone()
@@ -186,6 +196,7 @@ export default {
           }
           const out = new Response(res.body, res)
           out.headers.set('x-tt-cache', 'MISS')
+          noHints(out.headers)
           return out
         }
       } catch {
@@ -198,7 +209,9 @@ export default {
       if (refreshing.has(key.url)) return
       refreshing.add(key.url)
       ctx.waitUntil(
-        render()
+        // a moment later: rendering keeps the processor busy, and this reader's copy has to leave first
+        new Promise((go) => setTimeout(go, 100))
+          .then(render)
           .then((x) => x.body?.cancel())
           .catch(() => undefined)
           .finally(() => refreshing.delete(key.url)),
@@ -222,6 +235,7 @@ export default {
           // readers' browsers must always ask again, only the edge keeps the copy
           r.headers.set('Cache-Control', 'public, max-age=0, must-revalidate')
           r.headers.delete('x-tt-at')
+          noHints(r.headers)
           if (age <= FRESH) {
             r.headers.set('x-tt-cache', 'HIT')
           } else {
